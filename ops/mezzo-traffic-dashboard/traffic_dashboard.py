@@ -167,14 +167,35 @@ def verified_checks(c, start, end):
 
 
 def public_usage_summary(c, now=None):
-    """Publish verified check activity only; do not infer success from HTTP status."""
+    """Keep verified checks and privacy-filtered public page visits separate."""
     now = int(now if now is not None else time.time())
-    checks = verified_checks(c, now - 30 * 86400, now)
+    start = now - 30 * 86400
+    checks = verified_checks(c, start, now)
+    page_where = f'{PAGE_FILTER} and bucket >= ? and bucket < ?'
+    params = [*PAGE_ROUTES, start, now]
+    people, page_views = c.execute(
+        'select count(distinct visitor_hash),coalesce(sum(hits),0) from mcp_visits where ' + page_where,
+        params,
+    ).fetchone()
+    def rounded(count):
+        return ((count + 2) // 5) * 5
+
+    top_cities = c.execute(
+        'select city,country,count(distinct visitor_hash) as visitors from mcp_visits where '
+        + page_where + " and lower(city) not in ('unknown','')"
+        + ' group by city,country having visitors >= 10 order by visitors desc,city,country limit 3',
+        params,
+    ).fetchall()
     return {
         'generatedAt': datetime.fromtimestamp(now, timezone.utc).isoformat(),
         'windowDays': 30,
         'coverageStartedAt': checks['coverageStartedAt'],
         'successfulChecks': checks['successfulChecks'],
+        'website': {
+            'estimatedVisitors': rounded(people), 'pageViews': rounded(page_views),
+            'topCities': [{'city': city, 'country': country, 'estimatedVisitors': rounded(visitors)}
+                          for city, country, visitors in top_cities],
+        },
     }
 
 

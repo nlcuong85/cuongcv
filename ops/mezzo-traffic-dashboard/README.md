@@ -42,7 +42,7 @@ It aggregates:
 - Docker network counters for Invidious containers.
 - Job MCP `MCP_METRIC` and `MCP_VISIT` container log lines.
 
-The collector writes a private-to-public snapshot (`/var/lib/mezzo-traffic/public/jobmcp-usage.json`) containing only the rolling 30-day successful-check total and coverage timestamps. Old HTTP metrics are kept but never treated as proof of success. Deploy the collector and MCP together after validation; the old snapshot format is deliberately not accepted. The dashboard separates verified outcomes and tool/protocol operations, successful website page GETs, and network origin for `/mcp` requests. Its tool-share chart measures calls, not people; the check completion rate is verified successes divided by attempts with outcome telemetry. Tagged cover-letter checks are a subset, never added twice. Network origin cannot establish residence, discovery source, intent, or visitor-to-user conversion.
+The collector writes a private-to-public snapshot (`/var/lib/mezzo-traffic/public/jobmcp-usage.json`) containing the rolling 30-day successful-check total and coverage timestamps, plus separately labeled rounded website reach. It publishes only the top three eligible public-page cities with at least ten distinct visitor hashes each. Old HTTP metrics are kept but never treated as proof of success. Deploy the collector and MCP together after validation; the old snapshot format is deliberately not accepted. The dashboard separates verified outcomes and tool/protocol operations, successful website page GETs, and network origin for `/mcp` requests. Its tool-share chart measures calls, not people; the check completion rate is verified successes divided by attempts with outcome telemetry. Tagged cover-letter checks are a subset, never added twice. Network origin cannot establish residence, discovery source, intent, or visitor-to-user conversion.
 
 ## Privacy boundary
 
@@ -186,7 +186,7 @@ date, clamping to the last valid day when needed. The server receives Unix
 timestamps in seconds and applies a half-open time range
 (`bucket >= from`, `bucket < day-after-to`) to WordPress, Invidious, MCP event,
 tool, and visitor-location aggregates. **All time** sends no bounds. Health is
-a current live status and is intentionally not historical. The city pie shows
+a current live status and is intentionally not historical. The city ranking shows
 recorded eligible requests to `/mcp` by network origin; its slice percentages use request
 counts, while the city table separately reports distinct salted visitor hashes
 per city. Invidious values sum per-minute counter deltas, so the history begins

@@ -57,19 +57,29 @@ type PublicUsageSnapshot = {
   generatedAt: string;
   windowDays: 30;
   successfulChecks: number;
-  coverageStartedAt: string;
+  coverageStartedAt: string | null;
+  website?: {
+    estimatedVisitors: number;
+    pageViews: number;
+    topCities: Array<{city: string; country: string; estimatedVisitors: number}>;
+  };
 };
 
 async function readPublicUsageSnapshot(): Promise<PublicUsageSnapshot | null> {
   try {
     const raw = JSON.parse(await readFile(PUBLIC_USAGE_SNAPSHOT_PATH, "utf8")) as PublicUsageSnapshot;
     const generated = Date.parse(raw.generatedAt);
-    const coverage = Date.parse(raw.coverageStartedAt);
+    const coverage = raw.coverageStartedAt === null ? null : Date.parse(raw.coverageStartedAt);
     const now = Date.now();
     if (raw.windowDays !== 30 || !Number.isSafeInteger(raw.successfulChecks) || raw.successfulChecks < 0 ||
         !Number.isFinite(generated) || now - generated > 48 * 3600000 || generated - now > 5 * 60000 ||
-        !Number.isFinite(coverage) || coverage > generated) return null;
-    return raw;
+        (coverage !== null && (!Number.isFinite(coverage) || coverage > generated))) return null;
+    const validCount = (value: unknown) => Number.isSafeInteger(value) && Number(value) >= 0;
+    const website = raw.website;
+    return {...raw, website: website && validCount(website.estimatedVisitors) && validCount(website.pageViews) && Array.isArray(website.topCities)
+      ? {...website, topCities: website.topCities.filter(city => city && typeof city.city === "string" && city.city.length <= 80 &&
+        typeof city.country === "string" && /^[A-Z]{2}$/.test(city.country) && validCount(city.estimatedVisitors) && city.estimatedVisitors >= 10).slice(0, 3)}
+      : undefined};
   } catch {
     return null;
   }
@@ -79,11 +89,18 @@ function formatPublicActivity(snapshot: PublicUsageSnapshot | null): string {
   if (!snapshot) {
     return `<section class="public-activity is-unavailable" aria-label="Recent Job MCP activity" data-testid="public-activity"><strong>Job MCP activity</strong><span>Numbers are temporarily unavailable.</span></section>`;
   }
-  const partial = Date.parse(snapshot.coverageStartedAt) > Date.parse(snapshot.generatedAt) - 30 * 86400000;
-  return `<section class="public-activity" aria-label="Job MCP activity in the last 30 days" data-testid="public-activity">
+  const coverage = snapshot.coverageStartedAt;
+  const partial = coverage && Date.parse(coverage) > Date.parse(snapshot.generatedAt) - 30 * 86400000;
+  const startLabel = coverage && new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Berlin" }).format(new Date(coverage));
+  const number = new Intl.NumberFormat("en");
+  const site = snapshot.website;
+  return `<section class="public-activity" aria-label="Job MCP activity" data-testid="public-activity">
     <div class="activity-topline"><strong>Job MCP activity</strong><span class="activity-window">LAST 30 DAYS</span></div>
-    <div class="activity-number"><strong>${new Intl.NumberFormat("en").format(snapshot.successfulChecks)}</strong><span>successful MCP checks</span></div>
-    <p class="activity-footnote">ATS checks, writing reviews and revision suggestions. ${partial ? "Verified tracking covers only part of this period." : "Counts checks, not people."}</p>
+    <div class="activity-number"><strong>${coverage ? number.format(snapshot.successfulChecks) : "—"}</strong><span>successful MCP checks</span></div>
+    <p class="activity-footnote">${!coverage ? "Verified check data isn’t available yet." : partial ? "Verified checks tracked since " + startLabel + ". This is not a full 30-day total." : "Counts successful checks, not people."}</p>
+    ${site ? `<div class="activity-reach" aria-label="Estimated website visitors"><div class="activity-reach-heading"><strong>Website reach</strong><span>About ${number.format(site.estimatedVisitors)} visitors · ${number.format(site.pageViews)} page views</span></div>
+    ${site.topCities.length ? `<ul class="activity-cities" aria-label="Estimated website visitors by city">${site.topCities.map(city => `<li><span>${escapeHtml(city.city)}, ${escapeHtml(city.country)}</span><strong>~${number.format(city.estimatedVisitors)}</strong></li>`).join("")}</ul>` : `<p class="activity-footnote">Not enough traffic to show a city estimate.</p>`}
+    <p class="activity-footnote">Rounded website estimates; small city counts are hidden.</p></div>` : ""}
   </section>`;
 }
 
@@ -1321,6 +1338,12 @@ a { color:inherit; } code, pre { font-family:ui-monospace,SFMono-Regular,Menlo,M
 .activity-number strong { color:#fff; font-size:clamp(42px,4.2vw,52px); line-height:.95; letter-spacing:-.06em; }
 .activity-number > span { color:#d1dcff; font-size:14px; }
 .activity-footnote { margin:9px 0 0; color:#b9c8ff; font-size:11px; line-height:1.3; }
+.activity-reach { margin-top:14px; padding-top:11px; border-top:1px solid #ffffff36; }
+.activity-reach-heading { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; font-size:13px; }
+.activity-reach-heading span { color:#d5dfff; }
+.activity-cities { display:grid; gap:4px; list-style:none; margin:9px 0 0; padding:0; }
+.activity-cities li { display:flex; justify-content:space-between; gap:12px; padding:4px 8px; background:#ffffff0b; color:#e7edff; font-size:13px; }
+.activity-cities li span { min-width:0; overflow-wrap:break-word; }
 .public-activity.is-unavailable strong { color:var(--yellow); }
 .public-activity.is-unavailable span { color:#d1dcff; font-size:13px; }
 .mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; text-transform:uppercase; letter-spacing:.22em; font-size:12px; font-weight:800; }

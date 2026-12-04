@@ -11,7 +11,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1366, height: 768 
     await page.setViewportSize(viewport);
     await page.goto('/');
     const activity = page.getByTestId('public-activity');
-    await expect(activity.getByText('LAST 30 DAYS')).toBeVisible();
+    await expect(activity.getByText(/TRACKING SINCE|LAST 30 DAYS/)).toBeVisible();
     await expect(activity.getByText('successful MCP checks')).toBeVisible();
     await expect(activity).not.toContainText(/visits|cities/i);
     const box = await activity.boundingBox();

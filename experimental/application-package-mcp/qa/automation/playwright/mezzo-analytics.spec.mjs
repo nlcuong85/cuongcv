@@ -22,6 +22,11 @@ test('Mezzo separates checks, page traffic and request origin', async ({ page },
   await expect(page.getByRole('region', { name: 'Job MCP tool usage' })).toContainText('Successful MCP checks');
   await expect(page.getByRole('region', { name: 'Website traffic' })).toContainText('Page views');
   const origin = page.getByRole('region', { name: 'MCP request origin' });
+  await page.getByRole('navigation', { name: 'Job MCP report sections' }).getByRole('link', { name: 'Request origin' }).click();
+  const city = origin.getByRole('group', { name: 'MCP requests by city' });
+  await expect(city.getByRole('list', { name: 'City ranking' })).toContainText('Columbus, US');
+  await city.getByText('Open city data table').click();
+  await expect(city.getByRole('table', { name: 'City data' })).toBeVisible();
   await expect(origin.getByRole('cell', { name: 'US', exact: true }).first()).toBeVisible();
   await expect(origin).not.toContainText('GermanyWebsiteOnly');
   expect(errors).toEqual([]);
