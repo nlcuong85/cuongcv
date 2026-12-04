@@ -1,4 +1,8 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
 const mcpUrl = process.env.MCP_URL ?? "http://127.0.0.1:5920/mcp";
@@ -31,6 +35,7 @@ const transport = new StreamableHTTPClientTransport(new URL(mcpUrl), {
 });
 
 await client.connect(transport);
+let workspace;
 
 try {
   const tools = await client.listTools();
@@ -72,11 +77,23 @@ try {
   const bootstrap = JSON.parse(bootstrapResult.content[0].text);
   assert.match(bootstrap.archive_sha256, /^[a-f0-9]{64}$/);
   assert.match(bootstrap.archive_url, /complete-workspace-kit\.tar\.gz$/);
+  workspace = await mkdtemp(path.join(tmpdir(), "jobmcp-production-smoke-"));
+  execFileSync("python3", [
+    new URL("../resources/bootstrap_workspace.py", import.meta.url).pathname,
+    "--root", workspace,
+    "--base-url", new URL("/", mcpUrl).href,
+    "--expected-sha256", bootstrap.archive_sha256,
+    "--approve-workspace"
+  ]);
+  const workspace_manifest = JSON.parse(await readFile(path.join(workspace, ".mcp/workspace-manifest.json"), "utf8"));
+  const auditResult = await client.callTool({ name: "audit_workspace_manifest", arguments: workspace_manifest });
+  assert.equal(JSON.parse(auditResult.content[0].text).status, "workspace_current");
 
   const checkResult = await client.callTool({
     name: "check_writing_human_fit",
     arguments: {
       mode: "academic",
+      workspace_manifest,
       text:
         "This paper will prove a groundbreaking result. The study is important. The study is useful. The study is clearly revolutionary for students and institutions."
     }
@@ -90,6 +107,7 @@ try {
   const atsResult = await client.callTool({
     name: "check_ats_resume_fit",
     arguments: {
+      workspace_manifest,
       company_name: "Mercedes-Benz AG",
       job_title: "Working Student Requirements Engineering",
       job_description: "Requirements engineering, software development, technical documentation, communication, analytical work, and computer science background.",
@@ -149,4 +167,5 @@ try {
   );
 } finally {
   await client.close();
+  if (workspace) await rm(workspace, { recursive: true, force: true });
 }
