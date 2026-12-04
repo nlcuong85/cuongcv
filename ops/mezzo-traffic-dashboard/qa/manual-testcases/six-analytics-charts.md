@@ -12,6 +12,7 @@ Run against a temporary seeded dashboard database before release, then repeat th
 Cross-view checks:
 
 - 30-day is the initial selection; all charts use the same date bounds.
+- Changing the range or refreshing resets any old city filter so the note, legend, and table stay in sync.
 - Test 1 day, 30 days, all time, and custom dates, including a one-day range.
 - Test seeded data, empty data, unknown-only location data, and a range with no feature calls.
 - At 1440px, 768px, 390px, and 320px widths, there is no document-level horizontal overflow or clipped chart. Tables may scroll within their own container.

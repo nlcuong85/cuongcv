@@ -101,7 +101,7 @@ function filterCityTable(slice){
  $('cityFilterNote').textContent=slice.kind==='other'?'Showing Other / unknown locations in the table.':'Showing '+slice.name+' in the table.';$('clearCityFilter').hidden=false;
 }
 function drawCityPie(cities){
- cityRows=cities.slice();const known=cities.filter(city=>city.city&&city.city.toLowerCase()!=='unknown').sort((a,b)=>b.visits-a.visits);const leaders=known.slice(0,5).filter(city=>city.uniqueVisitors>=10);
+ cityRows=cities.slice();$('cityFilterNote').textContent='Select a slice or legend item to filter the city table.';$('clearCityFilter').hidden=true;const known=cities.filter(city=>city.city&&city.city.toLowerCase()!=='unknown').sort((a,b)=>b.visits-a.visits);const leaders=known.slice(0,5).filter(city=>city.uniqueVisitors>=10);
  const leaderKeys=new Set(leaders.map(cityKey));cityOtherKeys=cities.filter(city=>!leaderKeys.has(cityKey(city))).map(cityKey);
  const total=cities.reduce((sum,city)=>sum+city.visits,0);citySlices=leaders.map((city,index)=>({kind:'city',key:cityKey(city),name:cityName(city),visits:city.visits,color:chartColors[index]}));
  const otherVisits=cities.filter(city=>cityOtherKeys.includes(cityKey(city))).reduce((sum,city)=>sum+city.visits,0);if(otherVisits)citySlices.push({kind:'other',key:'other',name:'Other / unknown',visits:otherVisits,color:'#aab4c3'});
