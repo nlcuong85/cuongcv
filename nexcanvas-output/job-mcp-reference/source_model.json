@@ -1,0 +1,188 @@
+{
+  "schemaVersion": "2.0",
+  "status": "confirmed",
+  "sources": [
+    {
+      "id": "conversation-1",
+      "type": "conversation",
+      "location": "Current user request",
+      "snapshot": "2026-12-04T13:48:36Z"
+    },
+    {
+      "id": "repo-1",
+      "type": "repository",
+      "location": "/Users/pmlecuong/Documents/CuongProjects/CuongCV",
+      "snapshot": "2b859c2a664d6d343d25f69ab854a52b69b60aba",
+      "repository": {
+        "remote": "https://github.com/nlcuong85/cuongcv.git",
+        "revision": "2b859c2a664d6d343d25f69ab854a52b69b60aba",
+        "dirty": true,
+        "capturedAt": "2026-12-04T13:48:36Z"
+      }
+    }
+  ],
+  "facts": [
+    {
+      "id": "client",
+      "claim": "Candidate onboarding is agent-led in a dedicated local folder.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo-1",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 136,
+          "endLine": 140
+        }
+      ]
+    },
+    {
+      "id": "payload",
+      "claim": "Candidate files stay local; selected writing and extracted CV/JD are processed transiently.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo-1",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 21,
+          "endLine": 35
+        }
+      ]
+    },
+    {
+      "id": "checks",
+      "claim": "Current ATS and writing reviews are distinct; CV, cover, interview and general writing have separate loop counts.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo-1",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 74,
+          "endLine": 78
+        }
+      ]
+    },
+    {
+      "id": "bootstrap",
+      "claim": "Bootstrap uses a full verified archive, and a current manifest audit plus mandatory job-type confirmation precede drafting.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo-1",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 78,
+          "endLine": 80
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "claim": "The production source exposes twelve named tools.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo-1",
+          "path": "experimental/application-package-mcp/src/index.ts",
+          "startLine": 147,
+          "endLine": 162
+        }
+      ]
+    },
+    {
+      "id": "http",
+      "claim": "Public domain exposes human pages and Streamable HTTP MCP; modern and legacy negotiation are supported.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo-1",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 7,
+          "endLine": 19
+        }
+      ]
+    },
+    {
+      "id": "runtime",
+      "claim": "Job MCP runs in Franklee Docker Compose; read-only aggregate mount and health check are configured.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo-1",
+          "path": "experimental/application-package-mcp/docker-compose.yml",
+          "startLine": 1,
+          "endLine": 22
+        }
+      ]
+    },
+    {
+      "id": "release",
+      "claim": "Deploy from Git checkout with rollback tag, rebuild, and verify health, MCP and local kit.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo-1",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 105,
+          "endLine": 134
+        }
+      ]
+    },
+    {
+      "id": "metrics",
+      "claim": "Franklee collector reads MCP container metrics and produces a private SQLite-backed view and a minimized homepage snapshot.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo-1",
+          "path": "ops/mezzo-traffic-dashboard/README.md",
+          "startLine": 9,
+          "endLine": 55
+        }
+      ]
+    },
+    {
+      "id": "edge",
+      "claim": "Cloudflare supplies coarse location headers on public traffic.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo-1",
+          "path": "ops/mezzo-traffic-dashboard/README.md",
+          "startLine": 47,
+          "endLine": 61
+        }
+      ]
+    },
+    {
+      "id": "tailnet",
+      "claim": "Mezzo serves the private tailnet route to the dashboard on Franklee.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo-1",
+          "path": "ops/mezzo-traffic-dashboard/README.md",
+          "startLine": 120,
+          "endLine": 136
+        }
+      ]
+    },
+    {
+      "id": "sop",
+      "claim": "Finalization uses matching artifact review and current ATS; CV uses latest loop 1.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo-1",
+          "path": "experimental/application-package-mcp/resources/application-kit/scripts/application_sop.py",
+          "startLine": 528,
+          "endLine": 587
+        }
+      ]
+    }
+  ],
+  "assumptions": [
+    "The public ingress is shown logically; origin routing internals are not asserted."
+  ],
+  "exclusions": [
+    "Candidate data, credentials, private IPs, optional OAuth proposal, and the separate job-search bot."
+  ]
+}
