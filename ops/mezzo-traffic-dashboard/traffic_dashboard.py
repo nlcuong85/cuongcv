@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import argparse, json, os, re, sqlite3, subprocess, time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -16,7 +17,6 @@ LOGS = {
     'trangluc.com': Path('/DATA/AppData/nginxproxymanager/data/logs/proxy-host-4_access.log'),
     'productvn.com': Path('/DATA/AppData/nginxproxymanager/data/logs/proxy-host-5_access.log'),
     'tranjstudio.com': Path('/DATA/AppData/nginxproxymanager/data/logs/proxy-host-6_access.log'),
-    'sinewiz.me': Path('/DATA/AppData/nginxproxymanager/data/logs/proxy-host-7_access.log'),
 }
 MCP_CONTAINER = 'application-package-mcp'
 LINE = re.compile(r'^\[([^]]+)\].*? - (\d{3}) \d{3} - .*? \[Length (\d+)\]')
@@ -31,6 +31,8 @@ def db():
     c.execute('create table if not exists containers (bucket integer, name text, rx integer, tx integer, primary key(bucket,name))')
     c.execute('create table if not exists mcp (bucket integer primary key, calls integer, initializations integer, errors integer, latency_ms integer)')
     c.execute('create table if not exists mcp_tools (bucket integer, tool text, calls integer, errors integer, primary key(bucket,tool))')
+    c.execute('create table if not exists mcp_check_outcomes (bucket integer, tool text, attempts integer, successes integer, primary key(bucket,tool))')
+    c.execute('create table if not exists mcp_cover_check_counts (bucket integer primary key, successes integer)')
     c.execute('create table if not exists mcp_visits (bucket integer, visitor_hash text, country text, region text, city text, timezone text, colo text, client text, route_group text, method text, status integer, hits integer, primary key(bucket,visitor_hash,route_group,method,status))')
     return c
 
@@ -103,6 +105,11 @@ def collect_mcp(c):
                 is_initialization = int(method == 'initialize' and status < 400)
                 c.execute('insert into mcp values(?,?,?,?,?) on conflict(bucket) do update set calls=calls+1,initializations=initializations+excluded.initializations,errors=errors+excluded.errors,latency_ms=latency_ms+excluded.latency_ms', (bucket, 1, is_initialization, is_error, duration))
                 c.execute('insert into mcp_tools values(?,?,?,?) on conflict(bucket,tool) do update set calls=calls+1,errors=errors+excluded.errors', (bucket, tool, 1, is_error))
+                if method == 'tools/call' and tool in CHECK_TOOLS and isinstance(metric.get('checkSucceeded'), bool):
+                    success = int(metric['checkSucceeded'] and 200 <= status < 300)
+                    c.execute('insert into mcp_check_outcomes values(?,?,1,?) on conflict(bucket,tool) do update set attempts=attempts+1,successes=successes+excluded.successes', (bucket, tool, success))
+                    if success and tool != 'check_ats_resume_fit' and metric.get('coverLetter') is True:
+                        c.execute('insert into mcp_cover_check_counts values(?,1) on conflict(bucket) do update set successes=successes+1', (bucket,))
             elif message.startswith('MCP_VISIT '):
                 try:
                     visit = json.loads(message[len('MCP_VISIT '):])
@@ -133,50 +140,139 @@ def collect():
     c.close()
 
 
-def public_usage_summary(c, now=None):
-    """Return only small, privacy-filtered public homepage activity counts."""
+PAGE_ROUTES = ('landing', 'start', 'docs', 'examples', 'technical-flow', 'privacy', 'cv-template', 'handout')
+PAGE_FILTER = ("route_group in (" + ','.join('?' for _ in PAGE_ROUTES)
+               + ") and method = 'GET' and status >= 200 and status < 300 and client != 'bot_or_monitor'")
+ORIGIN_FILTER = "route_group = 'mcp' and client != 'bot_or_monitor'"
+CHECK_TOOLS = ('check_ats_resume_fit', 'check_writing_human_fit', 'suggest_writing_revision')
+TOOL_NAMES = {*CHECK_TOOLS, 'health', 'audit_workspace_manifest', 'get_application_kit_bundle',
+              'get_application_kit_manifest', 'get_client_skill', 'get_complete_bootstrap',
+              'get_onboarding_instructions', 'get_sample_prompts', 'get_workspace_template'}
+ANALYTICS_TIMEZONE = ZoneInfo('Europe/Berlin')
+WEEKDAYS = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')
+
+
+def analytics_series(c, start, end, now=None):
+    """Return coarse time-series and weekday/hour aggregates without identities."""
     now = int(now if now is not None else time.time())
-    start = now - 30 * 24 * 60 * 60
-    page_routes = ('landing', 'start', 'docs', 'examples', 'technical-flow', 'privacy', 'cv-template', 'handout')
-    route_slots = ','.join('?' for _ in page_routes)
-    where = f"bucket >= ? and bucket < ? and route_group in ({route_slots}) and client != 'bot_or_monitor'"
-    params = [start, now, *page_routes]
-    totals = c.execute(
-        f'select count(distinct visitor_hash),coalesce(sum(hits),0) from mcp_visits where {where}',
-        params,
-    ).fetchone()
-    last_mcp_bucket = c.execute(
-        'select max(bucket) from mcp where calls > 0 and bucket <= ?', (now,)
-    ).fetchone()[0]
-    last_mcp_call_at = (
-        datetime.fromtimestamp(last_mcp_bucket, timezone.utc).isoformat().replace('+00:00', 'Z')
-        if last_mcp_bucket is not None else None
-    )
-    cities = [
-        {'city': city, 'region': region, 'country': country,
-         'estimatedVisitors': ((visitors + 2) // 5) * 5, 'visits': ((visits + 2) // 5) * 5}
-        for city, region, country, visitors, visits in c.execute(
-            f"select city,region,country,count(distinct visitor_hash),sum(hits) from mcp_visits "
-            f"where {where} and city != 'unknown' group by city,region,country "
-            'having count(distinct visitor_hash) >= 10 order by 5 desc,4 desc limit 3',
-            params,
-        )
+    start_candidates = [
+        c.execute('select min(bucket) from mcp_tools').fetchone()[0],
+        c.execute('select min(bucket) from mcp_visits where ' + ORIGIN_FILTER).fetchone()[0],
     ]
-    city_count = c.execute(
-        f"select count(*) from (select city,region,country from mcp_visits where {where} "
-        "and city != 'unknown' group by city,region,country having count(distinct visitor_hash) >= 10)",
+    first_recorded = min((value for value in start_candidates if value is not None), default=None)
+    start_bound = start if start is not None else (first_recorded if first_recorded is not None else now - 86400)
+    end_bound = end if end is not None else now
+    if start_bound >= end_bound:
+        return {'timezone': 'Europe/Berlin', 'period': 'day', 'series': [], 'weekdayHours': []}
+
+    use_months = end_bound - start_bound > 180 * 86400
+    period = 'month' if use_months else 'day'
+
+    def period_key(bucket):
+        local = datetime.fromtimestamp(bucket, ANALYTICS_TIMEZONE)
+        return local.strftime('%Y-%m') if use_months else local.date().isoformat()
+
+    first_local = datetime.fromtimestamp(start_bound, ANALYTICS_TIMEZONE).date()
+    last_local = datetime.fromtimestamp(end_bound - 1, ANALYTICS_TIMEZONE).date()
+    keys = []
+    if use_months:
+        cursor = first_local.replace(day=1)
+        last_month = last_local.replace(day=1)
+        while cursor <= last_month:
+            keys.append(cursor.strftime('%Y-%m'))
+            cursor = cursor.replace(year=cursor.year + (cursor.month == 12),
+                                    month=1 if cursor.month == 12 else cursor.month + 1)
+    else:
+        cursor = first_local
+        while cursor <= last_local:
+            keys.append(cursor.isoformat())
+            cursor += timedelta(days=1)
+
+    data = {key: {'period': key, 'endpointRequests': 0, 'featureToolCalls': 0,
+                  'setupToolCalls': 0, 'protocolOperations': 0} for key in keys}
+    bounds = [start_bound, end_bound]
+    tool_rows = c.execute(
+        'select bucket,tool,sum(calls) from mcp_tools where bucket >= ? and bucket < ? group by bucket,tool',
+        bounds,
+    ).fetchall()
+    for bucket, tool, calls in tool_rows:
+        row = data.get(period_key(bucket))
+        if row is None:
+            continue
+        category = ('featureToolCalls' if tool in CHECK_TOOLS else
+                    'setupToolCalls' if tool in TOOL_NAMES else 'protocolOperations')
+        row[category] += calls
+
+    heatmap = [[0 for _ in range(24)] for _ in range(7)]
+    request_rows = c.execute(
+        'select bucket,sum(hits) from mcp_visits where ' + ORIGIN_FILTER
+        + ' and bucket >= ? and bucket < ? group by bucket',
+        bounds,
+    ).fetchall()
+    for bucket, requests in request_rows:
+        row = data.get(period_key(bucket))
+        if row is not None:
+            row['endpointRequests'] += requests
+        local = datetime.fromtimestamp(bucket, ANALYTICS_TIMEZONE)
+        heatmap[local.weekday()][local.hour] += requests
+
+    return {
+        'timezone': 'Europe/Berlin',
+        'period': period,
+        'series': list(data.values()),
+        'weekdayHours': [
+            {'weekday': WEEKDAYS[weekday], 'hour': hour, 'requests': heatmap[weekday][hour]}
+            for weekday in range(7) for hour in range(24)
+        ],
+    }
+
+
+def verified_checks(c, start, end):
+    where, bounds = bounded_where(start, end)
+    rows = c.execute(
+        'select tool,sum(attempts),sum(successes) from mcp_check_outcomes'
+        + where + ' group by tool order by 3 desc,tool', bounds,
+    ).fetchall()
+    first = c.execute('select min(bucket) from mcp_check_outcomes').fetchone()[0]
+    return {
+        'coverageStartedAt': datetime.fromtimestamp(first, timezone.utc).isoformat() if first is not None else None,
+        'successfulChecks': sum(row[2] for row in rows),
+        'attempts': sum(row[1] for row in rows),
+        'coverLetterChecks': c.execute('select coalesce(sum(successes),0) from mcp_cover_check_counts' + where, bounds).fetchone()[0],
+        'tools': [{'tool': tool, 'attempts': attempts, 'successes': successes} for tool, attempts, successes in rows],
+    }
+
+
+def public_usage_summary(c, now=None):
+    """Keep verified checks separate from privacy-filtered MCP requests."""
+    now = int(now if now is not None else time.time())
+    start = now - 30 * 86400
+    checks = verified_checks(c, start, now)
+    origin_where = f'{ORIGIN_FILTER} and bucket >= ? and bucket < ?'
+    params = [start, now]
+    request_count = c.execute(
+        'select coalesce(sum(hits),0) from mcp_visits where ' + origin_where,
         params,
     ).fetchone()[0]
+    def rounded(count):
+        return ((count + 2) // 5) * 5
+
+    top_cities = c.execute(
+        'select city,country,sum(hits) as requests from mcp_visits where '
+        + origin_where + " and lower(city) not in ('unknown','') and country glob '[A-Z][A-Z]'"
+        + ' group by city,country having count(distinct visitor_hash) >= 10 order by requests desc,city,country limit 5',
+        params,
+    ).fetchall()
     return {
-        'generatedAt': datetime.now(timezone.utc).isoformat(),
-        # Only the latest minute bucket is published; no method, tool, or identity is included.
-        'lastMcpCallAt': last_mcp_call_at,
+        'generatedAt': datetime.fromtimestamp(now, timezone.utc).isoformat(),
         'windowDays': 30,
-        # Coarse increments make the public display less useful as a traffic fingerprint.
-        'estimatedVisitors': ((totals[0] + 2) // 5) * 5,
-        'visits': ((totals[1] + 2) // 5) * 5,
-        'citiesReached': city_count,
-        'topCities': cities,
+        'coverageStartedAt': checks['coverageStartedAt'],
+        'successfulChecks': checks['successfulChecks'],
+        'mcpRequests': {
+            'total': rounded(request_count),
+            'topCities': [{'city': city, 'country': country, 'requests': rounded(requests)}
+                          for city, country, requests in top_cities],
+        },
     }
 
 
@@ -203,8 +299,8 @@ def bounded_where(start, end, expression='bucket'):
 def payload(start=None, end=None):
     where, bounds = bounded_where(start, end)
     range_clause = where.strip()[6:] if where else ''
-    human_where = "route_group not in ('health','asset') and client != 'bot_or_monitor'"
-    visit_where = f' where {human_where}' + (f' and {range_clause}' if range_clause else '')
+    visit_where = f' where {ORIGIN_FILTER}' + (f' and {range_clause}' if range_clause else '')
+    page_where = f' where {PAGE_FILTER}' + (f' and {range_clause}' if range_clause else '')
     c = db()
 
     sites = []
@@ -235,6 +331,11 @@ def payload(start=None, end=None):
         f'select count(distinct visitor_hash),coalesce(sum(hits),0) from mcp_visits{visit_where}',
         bounds,
     ).fetchone()
+    page_totals = c.execute(
+        'select count(distinct visitor_hash),coalesce(sum(hits),0) from mcp_visits' + page_where,
+        [*PAGE_ROUTES, *bounds],
+    ).fetchone()
+    checks = verified_checks(c, start, end)
     tools = [
         {'tool': tool, 'calls': calls, 'errors': errors}
         for tool, calls, errors in c.execute(
@@ -260,8 +361,8 @@ def payload(start=None, end=None):
     routes = [
         {'routeGroup': route, 'uniqueVisitors': unique_visitors, 'visits': hits}
         for route, unique_visitors, hits in c.execute(
-            f'select route_group,count(distinct visitor_hash),sum(hits) from mcp_visits{visit_where} '
-            'group by route_group order by 3 desc', bounds,
+            f'select route_group,count(distinct visitor_hash),sum(hits) from mcp_visits{page_where} '
+            'group by route_group order by 3 desc', [*PAGE_ROUTES, *bounds],
         )
     ]
     clients = [
@@ -271,16 +372,21 @@ def payload(start=None, end=None):
             'group by client order by 3 desc', bounds,
         )
     ]
+    analytics = analytics_series(c, start, end)
     c.close()
     return {
         'updatedAt': datetime.now(timezone.utc).isoformat(),
         'range': {'from': start, 'to': end}, 'sites': sites, 'invidious': invidious,
+        'website': {'visitorHashes': page_totals[0], 'pageViews': page_totals[1], 'routes': routes},
+        'requestOrigin': {'requests': visit_totals[1], 'countries': countries, 'cities': cities, 'clients': clients},
+        'analytics': analytics,
         'mcp': {
             'healthy': mcp_healthy(), 'calls': metrics[0], 'sessionsStarted': metrics[1],
             'failures': metrics[2], 'averageResponseMs': round(metrics[3] / metrics[0]) if metrics[0] else 0,
-            'uniqueVisitorHashes': visit_totals[0], 'visits': visit_totals[1],
             'metricsSince': datetime.fromtimestamp(metrics_since, timezone.utc).isoformat() if metrics_since else None,
-            'countries': countries, 'cities': cities, 'routes': routes, 'clients': clients, 'tools': tools,
+            'checks': checks,
+            'tools': [row for row in tools if row['tool'] in TOOL_NAMES],
+            'protocol': [row for row in tools if row['tool'] not in TOOL_NAMES],
         },
     }
 

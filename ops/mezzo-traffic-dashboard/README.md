@@ -42,7 +42,7 @@ It aggregates:
 - Docker network counters for Invidious containers.
 - Job MCP `MCP_METRIC` and `MCP_VISIT` container log lines.
 
-The collector also writes a privacy-minimized Job MCP homepage snapshot to `/var/lib/mezzo-traffic/public/jobmcp-usage.json`. The public MCP container receives this directory as a read-only mount and renders the summary only inside `/` HTML; it does not expose the dashboard API or a separate public analytics endpoint. Counts are limited to the last 30 days, rounded to five, and city details require at least 10 estimated visitors. The snapshot includes only the latest MCP call's one-minute timestamp bucket; the public page adds a green pulse only for activity within 15 minutes. No visitor hashes, raw IPs, tool names, or request text are included. The visible time can reveal recent service use and can be copied or scraped, so this is disclosure minimization, not a guarantee against extraction.
+The collector writes a private-to-public snapshot (`/var/lib/mezzo-traffic/public/jobmcp-usage.json`) containing the rolling 30-day successful-check total and coverage timestamps, plus rounded /mcp request counts. The public view lists at most five network-origin cities, each with at least ten distinct visitor hashes. Website metrics remain private. Old HTTP metrics are kept but never treated as proof of success. Deploy the collector and MCP together after validation; the old snapshot format is deliberately not accepted. The dashboard separates verified outcomes and tool/protocol operations, successful website page GETs, and network origin for `/mcp` requests. Its tool-share chart measures calls, not people; the check completion rate is verified successes divided by attempts with outcome telemetry. Tagged cover-letter checks are a subset, never added twice. Network origin cannot establish residence, discovery source, intent, or visitor-to-user conversion.
 
 ## Privacy boundary
 
@@ -65,7 +65,7 @@ Older DB rows from before the transform was enabled may still show city as `unkn
 ## Files in this kit
 
 - `traffic_dashboard.py` — canonical dashboard/collector script.
-- `traffic_dashboard.html` — responsive light-only UI with date controls, tooltips, and city chart served by the script; the MCP operation table also explains each protocol operation and tool in plain English; mobile tables retain their column layout and scroll horizontally within the page.
+- `traffic_dashboard.html` — responsive light-only UI with date controls, accessible chart tooltips, exactly three city views (request ranking, interactive share pie, and visitor-versus-request scatter) using one consistent color per city, country bars, three job-check usage bars, daily activity, named setup/protocol-operation tables, and a Europe/Berlin weekday/hour heatmap. Chart values can be inspected with pointer hover or keyboard focus; mobile tables retain their columns and scroll within the page.
 - `systemd/franklee/traffic-dashboard.service` — serves the dashboard on Franklee tailnet IP.
 - `systemd/franklee/traffic-collect.service` — one-shot collector.
 - `systemd/franklee/traffic-collect.timer` — every-minute collector timer.
@@ -75,6 +75,7 @@ Older DB rows from before the transform was enabled may still show city as `unkn
 - `scripts/backup-db.sh` — copy Franklee SQLite DB into a timestamped local backup.
 - `scripts/restore-db.sh` — restore a selected backup to Franklee.
 - `tests/test_public_usage_summary.py` — privacy and date-window tests for the public aggregate snapshot.
+- `tests/test_analytics_charts.py` — date bounds, call-category separation, time-zone bucketing, monthly rollover, empty data, and payload integration tests for the chart data.
 
 ## Current live hosts
 
@@ -177,17 +178,18 @@ After rebuild:
 6. `mezzo-traffic-relay.service` is running on Mezzo.
 7. `curl http://127.0.0.1:3031/traffic/api/summary` works on Mezzo.
 8. `curl http://mezzo.phoenix-scala.ts.net/traffic/api/summary` works from this Mac.
-9. Browser dashboard shows the populated Job MCP panels and city chart.
+9. Browser dashboard shows the populated Job MCP panels and city charts at desktop and mobile widths; confirm no page-level horizontal overflow.
+10. Use `qa/manual-testcases/six-analytics-charts.md` for the six-view acceptance checklist, including city filter interaction.
 
-The dashboard defaults to the rolling last 1 day and offers quick ranges for
-1 day, 7 days, 1, 3, 6, or 9 months, 1 year, custom inclusive local dates, and
+The dashboard defaults to the rolling last 7 days and offers quick ranges for
+1 day, 7 days, rolling 30 days, 1, 3, 6, or 9 months, 1 year, custom inclusive local dates, and
 all time. Month and year presets subtract calendar months from the current
 date, clamping to the last valid day when needed. The server receives Unix
 timestamps in seconds and applies a half-open time range
 (`bucket >= from`, `bucket < day-after-to`) to WordPress, Invidious, MCP event,
 tool, and visitor-location aggregates. **All time** sends no bounds. Health is
-a current live status and is intentionally not historical. The city pie shows
-recorded eligible Job MCP visits by location; its slice percentages use visit
+a current live status and is intentionally not historical. The city ranking shows
+recorded eligible requests to `/mcp` by network origin; its slice percentages use request
 counts, while the city table separately reports distinct salted visitor hashes
 per city. Invidious values sum per-minute counter deltas, so the history begins
 with collection and a container counter reset can affect a delta.
