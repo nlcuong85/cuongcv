@@ -23,7 +23,7 @@ import {
   samplePromptsDocument
 } from "./resources.js";
 
-const VERSION = "0.2.35";
+const VERSION = "0.2.36";
 const PORT = Number(process.env.PORT ?? "5920");
 const HOST = process.env.HOST ?? "127.0.0.1";
 const TOKEN = process.env.APPLICATION_MCP_TOKEN;
@@ -1953,6 +1953,9 @@ function writeJson(res: ServerResponse, status: number, body: unknown): void {
 type McpMetricDimensions = {
   rpcMethod: string;
   tool?: string;
+  country?: string;
+  region?: string;
+  city?: string;
   checkCompleted?: boolean;
   coverLetter?: boolean;
 };
@@ -1970,14 +1973,17 @@ function completedCheck(value: Record<string, unknown>, coverLetter = false) {
   return result;
 }
 
-function mcpMetricDimensions(body: unknown): McpMetricDimensions {
-  if (!body || typeof body !== "object" || Array.isArray(body)) return { rpcMethod: "invalid" };
+function mcpMetricDimensions(
+  body: unknown,
+  origin: Pick<McpMetricDimensions, "country" | "region" | "city">
+): McpMetricDimensions {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return { rpcMethod: "invalid", ...origin };
   const request = body as { method?: unknown; params?: { name?: unknown } };
   const rpcMethod = typeof request.method === "string" ? request.method.slice(0, 120) : "invalid";
   const tool = rpcMethod === "tools/call" && typeof request.params?.name === "string"
     ? request.params.name.slice(0, 120)
     : undefined;
-  return { rpcMethod, tool };
+  return { rpcMethod, tool, ...origin };
 }
 
 function recordMcpMetric(dimensions: McpMetricDimensions, status: number, startedAt: number): void {
@@ -1987,6 +1993,9 @@ function recordMcpMetric(dimensions: McpMetricDimensions, status: number, starte
     timestamp: new Date().toISOString(),
     rpcMethod: dimensions.rpcMethod,
     tool: dimensions.tool,
+    country: dimensions.country,
+    region: dimensions.region,
+    city: dimensions.city,
     status,
     checkSucceeded: dimensions.tool && countedCheckTools.has(dimensions.tool)
       ? dimensions.checkCompleted === true && status >= 200 && status < 300
@@ -2342,12 +2351,17 @@ async function handleHttp(req: IncomingMessage, res: ServerResponse): Promise<vo
   }
 
   const startedAt = Date.now();
-  let dimensions: McpMetricDimensions = { rpcMethod: "invalid" };
+  const origin = {
+    country: safeHeaderValue(firstHeader(req, "cf-ipcountry"), "unknown").toUpperCase(),
+    region: safeHeaderValue(firstHeader(req, "cf-ipregion")),
+    city: safeHeaderValue(firstHeader(req, "cf-ipcity"))
+  };
+  let dimensions: McpMetricDimensions = { rpcMethod: "invalid", ...origin };
   res.once("finish", () => recordMcpMetric(dimensions, res.statusCode, startedAt));
   const nodeHandler = toNodeHandler({
     fetch: async (request) => {
       try {
-        dimensions = mcpMetricDimensions(await request.clone().json());
+        dimensions = mcpMetricDimensions(await request.clone().json(), origin);
       } catch {
         // Keep malformed or oversized requests privacy-safe and classify them as invalid.
       }

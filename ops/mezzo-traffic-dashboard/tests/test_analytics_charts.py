@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import tempfile
 import unittest
 from datetime import datetime, timezone
@@ -121,6 +122,39 @@ class AnalyticsChartTests(unittest.TestCase):
 
         self.assertEqual(result["analytics"]["series"][0]["endpointRequests"], 2)
         self.assertEqual(result["analytics"]["series"][0]["featureToolCalls"], 1)
+
+    def test_city_tool_breakdown_is_attributed_to_each_event_and_obeys_date_range(self):
+        start = timestamp("2026-12-03T10:00:00")
+        self.connection.executemany(
+            "insert into mcp_city_operations values(?,?,?,?,?,?,?,?,?,?)",
+            [
+                (start - 60, "DE", "BW", "Heilbronn", "feature_check", "check_ats_resume_fit", 9, 0, 9, 8),
+                (start, "DE", "BW", "Heilbronn", "feature_check", "check_ats_resume_fit", 2, 0, 2, 2),
+                (start, "DE", "BW", "Heilbronn", "protocol", "tools/list", 4, 1, 0, 0),
+                (start, "US", "VA", "Leesburg", "setup_support", "get_complete_bootstrap", 3, 0, 0, 0),
+            ],
+        )
+        self.connection.commit()
+        self.connection.close()
+
+        with patch.object(dashboard, "mcp_healthy", return_value=True):
+            result = dashboard.payload(start, start + 60)
+
+        operations = result["cityUsage"]["operations"]
+        self.assertEqual(result["cityUsage"]["coverageStartedAt"], datetime.fromtimestamp(start - 60, timezone.utc).isoformat())
+        self.assertEqual({row["city"] for row in operations}, {"Heilbronn", "Leesburg"})
+        heilbronn = [row for row in operations if row["city"] == "Heilbronn"]
+        ats = next(row for row in heilbronn if row["operation"] == "check_ats_resume_fit")
+        self.assertEqual((ats["calls"], ats["checkAttempts"], ats["checkSuccesses"]), (2, 2, 2))
+        self.assertEqual(next(row for row in heilbronn if row["operation"] == "tools/list")["errors"], 1)
+        self.assertNotIn("visitorHash", json.dumps(result["cityUsage"]))
+
+    def test_city_usage_ui_exposes_filter_and_exact_operation_table(self):
+        html = SCRIPT.with_name("traffic_dashboard.html").read_text()
+        self.assertIn('id="cityUsageCity"', html)
+        self.assertIn('id="cityUsageDetails"', html)
+        self.assertIn("renderCityUsage(data.cityUsage||{})", html)
+        self.assertIn("check_writing_human_fit:'Writing check'", html)
 
 
 if __name__ == "__main__":

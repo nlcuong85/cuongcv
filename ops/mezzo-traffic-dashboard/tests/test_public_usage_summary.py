@@ -54,6 +54,24 @@ class AnalyticsTests(unittest.TestCase):
         self.assertEqual(checks["coverLetterChecks"], 1)
         self.assertEqual(checks["attempts"], 3)
 
+    def test_collector_attributes_tool_to_city_from_the_same_metric_event(self):
+        logfile = self.root / "container.log"
+        from datetime import datetime, timezone
+        stamp = datetime.fromtimestamp(1796400000 - 120, timezone.utc).isoformat()
+        metric = {"timestamp": stamp, "rpcMethod": "tools/call", "tool": "check_ats_resume_fit",
+                  "status": 200, "checkSucceeded": True, "country": "de", "region": "BW",
+                  "city": "Heilbronn"}
+        logfile.write_text(json.dumps({"log": "MCP_METRIC " + json.dumps(metric)}) + "\n")
+        with patch.object(dashboard.subprocess, "run") as docker:
+            docker.return_value.stdout = str(logfile)
+            dashboard.collect_mcp(self.connection)
+            dashboard.collect_mcp(self.connection)
+        rows = self.connection.execute(
+            "select country,region,city,category,operation,calls,check_attempts,check_successes from mcp_city_operations"
+        ).fetchall()
+        self.assertEqual(rows, [("DE", "BW", "Heilbronn", "feature_check", "check_ats_resume_fit", 1, 1, 1)])
+        self.assertNotIn("visitorHash", {row[1] for row in self.connection.execute("pragma table_info(mcp_city_operations)")})
+
     def test_dashboard_separates_website_from_mcp_network_origin(self):
         rows = [
             (100, "x", "DE", "landing", "GET", 200, 2),

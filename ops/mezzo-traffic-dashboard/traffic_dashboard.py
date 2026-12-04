@@ -34,6 +34,7 @@ def db():
     c.execute('create table if not exists mcp_tools (bucket integer, tool text, calls integer, errors integer, primary key(bucket,tool))')
     c.execute('create table if not exists mcp_check_outcomes (bucket integer, tool text, attempts integer, successes integer, primary key(bucket,tool))')
     c.execute('create table if not exists mcp_cover_check_counts (bucket integer primary key, successes integer)')
+    c.execute('create table if not exists mcp_city_operations (bucket integer, country text, region text, city text, category text, operation text, calls integer, errors integer, check_attempts integer, check_successes integer, primary key(bucket,country,region,city,category,operation))')
     c.execute('create table if not exists mcp_visits (bucket integer, visitor_hash text, country text, region text, city text, timezone text, colo text, client text, route_group text, method text, status integer, hits integer, primary key(bucket,visitor_hash,route_group,method,status))')
     return c
 
@@ -59,6 +60,24 @@ def collect_web(c):
 def as_bytes(value):
     m = re.match(r'([0-9.]+)\s*([KMGT]?B)', value.strip())
     return int(float(m.group(1)) * UNITS[m.group(2)]) if m else 0
+
+def metric_location(value, uppercase=False):
+    """Keep city dimensions bounded and safe for aggregate dashboard output."""
+    text = str(value or 'unknown')
+    text = re.sub(r'[^\w\s,.-]', '', text, flags=re.UNICODE)
+    text = re.sub(r'\s+', ' ', text).strip()[:80]
+    if not text:
+        return 'unknown'
+    return text.upper() if uppercase else text
+
+def operation_category(method, operation):
+    if method != 'tools/call':
+        return 'protocol'
+    if operation in CHECK_TOOLS:
+        return 'feature_check'
+    if operation in TOOL_NAMES:
+        return 'setup_support'
+    return 'other_tool'
 
 def collect_containers(c):
     out = subprocess.run(['docker','stats','--no-stream','--format','{{.Name}}\t{{.NetIO}}'], capture_output=True, text=True, check=False).stdout
@@ -102,10 +121,17 @@ def collect_mcp(c):
                     duration = max(0, int(metric.get('durationMs', 0)))
                 except (ValueError, TypeError, KeyError, json.JSONDecodeError):
                     continue
+                country = metric_location(metric.get('country'), uppercase=True)
+                region = metric_location(metric.get('region'))
+                city = metric_location(metric.get('city'))
                 is_error = int(status >= 400)
                 is_initialization = int(method == 'initialize' and status < 400)
                 c.execute('insert into mcp values(?,?,?,?,?) on conflict(bucket) do update set calls=calls+1,initializations=initializations+excluded.initializations,errors=errors+excluded.errors,latency_ms=latency_ms+excluded.latency_ms', (bucket, 1, is_initialization, is_error, duration))
                 c.execute('insert into mcp_tools values(?,?,?,?) on conflict(bucket,tool) do update set calls=calls+1,errors=errors+excluded.errors', (bucket, tool, 1, is_error))
+                category = operation_category(method, tool)
+                check_attempt = int(method == 'tools/call' and tool in CHECK_TOOLS)
+                check_success = int(check_attempt and metric.get('checkSucceeded') is True and 200 <= status < 300)
+                c.execute('insert into mcp_city_operations values(?,?,?,?,?,?,?,?,?,?) on conflict(bucket,country,region,city,category,operation) do update set calls=calls+excluded.calls,errors=errors+excluded.errors,check_attempts=check_attempts+excluded.check_attempts,check_successes=check_successes+excluded.check_successes', (bucket, country, region, city, category, tool, 1, is_error, check_attempt, check_success))
                 if method == 'tools/call' and tool in CHECK_TOOLS and isinstance(metric.get('checkSucceeded'), bool):
                     success = int(metric['checkSucceeded'] and 200 <= status < 300)
                     c.execute('insert into mcp_check_outcomes values(?,?,1,?) on conflict(bucket,tool) do update set attempts=attempts+1,successes=successes+excluded.successes', (bucket, tool, success))
@@ -374,12 +400,29 @@ def payload(start=None, end=None):
         )
     ]
     analytics = analytics_series(c, start, end)
+    city_usage_coverage = c.execute('select min(bucket) from mcp_city_operations').fetchone()[0]
+    city_usage_operations = [
+        {'country': country, 'region': region, 'city': city, 'category': category,
+         'operation': operation, 'calls': calls, 'errors': errors,
+         'checkAttempts': attempts, 'checkSuccesses': successes}
+        for country, region, city, category, operation, calls, errors, attempts, successes in c.execute(
+            'select country,region,city,category,operation,sum(calls),sum(errors),'
+            'sum(check_attempts),sum(check_successes) from mcp_city_operations'
+            + where + ' group by country,region,city,category,operation '
+            'order by sum(calls) desc,city,operation', bounds,
+        )
+    ]
     c.close()
     return {
         'updatedAt': datetime.now(timezone.utc).isoformat(),
         'range': {'from': start, 'to': end}, 'sites': sites, 'invidious': invidious,
         'website': {'visitorHashes': page_totals[0], 'pageViews': page_totals[1], 'routes': routes},
         'requestOrigin': {'requests': visit_totals[1], 'countries': countries, 'cities': cities, 'clients': clients},
+        'cityUsage': {
+            'coverageStartedAt': datetime.fromtimestamp(city_usage_coverage, timezone.utc).isoformat()
+            if city_usage_coverage is not None else None,
+            'operations': city_usage_operations,
+        },
         'analytics': analytics,
         'mcp': {
             'healthy': mcp_healthy(), 'calls': metrics[0], 'sessionsStarted': metrics[1],

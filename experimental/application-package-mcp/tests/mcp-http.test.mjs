@@ -158,6 +158,24 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
     assert.doesNotMatch(JSON.stringify(health.workspace_update_required.mandatory_agent_policy), /Hanoi University|\+49 163/);
     assert.match(health.workspace_update_required.mandatory_agent_policy.local_instruction_update, /JOB-MCP-MANDATORY-POLICY markers/);
 
+    const originProbe = await fetch(`http://127.0.0.1:${port}/mcp`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        "cf-ipcountry": "de",
+        "cf-ipregion": "Baden-Württemberg",
+        "cf-ipcity": "Test <City>",
+        "cf-connecting-ip": "198.51.100.10"
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0", id: "city-metric-probe", method: "initialize",
+        params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "analytics-test", version: "1" } }
+      })
+    });
+    assert.equal(originProbe.status, 200);
+    await originProbe.text();
+
     const landing = await fetch(`http://127.0.0.1:${port}/`).then((response) => response.text());
     assert.match(landing, /<link rel="icon" type="image\/svg\+xml" href="\/favicon\.svg">/);
     assert.match(landing, /data-testid="public-activity"/);
@@ -651,7 +669,7 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
       const healthResult = await client.callTool({ name: "health", arguments: {} });
       const health = JSON.parse(healthResult.content[0].text);
       assert.equal(health.ok, true);
-      assert.equal(health.version, "0.2.35");
+      assert.equal(health.version, "0.2.36");
     }, "auto");
 
     const promptsPage = await fetch(`http://127.0.0.1:${port}/sample-prompts`, { redirect: "manual" });
@@ -694,4 +712,8 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
   assert.ok(checks.some((event) => event.tool === "check_writing_human_fit" && event.checkSucceeded === true));
   assert.ok(checks.some((event) => event.tool === "check_writing_human_fit" && event.status === 200 && event.checkSucceeded === false));
   assert.ok(checks.some((event) => event.rpcMethod === "initialize" && !("checkSucceeded" in event)));
+  const cityMetric = checks.find((event) => event.rpcMethod === "initialize" && event.city === "Test City");
+  assert.equal(cityMetric?.country, "DE");
+  assert.equal(cityMetric?.region, "Baden-Württemberg");
+  assert.ok(cityMetric && !("visitorHash" in cityMetric) && !("ip" in cityMetric));
 });
