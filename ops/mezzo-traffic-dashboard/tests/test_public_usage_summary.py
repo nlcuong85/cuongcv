@@ -48,7 +48,7 @@ class AnalyticsTests(unittest.TestCase):
             dashboard.collect_mcp(self.connection)
         result = dashboard.public_usage_summary(self.connection, now=end)
         self.assertEqual(result["successfulChecks"], 1)
-        self.assertEqual(set(result), {"generatedAt", "windowDays", "coverageStartedAt", "successfulChecks", "website"})
+        self.assertEqual(set(result), {"generatedAt", "windowDays", "coverageStartedAt", "successfulChecks", "mcpRequests"})
         checks = dashboard.verified_checks(self.connection, end - 86400, end)
         self.assertEqual(checks["tools"], [{"tool": tool, "successes": 1, "attempts": 3}])
         self.assertEqual(checks["coverLetterChecks"], 1)
@@ -74,14 +74,14 @@ class AnalyticsTests(unittest.TestCase):
         self.assertEqual([x["country"] for x in result["requestOrigin"]["countries"]], ["US"])
         self.assertIsNone(result["mcp"]["checks"]["coverageStartedAt"])
 
-    def test_public_city_estimates_exclude_small_cities_and_mcp_requests(self):
-        for route, city, count in [("landing", "Heilbronn", 12), ("start", "Smalltown", 9), ("mcp", "Proxy City", 20)]:
+    def test_public_city_estimates_use_only_mcp_and_suppress_small_locations(self):
+        for route, city, count, hits in [("landing", "Website Only", 12, 100), ("mcp", "Smalltown", 9, 60), ("mcp", "Proxy City", 20, 12)]:
             self.connection.executemany("insert into mcp_visits values(?,?,?,?,?,?,?,?,?,?,?,?)", [
-                (120, f"{route}-{i}", "DE", "unknown", city, "unknown", "unknown", "browser", route, "GET", 200, 1)
+                (120, f"{route}-{city}-{i}", "DE", "unknown", city, "unknown", "unknown", "browser", route, "GET", 200, hits)
                 for i in range(count)
             ])
         summary = dashboard.public_usage_summary(self.connection, now=200)
         self.assertIsNone(summary["coverageStartedAt"])
         self.assertEqual(summary["successfulChecks"], 0)
-        self.assertEqual(summary["website"], {"estimatedVisitors": 20, "pageViews": 20,
-            "topCities": [{"city": "Heilbronn", "country": "DE", "estimatedVisitors": 10}]})
+        self.assertEqual(summary["mcpRequests"], {"total": 780,
+            "topCities": [{"city": "Proxy City", "country": "DE", "requests": 240}]})

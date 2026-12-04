@@ -51,7 +51,7 @@ Private checker rules, voice DNA, AI-checker guardrails, and audit scripts are n
 
 ## Public Homepage Activity Summary
 
-The homepage shows the number of verified successful ATS checks, writing checks and revision suggestions in a rolling 30-day window. Failed or blocked checks, setup, page views and protocol traffic do not contribute. The collector writes a small snapshot on Franklee; the MCP reads it through a read-only mount. A separate Website reach panel shows rounded page visits and estimated website visitors in up to three eligible cities (minimum ten distinct visitor hashes per city). These figures never count MCP requests. There is no public analytics API. Old snapshots and unavailable verified data fail closed. Partial historical coverage is labeled.
+The homepage shows the number of verified successful ATS checks, writing checks and revision suggestions in a rolling 30-day window. Failed or blocked checks, setup, page views and protocol traffic do not contribute. The collector writes a small snapshot on Franklee; the MCP reads it through a read-only mount. A separate MCP requests by city panel shows the rounded /mcp request total and up to five eligible network origins (minimum ten distinct visitor hashes per city). These figures include protocol requests but never page views. There is no public analytics API. Old snapshots and unavailable verified data fail closed. Partial historical coverage is labeled.
 
 ## Local Kit Role
 

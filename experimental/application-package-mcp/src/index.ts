@@ -58,10 +58,9 @@ type PublicUsageSnapshot = {
   windowDays: 30;
   successfulChecks: number;
   coverageStartedAt: string | null;
-  website?: {
-    estimatedVisitors: number;
-    pageViews: number;
-    topCities: Array<{city: string; country: string; estimatedVisitors: number}>;
+  mcpRequests?: {
+    total: number;
+    topCities: Array<{city: string; country: string; requests: number}>;
   };
 };
 
@@ -75,10 +74,10 @@ async function readPublicUsageSnapshot(): Promise<PublicUsageSnapshot | null> {
         !Number.isFinite(generated) || now - generated > 48 * 3600000 || generated - now > 5 * 60000 ||
         (coverage !== null && (!Number.isFinite(coverage) || coverage > generated))) return null;
     const validCount = (value: unknown) => Number.isSafeInteger(value) && Number(value) >= 0;
-    const website = raw.website;
-    return {...raw, website: website && validCount(website.estimatedVisitors) && validCount(website.pageViews) && Array.isArray(website.topCities)
-      ? {...website, topCities: website.topCities.filter(city => city && typeof city.city === "string" && city.city.length <= 80 &&
-        typeof city.country === "string" && /^[A-Z]{2}$/.test(city.country) && validCount(city.estimatedVisitors) && city.estimatedVisitors >= 10).slice(0, 3)}
+    const mcpRequests = raw.mcpRequests;
+    return {...raw, mcpRequests: mcpRequests && validCount(mcpRequests.total) && Array.isArray(mcpRequests.topCities)
+      ? {...mcpRequests, topCities: mcpRequests.topCities.filter(city => city && typeof city.city === "string" && city.city.length <= 80 &&
+        typeof city.country === "string" && /^[A-Z]{2}$/.test(city.country) && validCount(city.requests) && city.requests >= 10 && city.requests <= mcpRequests.total).slice(0, 5)}
       : undefined};
   } catch {
     return null;
@@ -93,14 +92,14 @@ function formatPublicActivity(snapshot: PublicUsageSnapshot | null): string {
   const partial = coverage && Date.parse(coverage) > Date.parse(snapshot.generatedAt) - 30 * 86400000;
   const startLabel = coverage && new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Berlin" }).format(new Date(coverage));
   const number = new Intl.NumberFormat("en");
-  const site = snapshot.website;
+  const requests = snapshot.mcpRequests;
   return `<section class="public-activity" aria-label="Job MCP activity" data-testid="public-activity">
     <div class="activity-topline"><strong>Job MCP activity</strong><span class="activity-window">LAST 30 DAYS</span></div>
     <div class="activity-number"><strong>${coverage ? number.format(snapshot.successfulChecks) : "—"}</strong><span>successful MCP checks</span></div>
     <p class="activity-footnote">${!coverage ? "Verified check data isn’t available yet." : partial ? "Verified checks tracked since " + startLabel + ". This is not a full 30-day total." : "Counts successful checks, not people."}</p>
-    ${site ? `<div class="activity-reach" aria-label="Estimated website visitors"><div class="activity-reach-heading"><strong>Website reach</strong><span>About ${number.format(site.estimatedVisitors)} visitors · ${number.format(site.pageViews)} page views</span></div>
-    ${site.topCities.length ? `<ul class="activity-cities" aria-label="Estimated website visitors by city">${site.topCities.map(city => `<li><span>${escapeHtml(city.city)}, ${escapeHtml(city.country)}</span><strong>~${number.format(city.estimatedVisitors)}</strong></li>`).join("")}</ul>` : `<p class="activity-footnote">Not enough traffic to show a city estimate.</p>`}
-    <p class="activity-footnote">Rounded website estimates; small city counts are hidden.</p></div>` : ""}
+    ${requests ? `<div class="activity-reach" aria-label="MCP requests"><div class="activity-reach-heading"><strong>MCP requests by city</strong><span>About ${number.format(requests.total)} total requests</span></div>
+    ${requests.topCities.length ? `<ul class="activity-cities" aria-label="MCP requests by city">${requests.topCities.map(city => `<li><span>${escapeHtml(city.city)}, ${escapeHtml(city.country)}</span><strong>~${number.format(city.requests)}</strong></li>`).join("")}</ul>` : `<p class="activity-footnote">No cities met the reporting threshold.</p>`}
+    <p class="activity-footnote">Rounded network-origin counts. Includes setup and protocol requests; not people or page views.</p></div>` : ""}
   </section>`;
 }
 

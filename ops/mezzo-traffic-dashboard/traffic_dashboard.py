@@ -167,23 +167,23 @@ def verified_checks(c, start, end):
 
 
 def public_usage_summary(c, now=None):
-    """Keep verified checks and privacy-filtered public page visits separate."""
+    """Keep verified checks separate from privacy-filtered MCP requests."""
     now = int(now if now is not None else time.time())
     start = now - 30 * 86400
     checks = verified_checks(c, start, now)
-    page_where = f'{PAGE_FILTER} and bucket >= ? and bucket < ?'
-    params = [*PAGE_ROUTES, start, now]
-    people, page_views = c.execute(
-        'select count(distinct visitor_hash),coalesce(sum(hits),0) from mcp_visits where ' + page_where,
+    origin_where = f'{ORIGIN_FILTER} and bucket >= ? and bucket < ?'
+    params = [start, now]
+    request_count = c.execute(
+        'select coalesce(sum(hits),0) from mcp_visits where ' + origin_where,
         params,
-    ).fetchone()
+    ).fetchone()[0]
     def rounded(count):
         return ((count + 2) // 5) * 5
 
     top_cities = c.execute(
-        'select city,country,count(distinct visitor_hash) as visitors from mcp_visits where '
-        + page_where + " and lower(city) not in ('unknown','')"
-        + ' group by city,country having visitors >= 10 order by visitors desc,city,country limit 3',
+        'select city,country,sum(hits) as requests from mcp_visits where '
+        + origin_where + " and lower(city) not in ('unknown','') and country glob '[A-Z][A-Z]'"
+        + ' group by city,country having count(distinct visitor_hash) >= 10 order by requests desc,city,country limit 5',
         params,
     ).fetchall()
     return {
@@ -191,10 +191,10 @@ def public_usage_summary(c, now=None):
         'windowDays': 30,
         'coverageStartedAt': checks['coverageStartedAt'],
         'successfulChecks': checks['successfulChecks'],
-        'website': {
-            'estimatedVisitors': rounded(people), 'pageViews': rounded(page_views),
-            'topCities': [{'city': city, 'country': country, 'estimatedVisitors': rounded(visitors)}
-                          for city, country, visitors in top_cities],
+        'mcpRequests': {
+            'total': rounded(request_count),
+            'topCities': [{'city': city, 'country': country, 'requests': rounded(requests)}
+                          for city, country, requests in top_cities],
         },
     }
 

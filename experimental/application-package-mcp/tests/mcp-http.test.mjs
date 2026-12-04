@@ -200,18 +200,18 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
     await writeFile(path.join(dataDir, "public-usage.json"), JSON.stringify({
       generatedAt: new Date().toISOString(), windowDays: 30, successfulChecks: 45,
       coverageStartedAt: new Date(Date.now() - 86400000).toISOString(),
-      website: { estimatedVisitors: 80, pageViews: 165, topCities: [
-        { city: "Heilbronn", country: "DE", estimatedVisitors: 15 },
-        { city: "DoNotExpose", country: "DE", estimatedVisitors: 5 }
+      mcpRequests: { total: 3860, topCities: [
+        { city: "Heilbronn", country: "DE", requests: 970 },
+        { city: "DoNotExpose", country: "DE", requests: 5 }
       ] }
     }));
     const populatedLanding = await fetch(`http://127.0.0.1:${port}/`).then((response) => response.text());
     assert.match(populatedLanding, /Verified checks tracked since/);
     assert.match(populatedLanding, />45<\/strong><span>successful MCP checks/);
     assert.match(populatedLanding, /not a full 30-day total/);
-    assert.match(populatedLanding, /About 80 visitors · 165 page views/);
-    assert.match(populatedLanding, /Heilbronn, DE<\/span><strong>~15/);
-    assert.doesNotMatch(populatedLanding, /DoNotExpose|About \d+ people|public-usage\.json/);
+    assert.match(populatedLanding, /About 3,860 total requests/);
+    assert.match(populatedLanding, /Heilbronn, DE<\/span><strong>~970/);
+    assert.doesNotMatch(populatedLanding, /DoNotExpose|Website reach|About \d+ people|public-usage\.json/);
     assert.equal((await fetch(`http://127.0.0.1:${port}/api/public-usage`)).status, 404);
     await writeFile(path.join(dataDir, "public-usage.json"), JSON.stringify({
       generatedAt: new Date().toISOString(), windowDays: 30, visits: 123, estimatedVisitors: 9
