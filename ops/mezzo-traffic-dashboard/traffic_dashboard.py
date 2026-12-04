@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import argparse, json, os, re, sqlite3, subprocess, time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -148,6 +149,83 @@ CHECK_TOOLS = ('check_ats_resume_fit', 'check_writing_human_fit', 'suggest_writi
 TOOL_NAMES = {*CHECK_TOOLS, 'health', 'audit_workspace_manifest', 'get_application_kit_bundle',
               'get_application_kit_manifest', 'get_client_skill', 'get_complete_bootstrap',
               'get_onboarding_instructions', 'get_sample_prompts', 'get_workspace_template'}
+ANALYTICS_TIMEZONE = ZoneInfo('Europe/Berlin')
+WEEKDAYS = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')
+
+
+def analytics_series(c, start, end, now=None):
+    """Return coarse time-series and weekday/hour aggregates without identities."""
+    now = int(now if now is not None else time.time())
+    start_candidates = [
+        c.execute('select min(bucket) from mcp_tools').fetchone()[0],
+        c.execute('select min(bucket) from mcp_visits where ' + ORIGIN_FILTER).fetchone()[0],
+    ]
+    first_recorded = min((value for value in start_candidates if value is not None), default=None)
+    start_bound = start if start is not None else (first_recorded if first_recorded is not None else now - 86400)
+    end_bound = end if end is not None else now
+    if start_bound >= end_bound:
+        return {'timezone': 'Europe/Berlin', 'period': 'day', 'series': [], 'weekdayHours': []}
+
+    use_months = end_bound - start_bound > 180 * 86400
+    period = 'month' if use_months else 'day'
+
+    def period_key(bucket):
+        local = datetime.fromtimestamp(bucket, ANALYTICS_TIMEZONE)
+        return local.strftime('%Y-%m') if use_months else local.date().isoformat()
+
+    first_local = datetime.fromtimestamp(start_bound, ANALYTICS_TIMEZONE).date()
+    last_local = datetime.fromtimestamp(end_bound - 1, ANALYTICS_TIMEZONE).date()
+    keys = []
+    if use_months:
+        cursor = first_local.replace(day=1)
+        last_month = last_local.replace(day=1)
+        while cursor <= last_month:
+            keys.append(cursor.strftime('%Y-%m'))
+            cursor = cursor.replace(year=cursor.year + (cursor.month == 12),
+                                    month=1 if cursor.month == 12 else cursor.month + 1)
+    else:
+        cursor = first_local
+        while cursor <= last_local:
+            keys.append(cursor.isoformat())
+            cursor += timedelta(days=1)
+
+    data = {key: {'period': key, 'endpointRequests': 0, 'featureToolCalls': 0,
+                  'setupToolCalls': 0, 'protocolOperations': 0} for key in keys}
+    bounds = [start_bound, end_bound]
+    tool_rows = c.execute(
+        'select bucket,tool,sum(calls) from mcp_tools where bucket >= ? and bucket < ? group by bucket,tool',
+        bounds,
+    ).fetchall()
+    for bucket, tool, calls in tool_rows:
+        row = data.get(period_key(bucket))
+        if row is None:
+            continue
+        category = ('featureToolCalls' if tool in CHECK_TOOLS else
+                    'setupToolCalls' if tool in TOOL_NAMES else 'protocolOperations')
+        row[category] += calls
+
+    heatmap = [[0 for _ in range(24)] for _ in range(7)]
+    request_rows = c.execute(
+        'select bucket,sum(hits) from mcp_visits where ' + ORIGIN_FILTER
+        + ' and bucket >= ? and bucket < ? group by bucket',
+        bounds,
+    ).fetchall()
+    for bucket, requests in request_rows:
+        row = data.get(period_key(bucket))
+        if row is not None:
+            row['endpointRequests'] += requests
+        local = datetime.fromtimestamp(bucket, ANALYTICS_TIMEZONE)
+        heatmap[local.weekday()][local.hour] += requests
+
+    return {
+        'timezone': 'Europe/Berlin',
+        'period': period,
+        'series': list(data.values()),
+        'weekdayHours': [
+            {'weekday': WEEKDAYS[weekday], 'hour': hour, 'requests': heatmap[weekday][hour]}
+            for weekday in range(7) for hour in range(24)
+        ],
+    }
 
 
 def verified_checks(c, start, end):
@@ -295,12 +373,14 @@ def payload(start=None, end=None):
             'group by client order by 3 desc', bounds,
         )
     ]
+    analytics = analytics_series(c, start, end)
     c.close()
     return {
         'updatedAt': datetime.now(timezone.utc).isoformat(),
         'range': {'from': start, 'to': end}, 'sites': sites, 'invidious': invidious,
         'website': {'visitorHashes': page_totals[0], 'pageViews': page_totals[1], 'routes': routes},
         'requestOrigin': {'requests': visit_totals[1], 'countries': countries, 'cities': cities, 'clients': clients},
+        'analytics': analytics,
         'mcp': {
             'healthy': mcp_healthy(), 'calls': metrics[0], 'sessionsStarted': metrics[1],
             'failures': metrics[2], 'averageResponseMs': round(metrics[3] / metrics[0]) if metrics[0] else 0,

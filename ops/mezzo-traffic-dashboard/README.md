@@ -65,7 +65,7 @@ Older DB rows from before the transform was enabled may still show city as `unkn
 ## Files in this kit
 
 - `traffic_dashboard.py` — canonical dashboard/collector script.
-- `traffic_dashboard.html` — responsive light-only UI with date controls, tooltips, and city chart served by the script; the MCP operation table also explains each protocol operation and tool in plain English; mobile tables retain their column layout and scroll horizontally within the page.
+- `traffic_dashboard.html` — responsive light-only UI with date controls, tooltips, interactive city-share pie, country bars, tool-category bars, daily activity trends, a city scatter plot, and a Europe/Berlin weekday/hour heatmap. The MCP operation table also explains each protocol operation and tool in plain English; mobile tables retain their column layout and scroll horizontally within the page.
 - `systemd/franklee/traffic-dashboard.service` — serves the dashboard on Franklee tailnet IP.
 - `systemd/franklee/traffic-collect.service` — one-shot collector.
 - `systemd/franklee/traffic-collect.timer` — every-minute collector timer.
@@ -75,6 +75,7 @@ Older DB rows from before the transform was enabled may still show city as `unkn
 - `scripts/backup-db.sh` — copy Franklee SQLite DB into a timestamped local backup.
 - `scripts/restore-db.sh` — restore a selected backup to Franklee.
 - `tests/test_public_usage_summary.py` — privacy and date-window tests for the public aggregate snapshot.
+- `tests/test_analytics_charts.py` — date bounds, call-category separation, time-zone bucketing, monthly rollover, empty data, and payload integration tests for the chart data.
 
 ## Current live hosts
 
@@ -177,7 +178,8 @@ After rebuild:
 6. `mezzo-traffic-relay.service` is running on Mezzo.
 7. `curl http://127.0.0.1:3031/traffic/api/summary` works on Mezzo.
 8. `curl http://mezzo.phoenix-scala.ts.net/traffic/api/summary` works from this Mac.
-9. Browser dashboard shows the populated Job MCP panels and city chart.
+9. Browser dashboard shows the populated Job MCP panels and city charts at desktop and mobile widths; confirm no page-level horizontal overflow.
+10. Use `qa/manual-testcases/six-analytics-charts.md` for the six-view acceptance checklist, including city filter interaction.
 
 The dashboard defaults to the rolling last 1 day and offers quick ranges for
 1 day, 7 days, rolling 30 days, 1, 3, 6, or 9 months, 1 year, custom inclusive local dates, and
