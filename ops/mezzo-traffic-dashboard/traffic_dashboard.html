@@ -84,8 +84,9 @@ section,.filter-card{background:var(--surface);border:1px solid var(--line);bord
 <div class="analytics-panel"><h3>City activity</h3><p class="small muted">Each dot is a city: recorded visitor hashes versus /mcp requests. Hover for details.</p><div id="scatterChart"></div></div>
 <div class="analytics-panel"><h3>When requests arrive</h3><p class="small muted">Request volume by weekday and hour, shown in Europe/Berlin time.</p><div id="heatmapChart"></div></div>
 </div></section>
-<section><h2>YouTube / Invidious network traffic</h2><div id="invidious" class="grid"></div><p class="small muted">Values sum per-minute Docker network-counter changes recorded during the selected period. History starts when collection began; container restarts can reset the underlying counters.</p></section>
+<!-- The legacy YouTube/Invidious panel was removed; it is unrelated to Job MCP usage analytics. -->
 <section><h2>WordPress traffic</h2><div class="table-wrap"><table><thead><tr><th>Site</th><th><span class="tip" tabindex="0" title="Requests recorded by Nginx Proxy Manager in the selected date range." data-tip="Requests recorded by Nginx Proxy Manager in the selected date range.">Requests <span class="help-mark">?</span></span></th><th><span class="tip" tabindex="0" title="Sum of response lengths from Nginx Proxy Manager access logs in this range." data-tip="Sum of response lengths from Nginx Proxy Manager access logs in this range.">Response bytes <span class="help-mark">?</span></span></th><th><span class="tip" tabindex="0" title="Responses with HTTP status 400 or higher in the selected range." data-tip="Responses with HTTP status 400 or higher in the selected range.">Failed responses <span class="help-mark">?</span></span></th></tr></thead><tbody id="sites"></tbody></table></div></section>
+<div id="invidious" hidden></div>
 <p class="updated" id="updated"></p>
 <script>
 const $=id=>document.getElementById(id);
@@ -188,6 +189,7 @@ function operationDescription(name){const descriptions={
 'suggest_writing_revision':'Suggests ways to improve selected writing while keeping the writer’s meaning.'
 };return descriptions[name]||'Another MCP request. MCP is the connection standard that lets an AI assistant ask this service for tools or information.'}
 function render(data){
+ data.invidious=Array.isArray(data.invidious)?data.invidious:[];
  const m=data.mcp,w=data.website,o=data.requestOrigin,c=m.checks;
  $('health').textContent=m.healthy?'Available now':'Unavailable now';
  $('health').className='status '+(m.healthy?'ok':'bad');
