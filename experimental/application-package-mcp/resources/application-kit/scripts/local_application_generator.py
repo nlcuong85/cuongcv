@@ -42,7 +42,7 @@ REQUIRED_TEMPLATE_MARKERS = [
     r"\documentclass[9pt,a4paper]{article}",
     r"\usepackage[a4paper,left=25mm,right=20mm,top=36mm,bottom=18mm]{geometry}",
     r"\usepackage{fontspec}",
-    r"\setmainfont{lmroman10-regular.otf}[BoldFont=lmroman10-bold.otf]",
+    r"\setmainfont{lmroman10-regular.otf}[Path=@@LATIN_MODERN_FONT_PATH@@,BoldFont=lmroman10-bold.otf]",
     r"\pagestyle{empty}",
     "@@SENDER_BLOCK@@",
     "@@RECIPIENT_BLOCK@@",
@@ -59,7 +59,7 @@ REQUIRED_TEMPLATE_MARKERS = [
 ]
 
 REQUIRED_HTML_TEMPLATE_MARKERS = [
-    'Georgia, "Times New Roman", serif',
+    'font-family: "Latin Modern Roman", "Computer Modern", Georgia, serif',
     "@@SENDER_BLOCK@@",
     "@@RECIPIENT_BLOCK@@",
     "@@DATE_LINE@@",
@@ -243,7 +243,7 @@ def validate_html_template(template: str) -> list[str]:
     return errors
 
 
-def build_mapping(draft: dict[str, Any]) -> dict[str, str]:
+def build_mapping(draft: dict[str, Any], font_path: Path) -> dict[str, str]:
     enclosures = normalize_enclosures(draft)
     signature_path = str(draft.get("signature_path") or "").strip()
     mapping = {
@@ -258,6 +258,7 @@ def build_mapping(draft: dict[str, Any]) -> dict[str, str]:
         "MOTIVATION_PARAGRAPH": latex_escape(str(draft.get("motivation_paragraph") or "")),
         "CLOSING_PARAGRAPH": latex_escape(str(draft.get("closing_paragraph") or "")),
         "SIGNATURE_PATH": latex_escape(signature_path),
+        "LATIN_MODERN_FONT_PATH": latex_escape(str(font_path.resolve()) + "/"),
         "SIGNATURE_NAME": latex_escape(str(draft.get("signature_name") or "")),
         "ENCLOSURE_ITEMS": latex_enclosure_items(enclosures),
     }
@@ -266,7 +267,7 @@ def build_mapping(draft: dict[str, Any]) -> dict[str, str]:
     return mapping
 
 
-def build_html_mapping(draft: dict[str, Any]) -> dict[str, str]:
+def build_html_mapping(draft: dict[str, Any], font_urls: tuple[str, str]) -> dict[str, str]:
     enclosures = normalize_enclosures(draft)
     signature_path = str(draft.get("signature_path") or "").strip()
     signature_image = ""
@@ -274,6 +275,8 @@ def build_html_mapping(draft: dict[str, Any]) -> dict[str, str]:
         signature_image = inline_signature_svg(signature_path)
     return {
         "COMPANY_NAME": html_escape(str(draft.get("company_name") or "Application")),
+        "LATIN_MODERN_FONT_URL": html_escape(font_urls[0]),
+        "LATIN_MODERN_BOLD_FONT_URL": html_escape(font_urls[1]),
         "SENDER_BLOCK": join_html_lines(list(draft.get("sender_lines") or [])),
         "RECIPIENT_BLOCK": join_html_lines(list(draft.get("recipient_lines") or [])),
         "DATE_LINE": html_escape(str(draft.get("date_line") or "")),
@@ -432,6 +435,26 @@ def pdf_page_count(pdf_path: Path) -> int | None:
         return None
 
 
+def render_pdf_preview(pdf_path: Path) -> Path | None:
+    renderer = shutil.which("pdftoppm")
+    if not renderer:
+        return None
+    preview_dir = pdf_path.parent / "render"
+    preview_dir.mkdir(parents=True, exist_ok=True)
+    prefix = preview_dir / pdf_path.stem
+    proc = subprocess.run(
+        [renderer, "-png", "-singlefile", str(pdf_path), str(prefix)],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+        check=False,
+    )
+    preview_path = prefix.with_suffix(".png")
+    if proc.returncode != 0 or not preview_path.exists() or preview_path.stat().st_size == 0:
+        return None
+    return preview_path
+
+
 def validate_pdf(pdf_path: Path | None, draft: dict[str, Any] | None = None) -> Validation:
     errors: list[str] = []
     warnings: list[str] = []
@@ -453,8 +476,9 @@ def validate_pdf(pdf_path: Path | None, draft: dict[str, Any] | None = None) -> 
         actual = {re.sub(r"-Identity-H$", "", re.sub(r"^[A-Z]{6}\+", "", name)) for name in font_rows}
         if not allowed.issubset(actual):
             errors.append("Hard typography gate failed: cover-letter PDF does not embed Latin Modern Roman regular and bold.")
-        if actual - allowed:
-            errors.append("Hard typography gate failed: unexpected PDF fonts: " + ", ".join(sorted(actual - allowed)))
+        unexpected = {name for name in actual if not name.startswith("LMRoman10-")}
+        if unexpected:
+            errors.append("Hard typography gate failed: unexpected PDF fonts: " + ", ".join(sorted(unexpected)))
     data = pdf_path.read_bytes()
     for token in [b"/OpenAction", b"/JavaScript", b"/JS"]:
         if token in data:
@@ -607,15 +631,28 @@ def main() -> int:
     tex_path = output_dir / "cover-letter.tex"
     html_path = output_dir / "cover-letter.html"
     if template_validation.ok:
-        tex = strip_signature_if_missing(render_template(template, build_mapping(draft)), draft)
+        font_dir = script_root / "fonts"
+        tex = strip_signature_if_missing(render_template(template, build_mapping(draft, font_dir)), draft)
         tex_path.write_text(tex, encoding="utf-8")
         write_cover_letter_md(draft, output_dir / "cover-letter.md")
     if html_template_validation.ok:
-        html_path.write_text(render_template(html_template, build_html_mapping(draft)), encoding="utf-8")
+        html_path.write_text(
+            render_template(
+                html_template,
+                build_html_mapping(
+                    draft,
+                    ((script_root / "fonts" / "lmroman10-regular.otf").resolve().as_uri(), (script_root / "fonts" / "lmroman10-bold.otf").resolve().as_uri()),
+                ),
+            ),
+            encoding="utf-8",
+        )
 
     pdf_path, compile_warnings = compile_pdf(tex_path, output_dir, draft) if tex_path.exists() else (None, [])
     compile_validation = Validation([], compile_warnings)
     pdf_validation = validate_pdf(pdf_path, draft)
+    render_preview = render_pdf_preview(pdf_path) if pdf_path else None
+    if pdf_path and render_preview is None:
+        pdf_validation.errors.append("Visual typography gate failed: pdftoppm did not produce a review image.")
 
     cv_validation = Validation([], ["No CV input provided; skipped cv-tailored.md."])
     if args.cv_input and args.cv_input.exists():
@@ -639,6 +676,7 @@ def main() -> int:
             "tex": str(tex_path) if tex_path.exists() else "",
             "html": str(html_path) if html_path.exists() else "",
             "pdf": str(pdf_path) if pdf_path else "",
+            "render_preview": str(render_preview) if render_preview else "",
             "cover_letter_md": str(output_dir / "cover-letter.md"),
             "cv_tailored_md": str(output_dir / "cv-tailored.md") if (output_dir / "cv-tailored.md").exists() else "",
             "validation": str(output_dir / "validation.md"),

@@ -68,7 +68,7 @@ export async function readTemplateDirectory(relativePath: string): Promise<Templ
 // fonts, reference images, and PDFs must be present for a complete local kit.
 export async function listApplicationKitFiles(): Promise<string[]> {
   const root = path.join(resourcesDir(), "application-kit");
-  const allowed = new Set([".md", ".json", ".py", ".mjs", ".html", ".tex", ".ttf", ".png", ".svg", ".pdf"]);
+  const allowed = new Set([".md", ".json", ".py", ".mjs", ".html", ".tex", ".ttf", ".otf", ".png", ".svg", ".pdf"]);
   const files: string[] = [];
   async function walk(current: string): Promise<void> {
     for (const entry of await fs.readdir(current, { withFileTypes: true })) {

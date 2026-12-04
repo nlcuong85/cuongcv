@@ -55,7 +55,7 @@ try {
   assert.ok(template.files.some((file) => file.path === "scripts/migrate_legacy_workspace.py"));
   assert.ok(template.files.some((file) => file.path === "scripts/audit_voice_fit.py"));
   assert.ok(!template.files.some((file) => file.path.includes("audit_human_fit")));
-  for (const name of ["AGENTS.md", "CLAUDE.md", "COPILOT.md", "GEMINI.md"]) {
+  for (const name of ["AGENTS.md", "CLAUDE.md", "COPILOT.md", "GEMINI.md", ".github/copilot-instructions.md"]) {
     assert.ok(template.files.some((file) => file.path === name));
   }
   const agents = template.files.find((file) => file.path === "AGENTS.md");

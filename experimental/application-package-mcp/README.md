@@ -51,9 +51,7 @@ Private checker rules, voice DNA, AI-checker guardrails, and audit scripts are n
 
 ## Public Homepage Activity Summary
 
-The homepage may show approximate activity from the previous 30 days, including visits, estimated visitors, and a few city names. It also shows the most recent MCP request rounded down to the collector's one-minute bucket; a green pulse is shown only when that request was within 15 minutes. The Franklee traffic collector writes this minimized snapshot to `/var/lib/mezzo-traffic/public/jobmcp-usage.json`; Compose mounts that directory read-only into the MCP container. The `/` handler reads it server-side and includes only the small summary in the HTML. There is no public analytics JSON route, and the private traffic dashboard/API remains tailnet-only.
-
-Privacy limits: public counters are rounded to increments of five; a city is eligible only after at least 10 estimated visitors; only the top three eligible cities are shown. The public summary omits visitor hashes, IP addresses, request details, MCP tool names, and text. The rounded last-call time can reveal when the service was used, so it is disclosed as public activity and contains no user identity. Missing/stale/malformed snapshots fail closed to a short “temporarily unavailable” message. Because these values are visible on a public webpage, they can still be copied or scraped; this design minimizes detail but cannot make visible information unextractable. Counts are approximate activity, not job outcomes.
+The homepage shows the number of verified successful ATS checks, writing checks and revision suggestions in a rolling 30-day window. Failed or blocked checks, setup, page views and protocol traffic do not contribute. The collector writes a small snapshot on Franklee; the MCP reads it through a read-only mount. No public analytics API, city or visitor figure is exposed. Old snapshots and unavailable verified data fail closed. Partial historical coverage is labeled.
 
 ## Local Kit Role
 
@@ -73,9 +71,15 @@ manifest.json
 
 Advanced tone, reader, convention, and AI-like-pattern feedback is handled by the remote checker tools for selected text only. ATS fit checks are handled by `check_ats_resume_fit`, which receives only the current extracted CV/resume text and the current JD text, returns an advisory score and safe revision guidance, and stores no submitted text.
 
+### Current-check hard gate
+
+The three checker tools (`check_ats_resume_fit`, `check_writing_human_fit`, and `suggest_writing_revision`) require a current privacy-safe workspace manifest in every call. The server compares the reported kit version, required roots, and managed-file hashes before it scores or revises anything. A missing or stale manifest returns a plain-language update message and no score. The supplied `mcp_check_client.mjs` runs the local audit and attaches the manifest automatically.
+
+Workspace updates are copy-and-backup only. They never delete, move, rename, or overwrite candidate-owned files. Detailed folder inventories stay local; only bounded managed paths, required roots, version state, and hashes are sent for the audit.
+
 The local kit includes workflow gates, optional interview prep, general writing review, and a public client, but **not** checker logic: one recorded CV review loop, three distinct cover-letter review loops, and two interview-prep review loops are required before an agent describes those artifacts as ready. General writing can use one, two, or three review loops. Interview prep is optional; if accepted, the local agent asks for interview details, culture-fit/outside-work context, concerns, and real examples before creating `interview-prep.md`, then sends only selected prep sections to the MCP checker. The public `audit_workspace_manifest` tool receives only a structure/version manifest; it cannot read a student's disk or document content.
 
-The four local agent instruction files have a marked mandatory Job MCP policy block. Kit updates preserve candidate-owned instructions outside that block; remote audit and local SOP hash only the mandatory block for those files. Scripts and templates remain whole-file managed.
+The four agent entry files and GitHub Copilot's native `.github/copilot-instructions.md` have the same marked mandatory Job MCP policy block. Updates preserve user-authored text outside those blocks. The Copilot path instructions and prompt file are whole-file managed and backed up before updating. The marked section of `profile/agent-style-guide.md` is also refreshed while preserving added text outside it. Existing candidate profile, voice, job, application, and output files stay protected.
 
 For a fresh or stale workspace, call `get_complete_bootstrap`. It returns the installer URL and SHA-256 of the complete public archive, including fonts and visual assets. The installer writes only inside a user-approved dedicated folder, preserves candidate data, and produces a privacy-safe manifest. Require `workspace_current` from `audit_workspace_manifest` before application work; the older text-only template and kit calls are not complete-install proof. For every new JD, the local SOP prints a mandatory employment-type question and refuses to record the decision without the user's answer tied to the current JD hash.
 

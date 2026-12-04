@@ -30,9 +30,13 @@ STATE_SCHEMA = 1
 STATE_DIR = ".application-sop"
 PROTECTED_PREFIXES = ("candidate/", "profile/", "voice/", "jobs/", "applications/")
 ALLOWED_SUFFIXES = {".md", ".html", ".pdf", ".json", ".txt", ".jpg", ".jpeg", ".png", ".docx", ".py", ".mjs", ".tex", ".ttf", ".svg"}
-AGENT_FILES = {"AGENTS.md", "CLAUDE.md", "COPILOT.md", "GEMINI.md"}
-POLICY_START = "<!-- JOB-MCP-MANDATORY-POLICY:START -->"
-POLICY_END = "<!-- JOB-MCP-MANDATORY-POLICY:END -->"
+MANAGED_MARKERS = {
+    name: ("<!-- JOB-MCP-MANDATORY-POLICY:START -->", "<!-- JOB-MCP-MANDATORY-POLICY:END -->")
+    for name in ("AGENTS.md", "CLAUDE.md", "COPILOT.md", "GEMINI.md", ".github/copilot-instructions.md")
+}
+MANAGED_MARKERS["profile/agent-style-guide.md"] = (
+    "<!-- JOB-MCP-STYLE-GUIDE:START -->", "<!-- JOB-MCP-STYLE-GUIDE:END -->"
+)
 
 
 def now() -> str:
@@ -55,14 +59,15 @@ def sha256(path: Path) -> str:
 
 
 def managed_sha256(path: Path, relative: str) -> str:
-    if relative not in AGENT_FILES:
+    markers = MANAGED_MARKERS.get(relative)
+    if not markers:
         return sha256(path)
     content = path.read_text(encoding="utf-8")
-    start = content.find(POLICY_START)
-    end = content.find(POLICY_END, start)
+    start = content.find(markers[0])
+    end = content.find(markers[1], start)
     if start < 0 or end < 0:
         return sha256(path)
-    return hashlib.sha256(content[start:end + len(POLICY_END)].encode("utf-8")).hexdigest()
+    return hashlib.sha256(content[start:end + len(markers[1])].encode("utf-8")).hexdigest()
 
 
 def default_state(root: Path) -> dict[str, Any]:
@@ -186,7 +191,7 @@ def audit_diff(old: dict[str, Any], new: dict[str, Any]) -> dict[str, list[str]]
 
 
 def managed_path(relative: str) -> bool:
-    return relative in {"AGENTS.md", "CLAUDE.md", "COPILOT.md", "GEMINI.md"} or relative.startswith(("application-kit/", "scripts/"))
+    return relative in {*MANAGED_MARKERS.keys(), ".github/instructions/student-writing.instructions.md", ".github/prompts/check-writing.prompt.md"} or relative.startswith(("application-kit/", "scripts/"))
 
 
 def require_active(state: dict[str, Any]) -> dict[str, Any]:

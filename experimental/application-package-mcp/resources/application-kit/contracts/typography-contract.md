@@ -2,20 +2,20 @@
 
 ## Required profile
 
-All local cover-letter PDFs generated from this kit must match the historical
-application-system cover-letter style used in existing output folders such as
-`schwarz-it-werkstudent-marketing-systeme-m-w-d/cover-letter`.
+All local CVs, cover letters, and related application documents generated from
+this kit must use the same Latin Modern Roman family as the established
+Mercedes cover-letter reference in the application archive.
 
 The canonical PDF path is:
 
 - LaTeX source: `application-kit/templates/cover_letter.tex`
 - Compiler: `latexmk -xelatex` / `XeLaTeX` for exact Unicode candidate names
-- Font: Latin Modern Roman OpenType (`lmroman10-regular.otf`, `lmroman10-bold.otf`)
+- Font: bundled Latin Modern Roman OpenType (`lmroman10-regular.otf`, `lmroman10-bold.otf`)
 - Expected PDF fonts: `LMRoman10-Regular` and `LMRoman10-Bold` (the PDF extractor may append `-Identity-H`)
 
-Do not switch cover-letter PDFs to Chrome/Skia, Inter, Helvetica, Arial, TeX
-Gyre Heros, or another browser/system font unless the user explicitly changes
-the visual baseline again.
+Do not switch application PDFs to Inter, Chrome/Skia, Helvetica, Arial, Georgia,
+Times New Roman, or another browser/system font. Latin Modern Roman is the fixed
+visual baseline.
 
 ## Agent rule
 
@@ -28,7 +28,8 @@ voice, source, job, asset, or application files to fix a typography update.
 
 Before calling a cover letter ready, the local agent must confirm:
 
-1. `application-kit/templates/cover_letter.tex` loads `fontspec` and pins the two Latin Modern Roman OpenType files.
+1. `application-kit/templates/cover_letter.tex` loads `fontspec` and pins the two bundled Latin Modern Roman font files.
 2. `python3 scripts/workspace_audit.py --root .` records the managed hashes.
 3. `audit_workspace_manifest` reports `workspace_current`.
-4. The generated PDF is one A4 page, embeds Latin Modern Roman regular/bold, and visually matches the historical LaTeX cover-letter rhythm after PNG rendering.
+4. The generated PDF is one A4 page, embeds Latin Modern Roman regular/bold, and is rendered to a PNG preview.
+5. The local agent opens the generated PNG preview (and the CV HTML/PDF preview) and confirms that the font, wrapping, spacing, and layout match the Mercedes reference before release.

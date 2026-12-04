@@ -23,11 +23,19 @@ from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 MAX_ARCHIVE_BYTES = 16 * 1024 * 1024
-AGENT_FILES = {"AGENTS.md", "CLAUDE.md", "COPILOT.md", "GEMINI.md"}
+AGENT_FILES = {"AGENTS.md", "CLAUDE.md", "COPILOT.md", "GEMINI.md", ".github/copilot-instructions.md"}
+MANAGED_WORKSPACE_FILES = {
+    ".github/instructions/student-writing.instructions.md",
+    ".github/prompts/check-writing.prompt.md",
+    "profile/agent-style-guide.md",
+}
+MANAGED_MARKERS = {
+    name: ("<!-- JOB-MCP-MANDATORY-POLICY:START -->", "<!-- JOB-MCP-MANDATORY-POLICY:END -->")
+    for name in AGENT_FILES
+}
+STYLE_GUIDE_MARKERS = ("<!-- JOB-MCP-STYLE-GUIDE:START -->", "<!-- JOB-MCP-STYLE-GUIDE:END -->")
 PROTECTED_PREFIXES = ("profile/", "memory/", "voice/", "candidate/", "jobs/", "applications/", "outputs/")
-POLICY_START = "<!-- JOB-MCP-MANDATORY-POLICY:START -->"
-POLICY_END = "<!-- JOB-MCP-MANDATORY-POLICY:END -->"
-ALLOWED_SUFFIXES = {".md", ".json", ".py", ".mjs", ".html", ".tex", ".ttf", ".png", ".svg", ".pdf"}
+ALLOWED_SUFFIXES = {".md", ".json", ".py", ".mjs", ".html", ".tex", ".ttf", ".otf", ".png", ".svg", ".pdf"}
 
 
 def die(message: str) -> None:
@@ -38,7 +46,7 @@ def fetch(url: str) -> bytes:
     parsed = urlparse(url)
     if parsed.scheme != "https" and not (parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"}):
         die("Bootstrap download requires HTTPS or loopback HTTP for local tests")
-    request = Request(url, headers={"User-Agent": "JobMCP-WorkspaceBootstrap/0.2.31", "Accept": "application/gzip"})
+    request = Request(url, headers={"User-Agent": "JobMCP-WorkspaceBootstrap/0.2.35", "Accept": "application/gzip"})
     with urlopen(request, timeout=30) as response:
         length = response.headers.get("Content-Length")
         if length and int(length) > MAX_ARCHIVE_BYTES:
@@ -61,18 +69,20 @@ def safe_target(root: Path, relative: str) -> Path:
     return target
 
 
-def merged_agent_text(existing: bytes, incoming: bytes) -> bytes:
+def merged_marked_text(existing: bytes, incoming: bytes, markers: tuple[str, str], *, replace_legacy: bool = False) -> bytes:
     current = existing.decode("utf-8")
     template = incoming.decode("utf-8")
-    start = template.find(POLICY_START)
-    end = template.find(POLICY_END, start)
+    start = template.find(markers[0])
+    end = template.find(markers[1], start)
     if start < 0 or end < 0:
-        die("Canonical agent policy markers are missing from the kit")
-    block = template[start:end + len(POLICY_END)]
-    old_start = current.find(POLICY_START)
-    old_end = current.find(POLICY_END, old_start)
+        die(f"Canonical managed markers are missing from the kit: {markers[0]}")
+    block = template[start:end + len(markers[1])]
+    old_start = current.find(markers[0])
+    old_end = current.find(markers[1], old_start)
     if old_start >= 0 and old_end >= 0:
-        current = current[:old_start] + block + current[old_end + len(POLICY_END):]
+        current = current[:old_start] + block + current[old_end + len(markers[1]):]
+    elif replace_legacy:
+        current = template
     else:
         current = current.rstrip() + "\n\n" + block + "\n"
     return current.encode("utf-8")
@@ -136,7 +146,11 @@ def main() -> int:
                 if not target.is_file():
                     die(f"Kit target is not a regular file: {relative}")
                 if relative in AGENT_FILES:
-                    incoming = merged_agent_text(target.read_bytes(), incoming)
+                    incoming = merged_marked_text(target.read_bytes(), incoming, MANAGED_MARKERS[relative])
+                elif relative == "profile/agent-style-guide.md":
+                    incoming = merged_marked_text(target.read_bytes(), incoming, STYLE_GUIDE_MARKERS, replace_legacy=True)
+                elif relative in MANAGED_WORKSPACE_FILES:
+                    pass
                 elif relative.startswith(PROTECTED_PREFIXES) or not (
                     relative.startswith("application-kit/") or relative.startswith("scripts/") or relative == ".mcp/update-policy.json"
                 ):

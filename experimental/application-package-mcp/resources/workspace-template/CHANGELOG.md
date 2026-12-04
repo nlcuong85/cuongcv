@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-04 Copilot and agent-policy synchronization
+
+- Manage and audit GitHub Copilot's native `.github/copilot-instructions.md`, plus its path-specific instructions and prompt file.
+- Keep required Job MCP gates consistent across the agent entry files and preserve user text outside marked policy blocks.
+- Refresh the managed agent style guide safely with a timestamped backup.
+- Remove example job and fake writing-sample content from fresh workspaces; keep examples in source documentation instead.
+- Stop tracking generated browser/compiler byproducts while preserving local copies.
+
+## 2026-12-04 Local hard gate and simple-language safety
+
+- ATS, writing-human-fit, and revision checks now stop unless the caller sends a current workspace manifest for the active kit version.
+- The local MCP caller creates a privacy-safe manifest when needed, attaches it automatically, and returns a clear update message instead of a score when the kit is stale.
+- Added `profile/agent-style-guide.md` with 15-year-old-friendly language rules and a copy-and-backup-only update policy.
+- Workspace audits now send only required roots and managed-file paths; the detailed file inventory stays local.
+- Bootstrap and migration remain non-destructive: user files are preserved, managed changes are backed up, and no cleanup deletes old material.
+
 ## 2026-11-14 Latest CV review wins
 
 - Finalizing a CV now uses the latest loop-1 review for the unchanged artifact. A newer low-risk result supersedes an earlier medium-risk result, while a newer medium/high result blocks release.

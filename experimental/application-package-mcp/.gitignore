@@ -11,3 +11,9 @@ samples/local-kit-regression/workspace/
 output/
 test-results/
 playwright-report/
+.playwright-cli/
+*.aux
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz

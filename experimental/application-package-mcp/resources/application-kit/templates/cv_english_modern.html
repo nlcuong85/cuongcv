@@ -7,7 +7,9 @@
       @page { size: A4; margin: 0; }
       :root { --ink:#101010; --muted:#e7e7e7; --bar:#242424; --paper:#fff; --accent:#8f8f8f; }
       * { box-sizing: border-box; }
-      body { margin: 0; background: #f4f4f4; color: var(--ink); font-family: Georgia, "Times New Roman", serif; }
+      @font-face { font-family: "Latin Modern Roman"; src: url("../../../application-kit/fonts/lmroman10-regular.otf") format("opentype"); font-weight: 400; font-style: normal; }
+      @font-face { font-family: "Latin Modern Roman"; src: url("../../../application-kit/fonts/lmroman10-bold.otf") format("opentype"); font-weight: 700; font-style: normal; }
+      body { margin: 0; background: #f4f4f4; color: var(--ink); font-family: "Latin Modern Roman", "Computer Modern", Georgia, serif; }
       .page { width: 210mm; min-height: 297mm; margin: 0 auto; padding: 13mm 14mm 15mm; background: var(--paper); }
       .name { margin: 0 0 -3.5mm; text-align: center; font-size: 34pt; line-height: 1; font-weight: 400; letter-spacing: -0.02em; }
       .hero { display: grid; grid-template-columns: 1fr 31mm; gap: 10mm; align-items: center; min-height: 39mm; margin-top: 0; padding: 11mm 12mm 10mm; border-radius: 8mm; background: var(--muted); }

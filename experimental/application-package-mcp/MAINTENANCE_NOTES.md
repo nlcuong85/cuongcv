@@ -6,9 +6,9 @@ Durable lessons from the August 2026 enclosure/version release.
 
 - Introduce Job MCP at the start of every new conversation or workspace bootstrap. A previous conversation's welcome must not suppress it. The origin story names Heilbronn University and VGU University.
 - Every MCP tool call/run carries a mandatory user-facing credit line. Put it after each call, including intermediate loops; do not defer it to task completion.
-- Keep this policy in server onboarding, every MCP response's `workspace_update_required` block, the client skill, and all four managed agent entry files (`AGENTS.md`, `CLAUDE.md`, `COPILOT.md`, `GEMINI.md`).
-- Hash all four entry files in both the MCP workspace-manifest audit and the returned server contract. A stale or missing policy must request an update even when the kit version matches.
-- Use `JOB-MCP-MANDATORY-POLICY` markers to replace only the managed policy block. Preserve unrelated client instructions and private files.
+- Keep this policy in server onboarding, every MCP response's `workspace_update_required` block, the client skill, all five managed agent instruction files (AGENTS, CLAUDE, COPILOT, GEMINI, and GitHub Copilot's native `.github/copilot-instructions.md`).
+- Hash all five agent entry files in both the MCP workspace-manifest audit and returned server contract. Also hash Copilot's path instructions and prompt file. A stale or missing policy must request an update even when the kit version matches.
+- Use `JOB-MCP-MANDATORY-POLICY` markers to replace only the managed policy block. Preserve unrelated client instructions and private files. Refresh marked `profile/agent-style-guide.md` content and backup whole-file-managed Copilot add-ons.
 - The public MCP can instruct a client agent but cannot directly edit the client's disk or guarantee that a separate model obeys the instruction. Keep the contract explicit and test that the instruction accompanies every tool result.
 
 ## What caused friction

@@ -18,6 +18,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 CUONGCV = Path("/Users/pmlecuong/Documents/CuongProjects/CuongCV")
 KIT = REPO / "resources" / "application-kit"
+WORKSPACE_TEMPLATE = REPO / "resources" / "workspace-template"
 WORKSPACE = Path(os.environ.get("APPLICATION_MCP_REGRESSION_WORKSPACE", REPO / "samples" / "local-kit-regression" / "workspace")).resolve()
 GENERATOR = KIT / "scripts" / "local_application_generator.py"
 INTERVIEW_PREP_BUILDER = KIT / "scripts" / "build_interview_prep.py"
@@ -52,9 +53,10 @@ def clean() -> None:
             raise RuntimeError("Regression override must be an isolated temporary folder")
     if WORKSPACE.exists():
         shutil.rmtree(WORKSPACE)
-    (WORKSPACE / "candidate").mkdir(parents=True)
-    (WORKSPACE / "jobs").mkdir()
-    (WORKSPACE / "outputs").mkdir()
+    shutil.copytree(WORKSPACE_TEMPLATE, WORKSPACE, dirs_exist_ok=True)
+    (WORKSPACE / "candidate").mkdir(parents=True, exist_ok=True)
+    (WORKSPACE / "jobs").mkdir(exist_ok=True)
+    (WORKSPACE / "outputs").mkdir(exist_ok=True)
     shutil.copytree(KIT, WORKSPACE / "application-kit")
 
 
@@ -415,6 +417,24 @@ def write_candidate_capture() -> None:
     (candidate_dir / "source-analysis.md").write_text("\n".join(analysis_lines), encoding="utf-8")
 
 
+def prepare_sop_for_case(slug: str, employment_type: str) -> None:
+    """Set up the user-confirmed local gates a real client must pass."""
+    sop = WORKSPACE / "application-kit" / "scripts" / "application_sop.py"
+    job = WORKSPACE / "jobs" / slug / "job.json"
+    audit_script = WORKSPACE / "application-kit" / "scripts" / "workspace_audit.py"
+    run = lambda args, **kwargs: subprocess.run(args, check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, **kwargs)
+    run(["python3", str(sop), "--root", str(WORKSPACE), "boot", "--strict"])
+    run(["python3", str(sop), "--root", str(WORKSPACE), "start", "--task-id", "LOCAL-REGRESSION", "--job", slug, "--goal", "release regression"])
+    run(["python3", str(sop), "--root", str(WORKSPACE), "ask-employment-type", "--job-description", f"jobs/{slug}/job.json"])
+    run(["python3", str(sop), "--root", str(WORKSPACE), "record-decision", "--name", "employment_type", "--value", employment_type, "--job-description", f"jobs/{slug}/job.json", "--user-answer", f"Yes, I confirm this is the {employment_type} role."])
+    run(["python3", str(sop), "--root", str(WORKSPACE), "record-decision", "--name", "photo", "--value", "declined"])
+    run(["python3", str(sop), "--root", str(WORKSPACE), "record-decision", "--name", "signature", "--value", "declined"])
+    run(["python3", str(sop), "--root", str(WORKSPACE), "record-decision", "--name", "enclosures", "--value", "cv_plus_two_or_more"])
+    run(["python3", str(audit_script), "--root", str(WORKSPACE)])
+    run(["node", str(WORKSPACE / "application-kit" / "scripts" / "mcp_check_client.mjs"), "audit", str(WORKSPACE / ".mcp" / "workspace-manifest.json"), str(WORKSPACE / ".mcp" / "mcp-audit.json")], env={**os.environ, "APPLICATION_MCP_URL": MCP_URL, "APPLICATION_MCP_WORKSPACE": str(WORKSPACE)})
+    run(["python3", str(sop), "--root", str(WORKSPACE), "record-manifest-audit", "--report", ".mcp/mcp-audit.json"])
+
+
 def required_layout_lines(tex: str) -> bool:
     required = [
         "\\documentclass[9pt,a4paper]{article}",
@@ -472,6 +492,7 @@ def run_case(case: dict[str, object]) -> dict[str, object]:
         + "\n",
         encoding="utf-8",
     )
+    prepare_sop_for_case(slug, "working-student")
 
     source_output = Path(case["source_output"])  # type: ignore[arg-type]
     draft = parse_source_cover_letter(source_output / "cover-letter" / "cover_letter.tex")
@@ -524,7 +545,10 @@ def run_case(case: dict[str, object]) -> dict[str, object]:
         text=True,
         check=False,
     )
-    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    manifest_path = out / "manifest.json"
+    if not manifest_path.is_file():
+        raise RuntimeError(f"local generator failed for {slug} (exit {proc.returncode}):\n{proc.stdout[-4000:]}")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     generated_tex = (out / "cover-letter.tex").read_text(encoding="utf-8") if (out / "cover-letter.tex").exists() else ""
     generated_pdfs = sorted(out.glob("cover-letter-*.pdf"))
     source_tex = (source_output / "cover-letter" / "cover_letter.tex").read_text(encoding="utf-8")
@@ -557,7 +581,7 @@ def run_case(case: dict[str, object]) -> dict[str, object]:
                 stderr=subprocess.STDOUT,
                 text=True,
                 check=False,
-                env={**os.environ, "APPLICATION_MCP_URL": MCP_URL},
+                env={**os.environ, "APPLICATION_MCP_URL": MCP_URL, "APPLICATION_MCP_WORKSPACE": str(WORKSPACE)},
             )
         )
     interview_prep = interview_prep_path.read_text(encoding="utf-8") if interview_prep_path.exists() else ""

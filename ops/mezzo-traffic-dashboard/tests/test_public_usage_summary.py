@@ -1,9 +1,9 @@
 import importlib.util
-import sqlite3
+import json
+import tempfile
 import unittest
-from datetime import datetime, timezone
 from pathlib import Path
-
+from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / "traffic_dashboard.py"
 SPEC = importlib.util.spec_from_file_location("traffic_dashboard", SCRIPT)
@@ -11,58 +11,65 @@ dashboard = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(dashboard)
 
 
-class PublicUsageSummaryTests(unittest.TestCase):
+class AnalyticsTests(unittest.TestCase):
     def setUp(self):
-        self.connection = sqlite3.connect(":memory:")
-        self.connection.execute(
-            "create table mcp_visits (bucket integer, visitor_hash text, country text, region text, city text, timezone text, colo text, client text, route_group text, method text, status integer, hits integer, primary key(bucket,visitor_hash,route_group,method,status))"
-        )
-        self.connection.execute(
-            "create table mcp (bucket integer primary key, calls integer, initializations integer, errors integer, latency_ms integer)"
-        )
-        self.now = 1_700_000_000
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        mock_db = patch.object(dashboard, "DB", self.root / "traffic.sqlite")
+        mock_db.start()
+        self.addCleanup(mock_db.stop)
+        self.connection = dashboard.db()
+        self.addCleanup(self.connection.close)
 
-    def add_visitors(self, count, city, route="landing", client="browser", hits=1, offset=0):
-        for index in range(count):
-            self.connection.execute(
-                "insert into mcp_visits values(?,?,?,?,?,?,?,?,?,?,?,?)",
-                (self.now - 60 - offset, f"visitor-{city}-{index}", "DE", "BW", city, "Europe/Berlin", "FRA", client, route, "GET", 200, hits),
-            )
+    def test_collector_counts_only_explicitly_successful_checks_in_window(self):
+        logfile = self.root / "container.log"
+        def metric(date, method, tool, status, **outcome):
+            return json.dumps({"log": "MCP_METRIC " + json.dumps(dict(
+                timestamp=date, rpcMethod=method, tool=tool, status=status, **outcome
+            ))})
+        end = 1796400000
+        from datetime import datetime, timezone
+        inside = datetime.fromtimestamp(end - 120, timezone.utc).isoformat()
+        old = datetime.fromtimestamp(end - 31 * 86400, timezone.utc).isoformat()
+        tool = "check_writing_human_fit"
+        logfile.write_text("\n".join([
+            metric(old, "tools/call", tool, 200, checkSucceeded=True),
+            metric(inside, "tools/call", tool, 200, checkSucceeded=True, coverLetter=True),
+            metric(inside, "tools/call", tool, 200, checkSucceeded=False, coverLetter=True),
+            metric(inside, "tools/call", tool, 500, checkSucceeded=True),
+            metric(inside, "tools/call", tool, 200),
+            metric(inside, "tools/call", "get_complete_bootstrap", 200, checkSucceeded=True),
+            metric(inside, "initialize", tool, 200, checkSucceeded=True),
+        ]) + "\n")
+        with patch.object(dashboard.subprocess, "run") as docker:
+            docker.return_value.stdout = str(logfile)
+            dashboard.collect_mcp(self.connection)
+            dashboard.collect_mcp(self.connection)
+        result = dashboard.public_usage_summary(self.connection, now=end)
+        self.assertEqual(result["successfulChecks"], 1)
+        self.assertEqual(set(result), {"generatedAt", "windowDays", "coverageStartedAt", "successfulChecks"})
+        checks = dashboard.verified_checks(self.connection, end - 86400, end)
+        self.assertEqual(checks["tools"], [{"tool": tool, "successes": 1, "attempts": 3}])
+        self.assertEqual(checks["coverLetterChecks"], 1)
+        self.assertEqual(checks["attempts"], 3)
 
-    def test_summary_is_30_day_coarse_and_suppresses_small_cities(self):
-        self.add_visitors(12, "Heilbronn", hits=2)
-        self.add_visitors(10, "Stuttgart", route="docs")
-        self.add_visitors(9, "SmallTown")
-        self.add_visitors(20, "BotCity", client="bot_or_monitor")
-        self.add_visitors(20, "OldTown", offset=31 * 24 * 60 * 60)
-        self.add_visitors(20, "AssetCity", route="assets")
-        self.connection.executemany(
-            "insert into mcp values(?,?,?,?,?)",
-            [(self.now - 3_600, 2, 0, 0, 20), (self.now - 120, 1, 0, 0, 10)],
-        )
-
-        result = dashboard.public_usage_summary(self.connection, now=self.now)
-
-        self.assertEqual(result["windowDays"], 30)
-        self.assertEqual(result["estimatedVisitors"], 30)
-        self.assertEqual(result["visits"], 45)
-        self.assertEqual(result["citiesReached"], 2)
-        self.assertEqual([city["city"] for city in result["topCities"]], ["Heilbronn", "Stuttgart"])
-        self.assertEqual(result["topCities"][0]["estimatedVisitors"], 10)
-        self.assertEqual(result["topCities"][0]["visits"], 25)
-        self.assertEqual(result["lastMcpCallAt"], datetime.fromtimestamp(self.now - 120, timezone.utc).isoformat().replace("+00:00", "Z"))
-        self.assertNotIn("visitor_hash", str(result))
-
-    def test_summary_uses_null_when_no_mcp_request_has_been_recorded(self):
-        self.add_visitors(10, "Heilbronn")
-
-        result = dashboard.public_usage_summary(self.connection, now=self.now)
-
-        self.assertIsNone(result["lastMcpCallAt"])
-
-    def tearDown(self):
-        self.connection.close()
-
-
-if __name__ == "__main__":
-    unittest.main()
+    def test_dashboard_separates_website_from_mcp_network_origin(self):
+        rows = [
+            (100, "x", "DE", "landing", "GET", 200, 2),
+            (100, "y", "US", "mcp", "POST", 200, 7),
+            (100, "z", "FR", ".well-known", "GET", 200, 3),
+            (100, "z", "FR", "docs", "GET", 404, 3),
+            (100, "z", "FR", "apple-touch-icon.png", "GET", 200, 3),
+        ]
+        for ts, visitor, country, route, method, status, hits in rows:
+            self.connection.execute("insert into mcp_visits values(?,?,?,?,?,?,?,?,?,?,?,?)",
+                (ts, visitor, country, "unknown", "unknown", "unknown", "unknown", "browser", route, method, status, hits))
+        self.connection.commit()
+        with patch.object(dashboard, "mcp_healthy", return_value=True):
+            result = dashboard.payload(0, 200)
+        self.assertEqual(result["website"]["pageViews"], 2)
+        self.assertEqual(result["website"]["visitorHashes"], 1)
+        self.assertEqual(result["requestOrigin"]["requests"], 7)
+        self.assertEqual([x["country"] for x in result["requestOrigin"]["countries"]], ["US"])
+        self.assertIsNone(result["mcp"]["checks"]["coverageStartedAt"])

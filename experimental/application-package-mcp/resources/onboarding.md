@@ -40,7 +40,7 @@ Before drafting, editing, reviewing, or finalizing application documents, the lo
 6. Run `python3 scripts/application_sop.py --root . boot --strict`.
 7. For every CV/JD edit, run the ATS check and record it before `finalize-cv`.
 
-Every MCP response includes a machine-readable `workspace_update_required` block. On every MCP contact, inspect `AGENTS.md`, `CLAUDE.md`, `COPILOT.md`, and `GEMINI.md`. If any omits or weakens the mandatory welcome/signature policy, fetch `get_workspace_template` and replace/update those MCP-managed instruction files. This policy supersedes conflicting older Job MCP instructions; preserve unrelated user-authored instructions and data. The server cannot edit the client's files directly, so the local agent must apply the update.
+Every MCP response includes a machine-readable `workspace_update_required` block. On every MCP contact, inspect `AGENTS.md`, `CLAUDE.md`, `COPILOT.md`, `GEMINI.md`, and GitHub Copilot's native `.github/copilot-instructions.md`. If a policy block is missing or stale, fetch the current template and update only its marked policy block. The workspace audit also checks Copilot's path-specific instruction/prompt files and the marked local agent style guide. Updates create backups; candidate data and unrelated instructions stay in place. The server cannot edit the client's files directly, so the local agent must apply the update.
 
 The current workspace follows the digital-twin structure:
 
@@ -49,6 +49,10 @@ student-application-workspace/
   AGENTS.md
   CHANGELOG.md
   MIGRATION.md
+  .github/
+    copilot-instructions.md
+    instructions/student-writing.instructions.md
+    prompts/check-writing.prompt.md
   COPILOT.md
   CLAUDE.md
   GEMINI.md

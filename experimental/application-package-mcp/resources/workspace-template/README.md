@@ -21,6 +21,7 @@ Your files stay here. The public MCP gets only selected draft text for a writing
 
 ## Important folders
 
+- `.github/`: GitHub Copilot's native instructions, writing guidance, and optional prompt. The managed instruction files are checked and safely updated by the kit.
 - `candidate/source/`: original CV, optional photo and signature.
 - `profile/`: verified facts and evidence.
 - `voice/`: optional authentic writing samples.

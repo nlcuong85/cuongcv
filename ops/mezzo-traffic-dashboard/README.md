@@ -42,7 +42,7 @@ It aggregates:
 - Docker network counters for Invidious containers.
 - Job MCP `MCP_METRIC` and `MCP_VISIT` container log lines.
 
-The collector also writes a privacy-minimized Job MCP homepage snapshot to `/var/lib/mezzo-traffic/public/jobmcp-usage.json`. The public MCP container receives this directory as a read-only mount and renders the summary only inside `/` HTML; it does not expose the dashboard API or a separate public analytics endpoint. Counts are limited to the last 30 days, rounded to five, and city details require at least 10 estimated visitors. The snapshot includes only the latest MCP call's one-minute timestamp bucket; the public page adds a green pulse only for activity within 15 minutes. No visitor hashes, raw IPs, tool names, or request text are included. The visible time can reveal recent service use and can be copied or scraped, so this is disclosure minimization, not a guarantee against extraction.
+The collector writes a private-to-public snapshot (`/var/lib/mezzo-traffic/public/jobmcp-usage.json`) containing only the rolling 30-day successful-check total and coverage timestamps. Old HTTP metrics are kept but never treated as proof of success. Deploy the collector and MCP together after validation; the old snapshot format is deliberately not accepted. The dashboard separates verified outcomes and tool/protocol operations, successful website page GETs, and network origin for `/mcp` requests. Its tool-share chart measures calls, not people; the check completion rate is verified successes divided by attempts with outcome telemetry. Tagged cover-letter checks are a subset, never added twice. Network origin cannot establish residence, discovery source, intent, or visitor-to-user conversion.
 
 ## Privacy boundary
 
@@ -180,14 +180,14 @@ After rebuild:
 9. Browser dashboard shows the populated Job MCP panels and city chart.
 
 The dashboard defaults to the rolling last 1 day and offers quick ranges for
-1 day, 7 days, 1, 3, 6, or 9 months, 1 year, custom inclusive local dates, and
+1 day, 7 days, rolling 30 days, 1, 3, 6, or 9 months, 1 year, custom inclusive local dates, and
 all time. Month and year presets subtract calendar months from the current
 date, clamping to the last valid day when needed. The server receives Unix
 timestamps in seconds and applies a half-open time range
 (`bucket >= from`, `bucket < day-after-to`) to WordPress, Invidious, MCP event,
 tool, and visitor-location aggregates. **All time** sends no bounds. Health is
 a current live status and is intentionally not historical. The city pie shows
-recorded eligible Job MCP visits by location; its slice percentages use visit
+recorded eligible requests to `/mcp` by network origin; its slice percentages use request
 counts, while the city table separately reports distinct salted visitor hashes
 per city. Invidious values sum per-minute counter deltas, so the history begins
 with collection and a container counter reset can affect a delta.

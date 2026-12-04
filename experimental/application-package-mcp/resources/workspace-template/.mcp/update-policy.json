@@ -1,5 +1,22 @@
 {
   "check_on_every_session": true,
   "auto_apply_safe_updates": false,
-  "notify_only_when_action_needed": true
+  "notify_only_when_action_needed": true,
+  "managed_update_mode": "copy-and-backup-only",
+  "managed_files": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "COPILOT.md",
+    "GEMINI.md",
+    ".github/copilot-instructions.md",
+    ".github/instructions/student-writing.instructions.md",
+    ".github/prompts/check-writing.prompt.md",
+    "profile/agent-style-guide.md",
+    "scripts/",
+    "application-kit/"
+  ],
+  "never_delete_user_files": true,
+  "protected_prefixes": ["profile/", "memory/", "voice/", "candidate/", "jobs/", "applications/", "outputs/"],
+  "backup_directory": ".mcp/managed-backups/",
+  "checker_requires_current_manifest": true
 }

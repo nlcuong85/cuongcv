@@ -225,7 +225,7 @@ test("local generator resolves a workspace-relative signature when compilation r
   assert.match(pdfInfo, /^Pages:\s+1$/m);
 });
 
-test("cover-letter PDF keeps a Vietnamese candidate name in one Latin Modern font family", async () => {
+test("cover-letter PDF keeps a Vietnamese candidate name in the Latin Modern Roman font family", async () => {
   const workspace = await mkdtemp(path.join(os.tmpdir(), "application-unicode-"));
   await mkdir(path.join(workspace, "application-kit"));
   await cp(path.join(root, "resources/application-kit"), path.join(workspace, "application-kit"), { recursive: true });
@@ -240,6 +240,9 @@ test("cover-letter PDF keeps a Vietnamese candidate name in one Latin Modern fon
   const pdf = readdirSync(outputDir).find((name) => name.endsWith(".pdf"));
   assert.ok(pdf);
   assert.match(execFileSync("pdftotext", [path.join(outputDir, pdf), "-"], { encoding: "utf8" }), /Nguyễn Thị Ánh/);
+  const fonts = execFileSync("pdffonts", [path.join(outputDir, pdf)], { encoding: "utf8" });
+  assert.match(fonts, /LMRoman10-Regular/);
+  assert.match(fonts, /LMRoman10-Bold/);
   assert.match(await readFile(path.join(outputDir, "validation.md"), "utf8"), /Overall: PASS/);
 });
 

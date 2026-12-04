@@ -13,9 +13,12 @@ import os
 import time
 from pathlib import Path
 
-KIT_VERSION = "2026.11.14-review.1"
+KIT_VERSION = "2026.12.04-agent-policy-sync.1"
 MANAGED = [
     "AGENTS.md", "CLAUDE.md", "COPILOT.md", "GEMINI.md",
+    ".github/copilot-instructions.md", ".github/instructions/student-writing.instructions.md",
+    ".github/prompts/check-writing.prompt.md",
+    "profile/agent-style-guide.md",
     "scripts/application_sop.py", "scripts/mcp_check_client.mjs", "scripts/ats_text_extract.py",
     "application-kit/manifest.json", "application-kit/templates/cover_letter.html",
     "application-kit/templates/cover_letter.tex", "application-kit/templates/interview_prep.md",
@@ -31,17 +34,30 @@ MANAGED = [
     "application-kit/scripts/local_application_generator.py", "application-kit/scripts/job_type.py", "application-kit/scripts/build_interview_prep.py",
     "application-kit/scripts/build_cv_html.py",
 ]
-PUBLIC_KIT_SUFFIXES = {".md", ".json", ".py", ".mjs", ".html", ".tex", ".ttf", ".png", ".svg", ".pdf"}
+PUBLIC_KIT_SUFFIXES = {".md", ".json", ".py", ".mjs", ".html", ".tex", ".ttf", ".otf", ".png", ".svg", ".pdf"}
 KIT_ROOT = Path(__file__).resolve().parents[1]
 MANAGED = sorted(set(MANAGED) | {
     "application-kit/" + item.relative_to(KIT_ROOT).as_posix()
     for item in KIT_ROOT.rglob("*") if item.is_file() and item.suffix.lower() in PUBLIC_KIT_SUFFIXES
 })
 REQUIRED = ["profile", "voice", "candidate/source", "jobs", "applications", ".mcp"]
+REQUIRED_FILE_PATHS = [
+    "AGENTS.md", "CLAUDE.md", "COPILOT.md", "GEMINI.md",
+    ".github/copilot-instructions.md", ".github/instructions/student-writing.instructions.md",
+    ".github/prompts/check-writing.prompt.md",
+    ".mcp/update-policy.json", "profile/master_profile.json", "profile/evidence_library.json",
+    "profile/claim_boundaries.md", "profile/agent-style-guide.md", "voice/voice-profile.md",
+    "scripts/workspace_audit.py", "scripts/application_quality_loop.py", "scripts/mcp_check_client.mjs",
+    "scripts/ats_text_extract.py"
+]
 EXCLUDED = {".git", "node_modules", "__pycache__", ".application-sop", ".DS_Store"}
-AGENT_FILES = {"AGENTS.md", "CLAUDE.md", "COPILOT.md", "GEMINI.md"}
-POLICY_START = "<!-- JOB-MCP-MANDATORY-POLICY:START -->"
-POLICY_END = "<!-- JOB-MCP-MANDATORY-POLICY:END -->"
+MANAGED_MARKERS = {
+    name: ("<!-- JOB-MCP-MANDATORY-POLICY:START -->", "<!-- JOB-MCP-MANDATORY-POLICY:END -->")
+    for name in ("AGENTS.md", "CLAUDE.md", "COPILOT.md", "GEMINI.md", ".github/copilot-instructions.md")
+}
+MANAGED_MARKERS["profile/agent-style-guide.md"] = (
+    "<!-- JOB-MCP-STYLE-GUIDE:START -->", "<!-- JOB-MCP-STYLE-GUIDE:END -->"
+)
 
 
 def digest(path: Path) -> str:
@@ -53,14 +69,15 @@ def digest(path: Path) -> str:
 
 
 def managed_digest(path: Path, relative: str) -> str:
-    if relative not in AGENT_FILES:
+    markers = MANAGED_MARKERS.get(relative)
+    if not markers:
         return digest(path)
     content = path.read_text(encoding="utf-8")
-    start = content.find(POLICY_START)
-    end = content.find(POLICY_END, start)
+    start = content.find(markers[0])
+    end = content.find(markers[1], start)
     if start < 0 or end < 0:
         return digest(path)
-    return hashlib.sha256(content[start:end + len(POLICY_END)].encode("utf-8")).hexdigest()
+    return hashlib.sha256(content[start:end + len(markers[1])].encode("utf-8")).hexdigest()
 
 
 def audit(root: Path) -> tuple[dict, dict]:
@@ -88,7 +105,13 @@ def audit(root: Path) -> tuple[dict, dict]:
             decisions = json.loads(state_path.read_text(encoding="utf-8")).get("decisions", {})
         except json.JSONDecodeError:
             pass
-    paths.extend([".mcp/workspace-manifest.json", ".mcp/local-workspace-audit.json"])
+    # The remote checker needs proof of the managed kit and required roots, not
+    # a list of the student's private filenames. Keep the detailed inventory in
+    # the local report, but send only bounded, privacy-safe paths in the manifest.
+    manifest_paths = [item for item in REQUIRED if (root / item).exists()]
+    manifest_paths.extend(item for item in REQUIRED_FILE_PATHS if (root / item).exists())
+    manifest_paths.extend(item for item in MANAGED if (root / item).is_file())
+    manifest_paths.extend([".mcp/workspace-manifest.json", ".mcp/local-workspace-audit.json"])
     ats_findings = []
     applications_root = root / "applications"
     if applications_root.exists():
@@ -100,7 +123,11 @@ def audit(root: Path) -> tuple[dict, dict]:
                 ats_findings.append({"artifact": cv.relative_to(root).as_posix(), "status": "missing_ats_report"})
     manifest = {
         "schema_version": "1.0", "kit_version": KIT_VERSION,
-        "paths": sorted(set(paths)), "managed_file_hashes": hashes,
+        "paths": sorted(set(manifest_paths)), "managed_file_hashes": hashes,
+        "workspace_scan": {
+            "file_count": len(paths),
+            "inventory_seconds": round(time.monotonic() - started, 3),
+        },
         "candidate_asset_status": {
             "photo_question_answered": decisions.get("photo") in {"provided", "declined", "not_available"},
             "signature_question_answered": decisions.get("signature") in {"provided", "declined", "not_available", "not_answered_after_request"},
