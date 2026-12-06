@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "2.0",
+  "status": "confirmed",
+  "viewIntent": "workflow",
+  "route": {
+    "family": "product-ui",
+    "profile": "user-flow"
+  },
+  "theme": "technical-editorial",
+  "visualArchetype": "technical-editorial",
+  "canvas": {
+    "width": 1440,
+    "height": 610,
+    "background": "#FFFFFF"
+  },
+  "sourceHash": "88b66caa58789f10651f00bbed91d4589ab22d16f6385b62a9c6ea1bef8c6d40",
+  "decisions": {
+    "audience": "Candidates and maintainers",
+    "viewIntent": "workflow",
+    "deliveryTarget": "engineering-doc",
+    "notation": "user-flow",
+    "layout": "layered",
+    "visualArchetype": "technical-editorial",
+    "assetPolicy": "verified-exact-or-generic",
+    "layoutStrategy": "hybrid-grid",
+    "layoutRationale": "A split is useful because CV and letter have different review requirements."
+  }
+}

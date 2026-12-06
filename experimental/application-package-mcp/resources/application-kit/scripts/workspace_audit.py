@@ -13,7 +13,7 @@ import os
 import time
 from pathlib import Path
 
-KIT_VERSION = "2026.12.04-agent-policy-sync.1"
+KIT_VERSION = "2026.12.06-privacy-preview.1"
 MANAGED = [
     "AGENTS.md", "CLAUDE.md", "COPILOT.md", "GEMINI.md",
     ".github/copilot-instructions.md", ".github/instructions/student-writing.instructions.md",

@@ -4,7 +4,7 @@ export function renderDragonGate(): string {
   return `<figure class="dragon-gate">
   <svg viewBox="0 0 720 510" role="img" aria-labelledby="gate-art-title gate-art-desc">
     <title id="gate-art-title">Cá chép vượt Vũ Môn</title>
-    <desc id="gate-art-desc">A golden carp swims upstream, leaps through the stone gate at the top of a waterfall, and becomes a dragon above the upper river.</desc>
+    <desc id="gate-art-desc">A silver carp swims in the lower river. A copper carp leaps but splashes back. Above them a golden carp crosses the stone gate and becomes a dragon.</desc>
     <defs>
       <linearGradient id="gate-water" x2="0" y2="1">
         <stop stop-color="#7bdcf7" stop-opacity=".85"/><stop offset="1" stop-color="#36abf8" stop-opacity=".04"/>
@@ -21,6 +21,19 @@ export function renderDragonGate(): string {
       <linearGradient id="gate-jade" x2="1" y2=".4">
         <stop stop-color="#71d5ed"/><stop offset="1" stop-color="#edffad"/>
       </linearGradient>
+      <linearGradient id="gate-small-carp" x2="0" y2="1">
+        <stop stop-color="var(--carp-back,#74b7cd)"/>
+        <stop offset=".62" stop-color="var(--carp-mid,#bccde0)"/>
+        <stop offset="1" stop-color="#fbf4df"/>
+      </linearGradient>
+      <g id="gate-river-carp" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M-25 1C-35 2-38-11-50-12q3 10 9 14-7 6-10 15c12-1 16-11 27-10" fill="var(--carp-back,#74b7cd)" stroke="var(--carp-ink,#244875)" stroke-width="1.6"/>
+        <path d="M-20-4q11-12 25-13l9 9M-2 8q-8 9-14 11 15 1 25-10" fill="var(--carp-back,#74b7cd)" stroke="var(--carp-ink,#244875)" stroke-width="1.4"/>
+        <path d="M-31 4c12-8 19-16 40-15 12 0 23 5 28 11l-2 3 2 2c-7 8-20 10-36 9-15-1-24-9-32-10Z" fill="url(#gate-small-carp)" stroke="var(--carp-ink,#244875)" stroke-width="1.6"/>
+        <path d="M4-10q4 6 0 11t-14 2q-4-4 0-10m23-2q3 7 11 6l4-3" fill="var(--carp-mark,#558399)" opacity=".8"/>
+        <path d="M-24 5q16 8 37 5M18-6q-6 7-2 15m-34-7q3 5 7 2m0-7q3 5 7 2m1 3q3 5 7 2m-5-7q3 5 7 2m24 3q7 5 11 2m-13 1q8 7 12 5" fill="none" stroke="var(--carp-ink,#244875)" stroke-opacity=".8" stroke-width="1.1"/>
+        <circle cx="27" cy="-2" r="2.6" fill="#fff1cd"/><circle cx="27.3" cy="-2" r="1.55" fill="#162844"/><circle cx="27.9" cy="-2.7" r=".48" fill="#fff"/>
+      </g>
       <pattern id="gate-type" width="56" height="25" patternUnits="userSpaceOnUse">
         <text x="0" y="12" fill="#ecffff" opacity=".58" font-family="monospace" font-size="12">~   ≈</text>
         <text x="18" y="24" fill="#b9f4ff" opacity=".42" font-family="monospace" font-size="9">· ~</text>
@@ -69,6 +82,19 @@ export function renderDragonGate(): string {
       <path d="M333 162h84v25h-84z" fill="#173482"/>
     </g>
     <text x="375" y="179" fill="#f3fbff" text-anchor="middle" font-family="monospace" font-size="13" letter-spacing="2">VŨ MÔN</text>
+    <g transform="translate(110 459)">
+      <g class="dragon-gate__swimmer">
+        <use href="#gate-river-carp" transform="scale(.86)" style="--carp-back:#6394af;--carp-mid:#bfdfee;--carp-mark:#4c718c"/>
+        <use href="#gate-river-carp" transform="translate(-32,-37) scale(.52)" opacity=".74" style="--carp-back:#6269ae;--carp-mid:#b9a3df;--carp-mark:#7363a0"/>
+        <use href="#gate-river-carp" transform="translate(102,6) scale(.59)" opacity=".87" style="--carp-back:#4d9d90;--carp-mid:#8ecfb3;--carp-mark:#36766c"/>
+      </g>
+    </g>
+    <g transform="translate(278 449)">
+      <g class="dragon-gate__retry">
+        <use href="#gate-river-carp" transform="scale(1.02)" style="--carp-back:#ba503e;--carp-mid:#e49163;--carp-mark:#963b45;--carp-ink:#59304c"/>
+      </g>
+      <path class="dragon-gate__retry-splash" d="M-12 -1l-9 -11m15 8 -3 -12m17 12 7 -13m0 16 10 -6" fill="none" stroke="#baf4ff" stroke-width="2"/>
+    </g>
     <g class="dragon-gate__carp" stroke-linecap="round" stroke-linejoin="round">
       <g class="dragon-gate__tail">
         <path d="M124 422C102 424 99 405 78 398Q79 414 93 425Q80 431 77 449C98 444 106 431 124 429Z" fill="#e67650" stroke="#ffdfa1" stroke-width="2"/>
@@ -103,7 +129,8 @@ export function renderDragonGate(): string {
       <text x="285" y="45">+ ·</text><text x="660" y="108">+</text><text x="457" y="33">· +</text>
     </g>
   </svg>
-  <figcaption><span>01 <b>Lower river</b></span><span>02 <b>Cross the gate</b></span><span>03 <b>Rise as a dragon</b></span></figcaption>
+  <figcaption><span>01 <b>Swim upstream</b></span><span>02 <b>Fall and try again</b></span><span>03 <b>Cross the gate</b></span></figcaption>
+  <label class="dragon-gate__pause"><input type="checkbox"> Pause animation</label>
 </figure>`;
 }
 
@@ -136,9 +163,35 @@ export const dragonGateStyles = `
   94% { transform:translate(7px,-5px) rotate(1deg); opacity:1; }
 }
 @media (prefers-reduced-motion:no-preference) {
+  .dragon-gate__swimmer { animation:gate-swim 8s ease-in-out infinite alternate; }
+  .dragon-gate__retry { animation:gate-retry 9s ease-in-out -2s infinite; }
+  .dragon-gate__retry-splash { animation:gate-splash 9s linear -2s infinite; }
   .dragon-gate__current { animation:gate-current 5s linear infinite; }
   .dragon-gate__carp { animation:gate-carp 11s ease-in-out infinite; }
   .dragon-gate__tail { animation:gate-tail .55s ease-in-out infinite alternate; }
   .dragon-gate__dragon { animation:gate-dragon 11s ease-in-out infinite; }
 }
+.dragon-gate__pause { display:inline-flex; align-items:center; gap:.5em; margin:.8em 6%; color:inherit; font:inherit; cursor:pointer; }
+.dragon-gate:has(.dragon-gate__pause input:checked) * { animation-play-state:paused!important; }
+@keyframes gate-swim { from { transform:translate(0,0) rotate(-4deg); } to { transform:translate(83px,-9px) rotate(4deg); } }
+@keyframes gate-retry { 0%,100% { transform:translate(0,0); } 25% { transform:translate(6px,-8px) rotate(-22deg); } 48% { transform:translate(42px,-80px) rotate(-50deg); } 58% { transform:translate(61px,-84px) rotate(18deg); } 72% { transform:translate(75px,0) rotate(46deg); } 80% { transform:translate(65px,8px); } }
+@keyframes gate-splash { 0%,70%,86%,100% { opacity:0; transform:translate(75px,0) scale(.65); } 74% { opacity:.95; transform:translate(75px,-3px); } }
+@media (prefers-reduced-motion:reduce) { .dragon-gate__pause { display:none; } .dragon-gate__retry { transform:translate(37px,-40px) rotate(22deg); } .dragon-gate__retry-splash { transform:translate(55px,0); } }
 `;
+
+export const brandMarkSvg = `<svg aria-hidden="true" focusable="false" width="64" height="64" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <g fill="#e1cba1">
+  <path fill-rule="evenodd" d="M7 72c8 2 14 7 19 6 13-1 27-9 30-17 3-9-9-12-19-16-12-5-17-12-13-22 4-11 20-16 36-11l-5-8 9 6 4-8-1 12 7 2 6 5 13-1-2 5-12 3-9-4-7-6c-13-7-28-3-31 6-3 8 9 12 19 15 13 4 22 11 18 23-5 15-24 23-40 22-9 0-17 6-24 10l10-13zM71 18l7 3-5 1z"/>
+  <path d="M66 21q-12-3-20 1 4-5 12-6zm4 5 8 4 11-2-5 5-9 1-9-7zM34 43q-10-2-16-11 1 8 12 15z"/>
+  </g>
+  <g fill="none" stroke="#dac69d" stroke-linecap="round">
+  <path stroke-width="1.45" d="M56 14Q46 9 43 2m4 6-8-1m27 6q6-3 8-11m-2 6 6-3M83 29q3 10 13 5"/>
+  <path stroke-width="1.3" d="M42 77q13-8 14-13m-10 10-1-3m5 0-1-3"/>
+  </g>
+  <path fill="none" stroke="#78654c" stroke-width="1.2" d="M14 78l7 3-10 8M38 81q8-2 13-6m3-4q4-1 6-5m1-5q3-4 2-6"/>
+  </svg>`;
+export const faviconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="6" fill="#172746"/>
+  <g transform="translate(2.4 2.4) scale(.85)">
+  <path fill="#e6cfa4" fill-rule="evenodd" d="m2 23 6 2c6-1 13-4 13-8 0-3-5-4-8-6C5 6 11 1 19 2l3 1 2-3 1 4 5 2-2 3-7-3c-7-3-13 1-7 4 4 2 12 3 12 8 0 7-11 12-18 10l-7 4 3-6z"/>
+  </g></svg>`;

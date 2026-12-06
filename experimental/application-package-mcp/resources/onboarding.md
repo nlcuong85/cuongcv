@@ -36,7 +36,7 @@ Before drafting, editing, reviewing, or finalizing application documents, the lo
 2. Treat `get_workspace_template` and `get_application_kit_bundle` as legacy text-only inspection tools, not complete installation proof.
 3. Preserve all student-owned content: profile, memory, voice samples, candidate files, jobs, applications, outputs, photos, signatures, and source documents.
 4. Run `scripts/workspace_audit.py` locally.
-5. Send only the privacy-safe `.mcp/workspace-manifest.json` to `audit_workspace_manifest`.
+5. Use the installed managed caller in `application-kit/scripts/mcp_check_client.mjs` to send only the safe manifest. The same caller handles ATS, writing and revision requests. On the first send the user can approve this check only, allow in-scope checks for this workspace, or keep it local. After the user's workspace approval, the agent uses it for later jobs and review rounds without asking again while it remains active. Never substitute a direct MCP call for a blocked managed send. [See the privacy boundary](/privacy).
 6. Run `python3 scripts/application_sop.py --root . boot --strict`.
 7. For every CV/JD edit, run the ATS check and record it before `finalize-cv`.
 

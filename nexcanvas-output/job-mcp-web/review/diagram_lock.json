@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "2.0",
+  "status": "confirmed",
+  "viewIntent": "workflow",
+  "route": {
+    "family": "product-ui",
+    "profile": "user-flow"
+  },
+  "theme": "technical-editorial",
+  "visualArchetype": "technical-editorial",
+  "canvas": {
+    "width": 1440,
+    "height": 640,
+    "background": "#FFFFFF"
+  },
+  "sourceHash": "4503580d083625760e2ca74e01d17cebe258717ddbfdc744f9e6915d115bec1c",
+  "decisions": {
+    "audience": "Candidates and maintainers",
+    "viewIntent": "workflow",
+    "deliveryTarget": "engineering-doc",
+    "notation": "user-flow",
+    "layout": "layered",
+    "visualArchetype": "technical-editorial",
+    "assetPolicy": "verified-exact-or-generic",
+    "layoutStrategy": "hybrid-grid",
+    "layoutRationale": "The return path from later work goes to the same permission gate, not to the first prompt."
+  }
+}

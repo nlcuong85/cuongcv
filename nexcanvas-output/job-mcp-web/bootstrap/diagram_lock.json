@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "2.0",
+  "status": "confirmed",
+  "viewIntent": "workflow",
+  "route": {
+    "family": "product-ui",
+    "profile": "user-flow"
+  },
+  "theme": "technical-editorial",
+  "visualArchetype": "technical-editorial",
+  "canvas": {
+    "width": 1440,
+    "height": 600,
+    "background": "#FFFFFF"
+  },
+  "sourceHash": "df64f1c50027340a09f3ced34c861a0c345fd170e0df13139cfb9f797ab80448",
+  "decisions": {
+    "audience": "Candidates and maintainers",
+    "viewIntent": "workflow",
+    "deliveryTarget": "engineering-doc",
+    "notation": "user-flow",
+    "layout": "layered",
+    "visualArchetype": "technical-editorial",
+    "assetPolicy": "verified-exact-or-generic",
+    "layoutStrategy": "hybrid-grid",
+    "layoutRationale": "The far-end service replies on a different row from the request."
+  }
+}

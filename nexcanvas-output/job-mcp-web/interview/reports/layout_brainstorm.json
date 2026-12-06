@@ -1,0 +1,79 @@
+{
+  "schemaVersion": "1.0",
+  "metrics": {
+    "nodes": 5,
+    "edges": 4,
+    "boundaries": 0,
+    "phases": 0,
+    "nestedBoundaries": 0,
+    "containmentRatio": 0.0,
+    "maxNodesPerPhase": 0,
+    "crossBoundaryEdges": 0,
+    "crossBoundaryRatio": 0.0,
+    "feedbackEdges": 0,
+    "aspectRatio": 2.215,
+    "topologyTerms": [],
+    "branchNodes": 1,
+    "cycleDetected": false,
+    "longestPath": 4,
+    "maxDegree": 2,
+    "hubScore": 0.5
+  },
+  "candidates": [
+    {
+      "strategy": "compact-pipeline",
+      "score": 6.0,
+      "reasons": [
+        "+4.0: ten or fewer nodes",
+        "+2.0: low branching"
+      ]
+    },
+    {
+      "strategy": "hub-and-spoke",
+      "score": 5.0,
+      "reasons": [
+        "+5.0: one node has high exchange centrality"
+      ]
+    },
+    {
+      "strategy": "phase-columns",
+      "score": 0.0,
+      "reasons": []
+    },
+    {
+      "strategy": "dense-phase-columns",
+      "score": 0.0,
+      "reasons": []
+    },
+    {
+      "strategy": "phase-rows",
+      "score": 0.0,
+      "reasons": []
+    },
+    {
+      "strategy": "hybrid-grid",
+      "score": 0.0,
+      "reasons": []
+    },
+    {
+      "strategy": "nested-topology",
+      "score": 0.0,
+      "reasons": []
+    }
+  ],
+  "automaticRecommendation": "compact-pipeline",
+  "selectedStrategy": "hybrid-grid",
+  "selectionSource": "explicit-model",
+  "geometryPlan": {
+    "orientation": "landscape",
+    "phaseWeights": {},
+    "phaseTreatment": "filled-or-scope-based",
+    "foundationBand": false,
+    "reservedRails": [],
+    "stepPolicy": "badge primary handoffs; suffix parallel substeps; leave context edges unnumbered"
+  },
+  "manualReviewRisks": [
+    "A high-centrality service exists but the selected layout does not place it as a hub.",
+    "Explicit strategy overrides automatic recommendation compact-pipeline."
+  ]
+}

@@ -34,7 +34,8 @@ def db():
     c.execute('create table if not exists mcp_check_outcomes (bucket integer, tool text, attempts integer, successes integer, primary key(bucket,tool))')
     c.execute('create table if not exists mcp_cover_check_counts (bucket integer primary key, successes integer)')
     c.execute('create table if not exists mcp_city_operations (bucket integer, country text, region text, city text, category text, operation text, calls integer, errors integer, check_attempts integer, check_successes integer, primary key(bucket,country,region,city,category,operation))')
-    c.execute('create table if not exists mcp_visits (bucket integer, visitor_hash text, country text, region text, city text, timezone text, colo text, client text, route_group text, method text, status integer, hits integer, primary key(bucket,visitor_hash,route_group,method,status))')
+    c.execute('create table if not exists mcp_traffic_v2 (bucket integer, country text, region text, city text, client text, route_group text, method text, status integer, hits integer, primary key(bucket,country,region,city,client,route_group,method,status))')
+    c.execute('create table if not exists mcp_log_cursor (path text primary key, device integer, inode integer, pos integer)')
     return c
 
 def collect_web(c):
@@ -98,17 +99,27 @@ def collect_mcp(c):
     if not path_text: return
     path = Path(path_text)
     if not path.exists(): return
-    size = path.stat().st_size
-    old = c.execute('select pos from offsets where path=?', (str(path),)).fetchone()
-    pos = old[0] if old else 0
-    if pos > size: pos = 0
-    with path.open('r', errors='replace') as f:
+    # Serialize the cursor read with the count updates. The caller commits both.
+    if not c.in_transaction:
+        c.execute('begin immediate')
+    with path.open('rb') as f:
+        file = os.fstat(f.fileno())
+        old = c.execute('select device,inode,pos from mcp_log_cursor where path=?', (str(path),)).fetchone()
+        legacy = c.execute('select pos from offsets where path=?', (str(path),)).fetchone()
+        pos = old[2] if old and old[:2] == (file.st_dev, file.st_ino) and old[2] <= file.st_size else 0
+        if not old and legacy and legacy[0] <= file.st_size:
+            pos = legacy[0]
         f.seek(pos)
-        for line in f:
+        while True:
+            start = f.tell()
+            line = f.readline()
+            if not line.endswith(b'\n'):
+                f.seek(start)
+                break
             try:
                 entry = json.loads(line)
                 message = entry.get('log', '').strip()
-            except (ValueError, TypeError, json.JSONDecodeError):
+            except (ValueError, TypeError, AttributeError):
                 continue
             if message.startswith('MCP_METRIC '):
                 try:
@@ -136,25 +147,27 @@ def collect_mcp(c):
                     c.execute('insert into mcp_check_outcomes values(?,?,1,?) on conflict(bucket,tool) do update set attempts=attempts+1,successes=successes+excluded.successes', (bucket, tool, success))
                     if success and tool != 'check_ats_resume_fit' and metric.get('coverLetter') is True:
                         c.execute('insert into mcp_cover_check_counts values(?,1) on conflict(bucket) do update set successes=successes+1', (bucket,))
-            elif message.startswith('MCP_VISIT '):
+            elif message.startswith('MCP_TRAFFIC_V2 '):
                 try:
-                    visit = json.loads(message[len('MCP_VISIT '):])
-                    bucket = int(datetime.fromisoformat(visit['timestamp'].replace('Z', '+00:00')).timestamp()) // 60 * 60
-                    visitor_hash = str(visit.get('visitorHash') or 'unknown')[:64]
-                    country = str(visit.get('country') or 'unknown')[:80]
-                    region = str(visit.get('region') or 'unknown')[:80]
-                    city = str(visit.get('city') or 'unknown')[:80]
-                    timezone = str(visit.get('timezone') or 'unknown')[:80]
-                    colo = str(visit.get('colo') or 'unknown')[:40]
-                    client = str(visit.get('client') or 'unknown')[:40]
-                    route_group = str(visit.get('routeGroup') or 'other')[:80]
-                    method = str(visit.get('method') or 'UNKNOWN')[:16]
-                    status = int(visit.get('status', 0))
-                except (ValueError, TypeError, KeyError, json.JSONDecodeError):
+                    event = json.loads(message[len('MCP_TRAFFIC_V2 '):])
+                    bucket = int(datetime.fromisoformat(event['timestamp'].replace('Z', '+00:00')).timestamp()) // 60 * 60
+                    status = int(event['status'])
+                    group = event['routeGroup']
+                    method = event['method']
+                    client = event['client']
+                    if not 100 <= status <= 599 or group not in {*PAGE_ROUTES, 'mcp', 'health', 'kit', 'api', 'asset', 'other'}:
+                        continue
+                    if method not in ('GET', 'POST', 'OTHER') or client not in ('agent_or_api', 'browser', 'bot_or_monitor', 'unknown', 'other'):
+                        continue
+                except (ValueError, TypeError, KeyError, AttributeError):
                     continue
-                c.execute('insert into mcp_visits values(?,?,?,?,?,?,?,?,?,?,?,?) on conflict(bucket,visitor_hash,route_group,method,status) do update set hits=hits+1,country=excluded.country,region=excluded.region,city=excluded.city,timezone=excluded.timezone,colo=excluded.colo,client=excluded.client', (bucket, visitor_hash, country, region, city, timezone, colo, client, route_group, method, status, 1))
+                c.execute('insert into mcp_traffic_v2 values(?,?,?,?,?,?,?,?,1) '
+                          'on conflict(bucket,country,region,city,client,route_group,method,status) do update set hits=hits+1',
+                          (bucket, metric_location(event.get('country'), True), metric_location(event.get('region')),
+                           metric_location(event.get('city')), client, group, method, status))
         pos = f.tell()
-    c.execute('insert into offsets values(?,?) on conflict(path) do update set pos=excluded.pos', (str(path), pos))
+    c.execute('insert into mcp_log_cursor values(?,?,?,?) on conflict(path) do update set device=excluded.device,inode=excluded.inode,pos=excluded.pos',
+              (str(path), file.st_dev, file.st_ino, pos))
 
 def mcp_healthy():
     result = subprocess.run(['curl', '-fsS', '--max-time', '5', 'http://127.0.0.1:5920/health'], capture_output=True, text=True, check=False)
@@ -183,7 +196,7 @@ def analytics_series(c, start, end, now=None):
     now = int(now if now is not None else time.time())
     start_candidates = [
         c.execute('select min(bucket) from mcp_tools').fetchone()[0],
-        c.execute('select min(bucket) from mcp_visits where ' + ORIGIN_FILTER).fetchone()[0],
+        c.execute('select min(bucket) from mcp_traffic_v2 where ' + ORIGIN_FILTER).fetchone()[0],
     ]
     first_recorded = min((value for value in start_candidates if value is not None), default=None)
     start_bound = start if start is not None else (first_recorded if first_recorded is not None else now - 86400)
@@ -231,7 +244,7 @@ def analytics_series(c, start, end, now=None):
 
     heatmap = [[0 for _ in range(24)] for _ in range(7)]
     request_rows = c.execute(
-        'select bucket,sum(hits) from mcp_visits where ' + ORIGIN_FILTER
+        'select bucket,sum(hits) from mcp_traffic_v2 where ' + ORIGIN_FILTER
         + ' and bucket >= ? and bucket < ? group by bucket',
         bounds,
     ).fetchall()
@@ -277,24 +290,30 @@ def public_usage_summary(c, now=None):
     origin_where = f'{ORIGIN_FILTER} and bucket >= ? and bucket < ?'
     params = [start, now]
     request_count = c.execute(
-        'select coalesce(sum(hits),0) from mcp_visits where ' + origin_where,
+        'select coalesce(sum(hits),0) from mcp_traffic_v2 where ' + origin_where,
         params,
     ).fetchone()[0]
     def rounded(count):
         return ((count + 2) // 5) * 5
 
+    threshold_text = os.environ.get('MEZZO_PUBLIC_CITY_MIN_REQUESTS', '')
+    # No public city rows until the operator explicitly supplies an approved threshold.
+    threshold = max(10, int(threshold_text)) if re.fullmatch(r'[0-9]{1,8}', threshold_text) else None
+    coverage = c.execute('select min(bucket) from mcp_traffic_v2 where ' + ORIGIN_FILTER).fetchone()[0]
     top_cities = c.execute(
-        'select city,country,sum(hits) as requests from mcp_visits where '
+        'select city,country,sum(hits) as requests from mcp_traffic_v2 where '
         + origin_where + " and lower(city) not in ('unknown','') and country glob '[A-Z][A-Z]'"
-        + ' group by city,country having count(distinct visitor_hash) >= 10 order by requests desc,city,country limit 5',
-        params,
-    ).fetchall()
+        + ' group by city,country having sum(hits) >= ? order by requests desc,city,country limit 5',
+        [*params, threshold],
+    ).fetchall() if threshold is not None else []
     return {
         'generatedAt': datetime.fromtimestamp(now, timezone.utc).isoformat(),
         'windowDays': 30,
         'coverageStartedAt': checks['coverageStartedAt'],
         'successfulChecks': checks['successfulChecks'],
-        'mcpRequests': {
+        'snapshotVersion': 2,
+        'mcpRequests': None if coverage is None else {
+            'coverageStartedAt': datetime.fromtimestamp(coverage, timezone.utc).isoformat(),
             'total': rounded(request_count),
             'topCities': [{'city': city, 'country': country, 'requests': rounded(requests)}
                           for city, country, requests in top_cities],
@@ -354,11 +373,11 @@ def payload(start=None, end=None):
     ).fetchone()
     metrics_since = c.execute('select min(bucket) from mcp' + where, bounds).fetchone()[0]
     visit_totals = c.execute(
-        f'select count(distinct visitor_hash),coalesce(sum(hits),0) from mcp_visits{visit_where}',
+        f'select coalesce(sum(hits),0) from mcp_traffic_v2{visit_where}',
         bounds,
     ).fetchone()
     page_totals = c.execute(
-        'select count(distinct visitor_hash),coalesce(sum(hits),0) from mcp_visits' + page_where,
+        'select coalesce(sum(hits),0) from mcp_traffic_v2' + page_where,
         [*PAGE_ROUTES, *bounds],
     ).fetchone()
     checks = verified_checks(c, start, end)
@@ -382,32 +401,32 @@ def payload(start=None, end=None):
         )
     ]
     countries = [
-        {'country': country, 'uniqueVisitors': unique_visitors, 'visits': hits}
-        for country, unique_visitors, hits in c.execute(
-            f'select country,count(distinct visitor_hash),sum(hits) from mcp_visits{visit_where} '
-            'group by country order by 3 desc,2 desc', bounds,
+        {'country': country, 'visits': hits}
+        for country, hits in c.execute(
+            f'select country,sum(hits) from mcp_traffic_v2{visit_where} '
+            'group by country order by 2 desc,country', bounds,
         )
     ]
     cities = [
         {'city': city, 'region': region, 'country': country,
-         'uniqueVisitors': unique_visitors, 'visits': hits}
-        for city, region, country, unique_visitors, hits in c.execute(
-            f'select city,region,country,count(distinct visitor_hash),sum(hits) '
-            f'from mcp_visits{visit_where} group by city,region,country order by 5 desc,4 desc', bounds,
+         'visits': hits}
+        for city, region, country, hits in c.execute(
+            f'select city,region,country,sum(hits) '
+            f'from mcp_traffic_v2{visit_where} group by city,region,country order by 4 desc,city', bounds,
         )
     ]
     routes = [
-        {'routeGroup': route, 'uniqueVisitors': unique_visitors, 'visits': hits}
-        for route, unique_visitors, hits in c.execute(
-            f'select route_group,count(distinct visitor_hash),sum(hits) from mcp_visits{page_where} '
-            'group by route_group order by 3 desc', [*PAGE_ROUTES, *bounds],
+        {'routeGroup': route, 'visits': hits}
+        for route, hits in c.execute(
+            f'select route_group,sum(hits) from mcp_traffic_v2{page_where} '
+            'group by route_group order by 2 desc,route_group', [*PAGE_ROUTES, *bounds],
         )
     ]
     clients = [
-        {'client': client, 'uniqueVisitors': unique_visitors, 'visits': hits}
-        for client, unique_visitors, hits in c.execute(
-            f'select client,count(distinct visitor_hash),sum(hits) from mcp_visits{visit_where} '
-            'group by client order by 3 desc', bounds,
+        {'client': client, 'visits': hits}
+        for client, hits in c.execute(
+            f'select client,sum(hits) from mcp_traffic_v2{visit_where} '
+            'group by client order by 2 desc,client', bounds,
         )
     ]
     analytics = analytics_series(c, start, end)
@@ -415,8 +434,8 @@ def payload(start=None, end=None):
     return {
         'updatedAt': datetime.now(timezone.utc).isoformat(),
         'range': {'from': start, 'to': end}, 'sites': sites, 'invidious': invidious,
-        'website': {'visitorHashes': page_totals[0], 'pageViews': page_totals[1], 'routes': routes},
-        'requestOrigin': {'requests': visit_totals[1], 'countries': countries, 'cities': cities, 'clients': clients},
+        'website': {'pageViews': page_totals[0], 'routes': routes},
+        'requestOrigin': {'requests': visit_totals[0], 'countries': countries, 'cities': cities, 'clients': clients},
         'cityUsage': {
             'coverageStartedAt': datetime.fromtimestamp(city_usage_coverage, timezone.utc).isoformat()
             if city_usage_coverage is not None else None,

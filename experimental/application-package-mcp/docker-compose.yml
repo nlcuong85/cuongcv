@@ -7,7 +7,8 @@ services:
       HOST: 0.0.0.0
       PORT: 5920
       PUBLIC_USAGE_SNAPSHOT_PATH: /app/public-data/jobmcp-usage.json
-      APPLICATION_MCP_ANALYTICS_SALT: ${APPLICATION_MCP_ANALYTICS_SALT:-local-development-analytics-salt}
+      APPLICATION_MCP_TRUST_EDGE_GEO: ${APPLICATION_MCP_TRUST_EDGE_GEO:-0}
+      APPLICATION_MCP_DISABLE_USAGE: ${APPLICATION_MCP_DISABLE_USAGE:-0}
       # Optional second layer when exposing beyond Tailscale/Cloudflare Access.
       # APPLICATION_MCP_TOKEN: change-me
     ports:

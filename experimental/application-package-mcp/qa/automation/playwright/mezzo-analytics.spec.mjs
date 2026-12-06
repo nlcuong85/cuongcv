@@ -18,7 +18,7 @@ test('Mezzo separates checks, page traffic and request origin', async ({ page },
   await expect(page.getByText(/Cover-letter checks: 1/)).toBeVisible();
   expect(data.mcp.checks.successfulChecks).toBe(6);
   expect(data.website.pageViews).toBe(2);
-  expect(data.requestOrigin.requests).toBe(8);
+  expect(data.requestOrigin.requests).toBe(18);
   await expect(page.getByRole('region', { name: 'Job MCP tool usage' })).toContainText('Successful MCP checks');
   await expect(page.getByRole('region', { name: 'Website traffic' })).toContainText('Page views');
   const origin = page.getByRole('region', { name: 'MCP request origin' });
@@ -27,6 +27,7 @@ test('Mezzo separates checks, page traffic and request origin', async ({ page },
   await expect(city.getByRole('list', { name: 'City ranking' })).toContainText('Columbus, US');
   await city.getByText('Open city data table').click();
   await expect(city.getByRole('table', { name: 'City data' })).toBeVisible();
+  await origin.getByText('Open country data table').click();
   await expect(origin.getByRole('cell', { name: 'US', exact: true }).first()).toBeVisible();
   await expect(origin).not.toContainText('GermanyWebsiteOnly');
   expect(errors).toEqual([]);

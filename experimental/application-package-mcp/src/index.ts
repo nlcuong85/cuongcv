@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { URL } from "node:url";
 import process from "node:process";
-import { dragonGateStyles, renderDragonGate } from "./dragon-gate.js";
+import { brandMarkSvg, faviconSvg, dragonGateStyles, renderDragonGate } from "./dragon-gate.js";
 import * as z from "zod/v4";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
@@ -24,13 +24,13 @@ import {
   samplePromptsDocument
 } from "./resources.js";
 
-const VERSION = "0.2.37";
+const VERSION = "0.2.38";
 const PORT = Number(process.env.PORT ?? "5920");
 const HOST = process.env.HOST ?? "127.0.0.1";
 const TOKEN = process.env.APPLICATION_MCP_TOKEN;
-const ANALYTICS_HASH_SALT = process.env.APPLICATION_MCP_ANALYTICS_SALT
-  ?? process.env.APPLICATION_MCP_TOKEN
-  ?? "local-development-analytics-salt";
+// Enable only behind an isolated ingress that replaces geography headers.
+const TRUST_EDGE_GEO = process.env.APPLICATION_MCP_TRUST_EDGE_GEO === "1";
+const DISABLE_USAGE = process.env.APPLICATION_MCP_DISABLE_USAGE === "1";
 const PUBLIC_SITE_URL = "https://jobmcp.pmlecuong.com/";
 const PUBLIC_MCP_ENDPOINT = "https://jobmcp.pmlecuong.com/mcp";
 const MAX_HTTP_BODY_BYTES = 64 * 1024;
@@ -44,41 +44,35 @@ function getCompleteKitArchive(): Buffer {
   return completeKitArchive;
 }
 const PUBLIC_USAGE_SNAPSHOT_PATH = process.env.PUBLIC_USAGE_SNAPSHOT_PATH ?? "/app/public-data/jobmcp-usage.json";
-const BRAND_FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
-  <title id="title">Job MCP pink suitcase</title>
-  <rect width="64" height="64" rx="15" fill="#071dff"/>
-  <path d="M23 20v-4.5a4.5 4.5 0 0 1 4.5-4.5h9a4.5 4.5 0 0 1 4.5 4.5V20" fill="none" stroke="#ff79b5" stroke-width="4" stroke-linecap="round"/>
-  <rect x="13" y="19" width="38" height="34" rx="7" fill="#ff79b5" stroke="#fffdf6" stroke-width="2.5"/>
-  <path d="M21 21v30m22-30v30" stroke="#d93b82" stroke-width="2" opacity=".8"/>
-  <path d="M13 31h38" stroke="#fffdf6" stroke-width="2"/>
-  <rect x="28" y="29" width="8" height="5" rx="1.5" fill="#edff45" stroke="#071dff" stroke-width="1.5"/>
-</svg>`;
+const BRAND_FAVICON_SVG = faviconSvg;
 
 type PublicUsageSnapshot = {
+  snapshotVersion: 2;
   generatedAt: string;
   windowDays: 30;
   successfulChecks: number;
   coverageStartedAt: string | null;
   mcpRequests?: {
+    coverageStartedAt: string;
     total: number;
-    topCities: Array<{city: string; country: string; requests: number}>;
   };
 };
 
 async function readPublicUsageSnapshot(): Promise<PublicUsageSnapshot | null> {
+  if (DISABLE_USAGE) return null;
   try {
     const raw = JSON.parse(await readFile(PUBLIC_USAGE_SNAPSHOT_PATH, "utf8")) as PublicUsageSnapshot;
     const generated = Date.parse(raw.generatedAt);
     const coverage = raw.coverageStartedAt === null ? null : Date.parse(raw.coverageStartedAt);
     const now = Date.now();
-    if (raw.windowDays !== 30 || !Number.isSafeInteger(raw.successfulChecks) || raw.successfulChecks < 0 ||
+    if (raw.snapshotVersion !== 2 || raw.windowDays !== 30 || !Number.isSafeInteger(raw.successfulChecks) || raw.successfulChecks < 0 ||
         !Number.isFinite(generated) || now - generated > 48 * 3600000 || generated - now > 5 * 60000 ||
         (coverage !== null && (!Number.isFinite(coverage) || coverage > generated))) return null;
     const validCount = (value: unknown) => Number.isSafeInteger(value) && Number(value) >= 0;
     const mcpRequests = raw.mcpRequests;
-    return {...raw, mcpRequests: mcpRequests && validCount(mcpRequests.total) && Array.isArray(mcpRequests.topCities)
-      ? {...mcpRequests, topCities: mcpRequests.topCities.filter(city => city && typeof city.city === "string" && city.city.length <= 80 &&
-        typeof city.country === "string" && /^[A-Z]{2}$/.test(city.country) && validCount(city.requests) && city.requests >= 10 && city.requests <= mcpRequests.total).slice(0, 5)}
+    const requestCoverage = Date.parse(mcpRequests?.coverageStartedAt ?? "");
+    return {...raw, mcpRequests: mcpRequests && Number.isFinite(requestCoverage) && requestCoverage <= generated && validCount(mcpRequests.total)
+      ? { coverageStartedAt: mcpRequests.coverageStartedAt, total: mcpRequests.total }
       : undefined};
   } catch {
     return null;
@@ -89,18 +83,23 @@ function formatPublicActivity(snapshot: PublicUsageSnapshot | null): string {
   if (!snapshot) {
     return `<section class="public-activity is-unavailable" aria-label="Recent Job MCP activity" data-testid="public-activity"><strong>Job MCP activity</strong><span>Numbers are temporarily unavailable.</span></section>`;
   }
-  const coverage = snapshot.coverageStartedAt;
-  const partial = coverage && Date.parse(coverage) > Date.parse(snapshot.generatedAt) - 30 * 86400000;
-  const startLabel = coverage && new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Berlin" }).format(new Date(coverage));
+  const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Berlin" });
+  const coverageNote = (coverage: string | null | undefined, meaning: string) => !coverage
+    ? "Not available yet."
+    : Date.parse(coverage) > Date.parse(snapshot.generatedAt) - 30 * 86400000
+      ? `Tracked since ${date.format(new Date(coverage))}. ${meaning}`
+      : meaning;
   const number = new Intl.NumberFormat("en");
   const requests = snapshot.mcpRequests;
   return `<section class="public-activity" aria-label="Job MCP activity" data-testid="public-activity">
     <div class="activity-topline"><strong>Job MCP activity</strong><span class="activity-window">LAST 30 DAYS</span></div>
-    <div class="activity-number"><strong>${coverage ? number.format(snapshot.successfulChecks) : "—"}</strong><span>successful MCP checks</span></div>
-    <p class="activity-footnote">${!coverage ? "Verified check data isn’t available yet." : partial ? "Verified checks tracked since " + startLabel + ". This is not a full 30-day total." : "Counts successful checks, not people."}</p>
-    ${requests ? `<div class="activity-reach" aria-label="MCP requests"><div class="activity-reach-heading"><strong>MCP requests by city</strong><span>About ${number.format(requests.total)} total requests</span></div>
-    ${requests.topCities.length ? `<ul class="activity-cities" aria-label="MCP requests by city">${requests.topCities.map(city => `<li><span>${escapeHtml(city.city)}, ${escapeHtml(city.country)}</span><strong>~${number.format(city.requests)}</strong></li>`).join("")}</ul>` : `<p class="activity-footnote">No cities met the reporting threshold.</p>`}
-    <p class="activity-footnote">Rounded network-origin counts. Includes setup and protocol requests; not people or page views.</p></div>` : ""}
+    <dl class="activity-metrics">
+      <div><dt>Total MCP calls</dt><dd>${requests ? number.format(requests.total) : "—"}</dd>
+        <dd class="activity-detail">${coverageNote(requests?.coverageStartedAt, "Rounded. Includes checks, setup and connection requests.")}</dd></div>
+      <div><dt>Successful MCP checks</dt><dd>${snapshot.coverageStartedAt ? number.format(snapshot.successfulChecks) : "—"}</dd>
+        <dd class="activity-detail">${coverageNote(snapshot.coverageStartedAt, "Completed writing, revision and ATS checks.")}</dd></div>
+    </dl>
+    <p class="activity-footnote">Calls and checks are not people or website visits. “Tracked since” means less than 30 days of data.</p>
   </section>`;
 }
 
@@ -119,7 +118,7 @@ const PUBLIC_TOOLS = [
   "suggest_writing_revision"
 ];
 
-const WORKSPACE_KIT_VERSION = "2026.12.04-agent-policy-sync.1";
+const WORKSPACE_KIT_VERSION = "2026.12.06-privacy-preview.1";
 const REQUIRED_WORKSPACE_PATHS = [
   "AGENTS.md",
   "CLAUDE.md",
@@ -1300,7 +1299,7 @@ function renderSiteNav(active = ""): string {
     ["/technical-flow", "Technical"]
   ];
   return `<nav class="site-nav" aria-label="Main navigation">
-    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8 8V6.6C8 5.7 8.7 5 9.6 5h4.8c.9 0 1.6.7 1.6 1.6V8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4.8 8h14.4c.9 0 1.6.7 1.6 1.6v7.8c0 .9-.7 1.6-1.6 1.6H4.8c-.9 0-1.6-.7-1.6-1.6V9.6c0-.9.7-1.6 1.6-1.6Z" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 13h17M10 13v1.1h4V13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span>Job MCP<em>by pmlecuong</em></span></a>
+    <a class="brand" href="/" aria-label="Job MCP by pmlecuong — Home"><span class="brand-mark" aria-hidden="true">${brandMarkSvg}</span><span>Job MCP<em>by pmlecuong</em></span></a>
     <div class="navlinks">${items
       .map(([href, label]) => `<a${active === href ? ' aria-current="page"' : ""} href="${href}">${label}</a>`)
       .join("")}</div>
@@ -1328,7 +1327,7 @@ function renderSiteChrome(title: string, active: string, body: string, bodyClass
 * { box-sizing:border-box; } html { scroll-behavior:smooth; overflow-x:hidden; } body { margin:0; overflow-x:hidden; color:var(--ink); background:var(--paper); font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
 a { color:inherit; } code, pre { font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; } .blue-page { background:var(--blue); color:white; }
 .site-nav { position:relative; z-index:5; min-height:84px; width:min(1220px, calc(100% - 44px)); margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:22px; }
-.brand { display:flex; align-items:center; gap:12px; color:inherit; text-decoration:none; font-weight:900; line-height:.92; letter-spacing:-.04em; } .brand-mark { display:grid; place-items:center; width:38px; height:34px; border:1px solid currentColor; border-radius:10px; font-size:16px; } .brand-mark svg { width:22px; height:22px; display:block; } .brand em { display:block; margin-top:2px; font-style:normal; font-size:11px; letter-spacing:.04em; opacity:.82; }
+.brand { display:flex; align-items:center; flex:none; gap:14px; color:inherit; text-decoration:none; font-size:clamp(23px,2.4vw,30px); font-weight:900; line-height:1; letter-spacing:-.04em; } .brand-mark { display:block; flex:none; width:clamp(48px,5vw,62px); aspect-ratio:1; } .brand-mark svg { width:100%; height:100%; display:block; } .brand em { display:block; margin-top:4px; font-style:normal; font-size:clamp(13px,1.3vw,16px); font-weight:680; letter-spacing:.015em; }
 .navlinks { display:flex; gap:24px; align-items:center; flex-wrap:wrap; font-size:13px; font-weight:850; letter-spacing:.08em; text-transform:uppercase; } .navlinks a { text-decoration:none; opacity:.82; } .navlinks a:hover, .navlinks a[aria-current="page"] { opacity:1; text-decoration:underline; text-underline-offset:5px; }
 .home-hero { min-height:calc(100svh - 84px); width:min(1220px, calc(100% - 44px)); margin:0 auto; display:grid; grid-template-columns:minmax(0,.86fr) minmax(390px,.78fr); gap:82px; align-items:center; padding:54px 0 86px; }
 .public-activity { width:min(100%,620px); margin:10px 0 18px; padding:17px 19px 14px; color:#f8f9ff; background:#09164d; border:1px solid rgba(255,255,255,.2); border-top:4px solid var(--yellow); box-shadow:0 14px 38px rgba(0,0,45,.22); }
@@ -1344,6 +1343,12 @@ a { color:inherit; } code, pre { font-family:ui-monospace,SFMono-Regular,Menlo,M
 .activity-cities { display:grid; gap:4px; list-style:none; margin:9px 0 0; padding:0; }
 .activity-cities li { display:flex; justify-content:space-between; gap:12px; padding:4px 8px; background:#ffffff0b; color:#e7edff; font-size:13px; }
 .activity-cities li span { min-width:0; overflow-wrap:break-word; }
+.activity-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:14px 0 0; }
+.activity-metrics > div { background:#ffffff0b; border:1px solid #ffffff30; border-radius:8px; padding:12px; }
+.activity-metrics dt { font-weight:750; font-size:14px; }
+.activity-metrics dd { margin:6px 0 0; font-size:clamp(28px,4vw,47px); line-height:1; font-variant-numeric:tabular-nums; color:var(--yellow); font-weight:850; }
+.activity-metrics .activity-detail { font-size:12px; line-height:1.45; color:#d5dfff; font-weight:500; }
+@media(max-width:370px) { .activity-metrics { grid-template-columns:1fr; } }
 .public-activity.is-unavailable strong { color:var(--yellow); }
 .public-activity.is-unavailable span { color:#d1dcff; font-size:13px; }
 .mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; text-transform:uppercase; letter-spacing:.22em; font-size:12px; font-weight:800; }
@@ -1381,6 +1386,13 @@ h1 { margin:18px 0 22px; max-width:660px; font-family:Georgia,"Times New Roman",
 .ascii-ritual-copy { max-width:410px; }
 .ascii-ritual-copy .section-title { font-size:clamp(34px,4.35vw,62px); text-wrap:balance; }
 ${dragonGateStyles}
+.home-intro h1{font-size:clamp(38px,5.1vw,76px);line-height:1;letter-spacing:-.038em;text-transform:none}
+.home-intro p a{font-weight:750}
+.home-example{border-top:2px solid var(--yellow);padding:19px 0 0;max-width:38ch;align-self:center}
+.home-example h2{font-size:clamp(22px,3vw,39px);line-height:1.12;letter-spacing:-.025em}
+.home-example p{line-height:1.6}
+@media(max-width:900px){.home-hero{min-height:0}.home-example{margin-top:8px}}
+@media(max-width:560px){.home-intro h1{font-size:clamp(34px,10vw,45px)}.home-hero{gap:26px;padding-bottom:48px}}
 .example-grid.showcase { grid-template-columns:minmax(0,.8fr) minmax(280px,.6fr); align-items:start; } .example-grid.showcase .example-card { min-height:auto; } .sample-frame { padding:18px; background:#eef4ee; border:1px solid #c7d5ca; } .blue-page .sample-frame { background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.28); } .sample-frame img { display:block; width:100%; height:auto; background:white; box-shadow:0 18px 42px rgba(0,0,0,.15); }
 .cover-showcase { display:grid; grid-template-columns:minmax(300px,.48fr) minmax(420px,1fr); gap:0; margin-top:42px; border:1px solid rgba(255,255,255,.32); background:rgba(255,255,255,.08); box-shadow:0 34px 100px rgba(0,0,0,.22); overflow:hidden; } .cover-notes { padding:34px; background:rgba(255,253,246,.97); color:var(--ink); display:flex; flex-direction:column; justify-content:space-between; gap:34px; } .cover-notes .mono { color:var(--blue); } .cover-notes h3 { margin:16px 0 12px; font-size:clamp(34px,3.4vw,52px); line-height:.92; letter-spacing:-.06em; } .cover-notes p { margin:0; color:var(--muted); font-size:17px; line-height:1.55; } .cover-checks { display:grid; gap:12px; margin:22px 0 0; padding:0; list-style:none; } .cover-checks li { display:grid; grid-template-columns:28px 1fr; gap:12px; align-items:start; color:#323846; line-height:1.42; } .cover-checks b { color:var(--blue); } .cover-actions { display:flex; flex-wrap:wrap; gap:10px; } .cover-stage { position:relative; min-height:680px; display:grid; place-items:center; padding:34px; background:radial-gradient(circle at 50% 24%,rgba(237,255,69,.2),transparent 20rem),linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.04)); } .cover-stage:before { content:""; position:absolute; inset:36px; border:1px solid rgba(255,255,255,.28); } .cover-stage:after { content:""; position:absolute; width:420px; height:420px; border-radius:50%; background:rgba(237,255,69,.16); filter:blur(80px); transform:translate(24%, -16%); } .cover-paper-link { position:relative; z-index:1; display:block; width:min(520px,100%); padding:16px; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.32); box-shadow:0 30px 90px rgba(0,0,0,.28); transition:transform .18s ease, box-shadow .18s ease; } .cover-paper-link:hover { transform:translateY(-4px) rotate(.35deg); box-shadow:0 42px 120px rgba(0,0,0,.34); } .cover-paper-link img { display:block; width:100%; height:auto; background:white; box-shadow:0 12px 34px rgba(0,0,0,.18); }
 .doc-layout { width:min(1220px, calc(100% - 44px)); margin:0 auto; display:grid; grid-template-columns:260px minmax(0,1fr); gap:52px; padding:44px 0 86px; } .side { position:sticky; top:24px; align-self:start; display:grid; gap:10px; } .side a { padding:10px 0; color:var(--muted); text-decoration:none; border-bottom:1px solid var(--line); font-weight:800; } .doc-main h1 { margin-top:0; font-family:Inter,ui-sans-serif,system-ui,sans-serif; font-size:clamp(42px,5vw,68px); text-transform:none; letter-spacing:-.06em; } .doc-main h2 { margin:42px 0 12px; font-size:32px; letter-spacing:-.04em; } .doc-main p, .doc-main li { color:var(--muted); line-height:1.65; } .doc-main code { color:var(--blue); font-weight:850; }
@@ -1419,6 +1431,23 @@ ${dragonGateStyles}
 .approval-symbol { display:grid; place-items:center; flex:0 0 36px; height:36px; background:var(--yellow); color:var(--blue); font-size:24px; border-radius:50%; }
 .agent-work p { font-size:14px; margin:4px 0 0; color:white; }
 .agent-map figcaption { font-size:13px; line-height:1.5; margin-top:18px; color:#454d6d; }
+.technical-diagram { margin:0; min-width:0; }
+.technical-diagram .diagram-actions { margin:0 0 12px; }
+.technical-diagram .tech-card { padding:12px; border-radius:12px; }
+.diagram-viewport { background:#fff; overflow-x:auto; min-width:0; max-width:100%; border:1px solid #c9d5ea; border-radius:8px; }
+.doc-layout > * { min-width:0; }
+.diagram-viewport img { display:block; width:100%; min-width:1120px; height:auto; }
+.technical-diagram .diagram-viewport img { min-width:1760px; }
+.diagram-view-controls { display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px; margin:0 0 8px; font-size:14px; }
+.diagram-view-controls label { display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-weight:750; }
+.diagram-view-controls label input { width:17px; height:17px; accent-color:#183bda; }
+.diagram-view-controls:has(input:checked) + .diagram-viewport img { min-width:0; }
+.docs-diagram figcaption { font-size:15px; }
+.docs-diagram figcaption strong { font-size:16px; }
+.diagram-viewport:focus-visible { outline-offset:2px; }
+.setup-flow li:not(:last-child)::after { font-weight:850; }
+.technical-diagram summary { cursor:pointer; font-weight:700; }
+.technical-diagram li { margin-block:8px; }
 .setup-help { border-top:1px solid rgba(255,255,255,.35); padding:0; scroll-margin-top:24px; }
 .setup-help summary { padding:20px 4px; min-height:54px; cursor:pointer; font-size:18px; font-weight:750; }
 .setup-help[open] { padding-bottom:24px; }
@@ -1513,22 +1542,17 @@ function renderCurrentLandingPage(snapshot: PublicUsageSnapshot | null): string 
     "Job MCP by pmlecuong",
     "/",
     `<div class="blue-panel"><main class="home-hero">
-      <section>
-        <div class="mono">Local-first career coach · MCP</div>
-        ${formatPublicActivity(snapshot)}
-        <h1>Real evidence. Stronger applications.</h1>
-        <p class="lead">Set up a local AI workspace that turns your CV, job description, writing samples, and documents into job-ready packages without uploading your whole career history.</p>
+      <section class="home-intro">
+        <h1>Found a job you want to apply for?</h1>
+        <p class="lead">Start with your CV and the job posting. Job MCP helps you see what fits, what to clarify, and how to put the application together without inventing experience.</p>
         <div class="actions"><a class="button primary" href="/start">Start setup</a><a class="button secondary" href="/examples">See examples</a></div>
-        <div class="command" aria-label="Setup guide address" data-copy-scope><div class="command-tabs"><span class="command-labels"><span>Setup guide</span><span>Your agent handles connection</span></span><button class="copy-button" type="button" data-copy-target="pre">Copy guide address</button></div><pre>${PUBLIC_SITE_URL}</pre></div>
-        <p>For your AI agent: <a href="/agent-setup.md">read the automatic setup instructions</a>.</p>
+        <p>Your original CV stays in your folder. A remote check uses only the approved text. <a href="/privacy">See what gets sent.</a></p>
       </section>
-      <aside class="signal-card" aria-label="Local application workflow summary">
-        <h2>Draft local. Review selected text.</h2>
-        <ul class="signal-list">
-          <li><b>01</b><span>Workspace kit and SOP create the folder foundation.</span></li>
-          <li><b>02</b><span>Your CV, JD, voice samples, photo, and evidence stay on your machine.</span></li>
-        <li><b>03</b><span>Only selected review text or CV/JD ATS text is sent to the MCP checker when you choose.</span></li>
-        </ul>
+      <aside class="home-example" aria-labelledby="home-example-title">
+        <p class="mono">Example · CV review</p>
+        <h2 id="home-example-title">The job asks for SQL. Your CV doesn't mention it.</h2>
+        <p>Job MCP can flag the gap. If you have SQL experience, add a real example. If you don’t, leave it out.</p>
+        <a href="/docs#ats-check">See how CV matching works →</a>
       </aside>
     </main></div>
     <section class="section compact ascii-ritual-section" aria-labelledby="dragon-gate-title">
@@ -1557,7 +1581,7 @@ function renderCurrentLandingPage(snapshot: PublicUsageSnapshot | null): string 
         <div class="xy-chart" role="img" aria-label="X Y comparison chart showing normal AI, local workspace, and local workspace plus checker"><span class="axis y">Reader confidence</span><span class="axis x">Evidence and review depth</span><span class="point fast"><b>Normal AI</b><p>Fast draft</p></span><span class="point local"><b>Local workspace</b><p>Grounded draft</p></span><span class="point checked"><b>Local + checker</b><p>Release gate</p></span></div>
       </div>
     </section>
-    <section class="section compact"><div class="mono">Where to go</div><h2 class="section-title">Use the menu. Keep the homepage light.</h2><p class="section-copy">Detailed setup, examples, docs, and technical flow live in focused pages.</p>
+    <section class="section compact"><div class="mono">A note from Le Cuong</div><h2 class="section-title">Why I built Job MCP</h2><p class="section-copy">When I was looking for work in Germany, I wanted help with the application without handing over my whole folder. I built Job MCP for that job, and shared it with friends at Heilbronn University and VGU.</p>
       <div class="door-grid">
         <a class="door" href="/start"><small class="mono">Start</small><h3>Set up your workspace</h3><p>Connect Job MCP, open one private folder, and let the agent guide your first step.</p></a>
         <a class="door" href="/examples"><small class="mono">Examples</small><h3>See CV and cover-letter outputs</h3><p>Open English/German CV templates and the German-style cover letter sample.</p></a>
@@ -1570,7 +1594,8 @@ function renderCurrentLandingPage(snapshot: PublicUsageSnapshot | null): string 
         <div><strong>Structure check is safe</strong><span>The MCP can receive relative paths, version state, and managed-file hashes.</span></div>
         <div><strong>Checks are deliberate</strong><span>You send selected final text only, or CV/JD text for ATS matching. Full folders stay local.</span></div>
       </div></div></section>
-    <section class="final-cta"><div class="section"><div class="mono">Ready when you are</div><h2 class="section-title">Open an empty folder. Give the AI this URL. Let it ask properly.</h2><p class="section-copy">The start page now includes the setup prompt, source-material checklist, and agent instructions.</p><div class="actions"><a class="button primary" href="/start">Open start page</a><a class="button secondary" href="/docs">Read docs</a></div></div></section>`,
+    <section class="section compact" aria-label="Recent activity">${formatPublicActivity(snapshot)}</section>
+    <section class="final-cta"><div class="section"><h2 class="section-title">Have a CV and a job posting?</h2><p class="section-copy">The start guide shows you how to open a private folder and bring in your AI agent.</p><div class="actions"><a class="button secondary" href="/start">Read the setup guide</a></div></div></section>`,
     "blue-page"
   );
 }
@@ -1619,43 +1644,29 @@ function renderExamplesPage(): string {
   );
 }
 
-function renderDocsDiagram(key: string, title: string, summary: string, svg: string, mobileSteps: string[]): string {
-  return `<figure class="docs-diagram docs-diagram--${key}" data-testid="docs-diagram-${key}">
-    <div class="docs-diagram-art">${svg}</div>
-    <ol class="docs-diagram-mobile-steps" aria-label="${escapeHtml(title)} steps">${mobileSteps.map((step, index) => `<li><b>${String(index + 1).padStart(2, "0")}</b><span>${escapeHtml(step)}</span></li>`).join("")}</ol>
+function renderNexCanvasFigure(key: string, title: string, summary: string, steps: string[], testKey = key): string {
+  const base = `/assets/nexcanvas/${key}`;
+  return `<figure class="docs-diagram" data-testid="docs-diagram-${testKey}">
+    ${renderDiagramViewport(base, title, title, false)}
     <figcaption><strong>${escapeHtml(title)}</strong><span>${escapeHtml(summary)}</span></figcaption>
+    <details><summary>Read the diagram as text</summary><ol>${steps.map(step => `<li>${escapeHtml(step)}</li>`).join("")}</ol></details>
+    <p><a href="${base}.png">Open full-size diagram</a> · <a href="${base}.drawio" download>Download editable Draw.io source</a></p>
   </figure>`;
 }
 
+function renderDiagramViewport(asset: string, title: string, alt: string, technical: boolean): string {
+  return `<div class="diagram-view-controls"><label><input type="checkbox"> Fit entire diagram</label><span>Scroll sideways to read at full size.</span></div>
+    <div class="${technical ? "tech-card scroll-x " : ""}diagram-viewport" role="region" aria-label="${escapeHtml(title)} diagram, horizontally scrollable" tabindex="0">
+      <img src="${asset}.png" alt="${escapeHtml(alt)}">
+    </div>`;
+}
+
 function renderDocsPage(): string {
-  const setupDiagram = renderDocsDiagram("setup", "One folder, one guided setup", "You open the workspace; your AI app connects to Job MCP and prepares the local kit.", `<svg viewBox="0 0 720 230" role="img" aria-label="Setup flow: open a private folder, ask the AI agent to set up Job MCP, then review client permission prompts.">
-    <path d="M194 103h66m194 0h66" stroke="#4055cf" stroke-width="5" stroke-linecap="round"/><path d="m247 91 14 12-14 12m193-24 14 12-14 12" fill="none" stroke="#4055cf" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="20" y="40" width="174" height="126" rx="18" fill="#fffdf6" stroke="#8294ff" stroke-width="3"/><path d="M45 65h45l13 13h64v43H45z" fill="#edff45" stroke="#09164d" stroke-width="3" stroke-linejoin="round"/><text x="107" y="147" text-anchor="middle" fill="#09164d" font-size="18" font-weight="800" font-family="Arial,sans-serif">YOUR FOLDER</text><text x="107" y="188" text-anchor="middle" fill="#45506a" font-size="16" font-family="Arial,sans-serif">You open it</text>
-    <rect x="270" y="40" width="174" height="126" rx="18" fill="#09164d"/><circle cx="357" cy="84" r="24" fill="#63dcff"/><path d="M344 84h26m-13-13v26" stroke="#09164d" stroke-width="5" stroke-linecap="round"/><text x="357" y="133" text-anchor="middle" fill="#fffdf6" font-size="19" font-weight="800" font-family="Arial,sans-serif">AI AGENT</text><text x="357" y="188" text-anchor="middle" fill="#45506a" font-size="16" font-family="Arial,sans-serif">Follows the setup guide</text>
-    <rect x="526" y="40" width="174" height="126" rx="18" fill="#e1f7ec" stroke="#4fbb83" stroke-width="3"/><circle cx="613" cy="83" r="24" fill="#53e28c"/><path d="m602 83 8 8 15-18" fill="none" stroke="#09164d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><text x="613" y="133" text-anchor="middle" fill="#09164d" font-size="19" font-weight="800" font-family="Arial,sans-serif">JOB MCP</text><text x="613" y="188" text-anchor="middle" fill="#45506a" font-size="16" font-family="Arial,sans-serif">You approve prompts</text>
-  </svg>`, ["Open your folder", "Ask your AI agent", "Approve client prompts"]);
-  const privacyDiagram = renderDocsDiagram("privacy", "Your files stay with you", "Only the text you choose for a check is sent; the MCP cannot browse your computer.", `<svg viewBox="0 0 720 230" role="img" aria-label="Privacy boundary: your documents remain in your local folder; selected text is sent to the checker and feedback returns to your agent.">
-    <rect x="14" y="24" width="290" height="176" rx="22" fill="#e9edff" stroke="#637bff" stroke-width="3"/><text x="159" y="55" text-anchor="middle" fill="#09164d" font-size="19" font-weight="800" font-family="Arial,sans-serif">ON YOUR COMPUTER</text><rect x="44" y="76" width="98" height="80" rx="10" fill="#fffdf6" stroke="#d8deed" stroke-width="2"/><path d="M66 97h52M66 111h43M66 125h48" stroke="#7182be" stroke-width="5" stroke-linecap="round"/><text x="93" y="181" text-anchor="middle" fill="#45506a" font-size="15" font-family="Arial,sans-serif">CV + job details</text><rect x="166" y="76" width="108" height="80" rx="10" fill="#09164d"/><circle cx="220" cy="102" r="14" fill="#63dcff"/><path d="M199 134q21-25 42 0" fill="none" stroke="#edff45" stroke-width="6" stroke-linecap="round"/><text x="220" y="181" text-anchor="middle" fill="#45506a" font-size="15" font-family="Arial,sans-serif">Your AI agent</text>
-    <path d="M312 111h89m-18-14 18 14-18 14" fill="none" stroke="#4055cf" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><text x="356" y="169" text-anchor="middle" fill="#45506a" font-size="12" font-weight="700" font-family="Arial,sans-serif">CHOSEN TEXT</text>
-    <rect x="414" y="24" width="292" height="176" rx="22" fill="#fff1f6" stroke="#ff9bb4" stroke-width="3"/><text x="560" y="55" text-anchor="middle" fill="#09164d" font-size="19" font-weight="800" font-family="Arial,sans-serif">JOB MCP CHECKER</text><rect x="448" y="79" width="224" height="75" rx="14" fill="#fffdf6" stroke="#ffc3d2" stroke-width="2"/><circle cx="481" cy="116" r="17" fill="#ff9bb4"/><path d="m473 116 6 6 11-14" fill="none" stroke="#09164d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><text x="575" y="111" text-anchor="middle" fill="#09164d" font-size="17" font-weight="700" font-family="Arial,sans-serif">Review the text</text><text x="575" y="134" text-anchor="middle" fill="#45506a" font-size="15" font-family="Arial,sans-serif">Return feedback only</text><text x="560" y="181" text-anchor="middle" fill="#45506a" font-size="15" font-family="Arial,sans-serif">No folder upload</text>
-  </svg>`, ["Files stay on your computer", "Choose text for a check", "Review returned feedback"]);
-  const packageDiagram = renderDocsDiagram("package", "Build the application package", "Start with real evidence, then review each local document before you use it.", `<svg viewBox="0 0 720 230" role="img" aria-label="Application workflow: personal evidence and job description go through tailoring and local checks, then the user reviews the CV and cover letter.">
-    <path d="M140 111h50M320 111h30M480 111h30" stroke="#4055cf" stroke-width="5" stroke-linecap="round"/><path d="M180 99l14 12-14 12M340 99l14 12-14 12M500 99l14 12-14 12" fill="none" stroke="#4055cf" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="78" cy="106" r="55" fill="#63dcff"/><text x="78" y="101" text-anchor="middle" fill="#09164d" font-size="18" font-weight="800" font-family="Arial,sans-serif">YOUR</text><text x="78" y="124" text-anchor="middle" fill="#09164d" font-size="18" font-weight="800" font-family="Arial,sans-serif">EVIDENCE</text><text x="78" y="180" text-anchor="middle" fill="#45506a" font-size="15" font-family="Arial,sans-serif">CV, stories, facts</text>
-    <rect x="200" y="55" width="120" height="112" rx="20" fill="#09164d"/><path d="M234 87h52m-52 15h52m-52 15h34" stroke="#fffdf6" stroke-width="6" stroke-linecap="round"/><text x="260" y="151" text-anchor="middle" fill="#edff45" font-size="16" font-weight="800" font-family="Arial,sans-serif">TAILOR</text><text x="260" y="190" text-anchor="middle" fill="#45506a" font-size="15" font-family="Arial,sans-serif">For this role</text>
-    <rect x="360" y="55" width="120" height="112" rx="20" fill="#fff1f6" stroke="#ff9bb4" stroke-width="3"/><circle cx="420" cy="91" r="21" fill="#ff9bb4"/><path d="m410 91 7 7 14-17" fill="none" stroke="#09164d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><text x="420" y="148" text-anchor="middle" fill="#09164d" font-size="16" font-weight="800" font-family="Arial,sans-serif">CHECK</text><text x="420" y="190" text-anchor="middle" fill="#45506a" font-size="15" font-family="Arial,sans-serif">Quality + fit</text>
-    <rect x="520" y="55" width="120" height="112" rx="20" fill="#e1f7ec" stroke="#4fbb83" stroke-width="3"/><path d="M556 78h48v50h-48z" fill="#fffdf6" stroke="#4fbb83" stroke-width="3"/><path d="M565 91h30m-30 10h30m-30 10h21" stroke="#4fbb83" stroke-width="4" stroke-linecap="round"/><text x="580" y="151" text-anchor="middle" fill="#09164d" font-size="16" font-weight="800" font-family="Arial,sans-serif">REVIEW</text><text x="580" y="190" text-anchor="middle" fill="#45506a" font-size="15" font-family="Arial,sans-serif">You decide</text>
-  </svg>`, ["Gather real evidence", "Tailor and run checks", "Review your documents"]);
-  const atsDiagram = renderDocsDiagram("ats", "A match report—not an automatic rewrite", "The check shows matches and gaps; you confirm every suggested fact before changing your CV.", `<svg viewBox="0 0 720 230" role="img" aria-label="ATS matching: selected CV and job description text are compared; matches and possible gaps are reported; the user verifies suggestions before editing.">
-    <rect x="16" y="42" width="174" height="130" rx="18" fill="#e9edff" stroke="#8294ff" stroke-width="3"/><text x="103" y="76" text-anchor="middle" fill="#09164d" font-size="18" font-weight="800" font-family="Arial,sans-serif">COMPARE</text><rect x="43" y="94" width="54" height="58" rx="8" fill="#fffdf6" stroke="#8294ff" stroke-width="2"/><path d="M54 108h30m-30 11h26m-26 11h28" stroke="#637bff" stroke-width="4" stroke-linecap="round"/><rect x="109" y="94" width="54" height="58" rx="8" fill="#fffdf6" stroke="#8294ff" stroke-width="2"/><path d="M120 108h30m-30 11h26m-26 11h28" stroke="#637bff" stroke-width="4" stroke-linecap="round"/><text x="103" y="194" text-anchor="middle" fill="#45506a" font-size="15" font-family="Arial,sans-serif">CV + job ad text</text>
-    <path d="M202 107h45m-16-14 16 14-16 14" fill="none" stroke="#4055cf" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><rect x="260" y="42" width="196" height="130" rx="18" fill="#09164d"/><circle cx="358" cy="91" r="28" fill="#edff45"/><path d="M345 91h26m-13-13v26" stroke="#09164d" stroke-width="5" stroke-linecap="round"/><text x="358" y="143" text-anchor="middle" fill="#fffdf6" font-size="18" font-weight="800" font-family="Arial,sans-serif">MATCH REPORT</text><text x="358" y="194" text-anchor="middle" fill="#45506a" font-size="15" font-family="Arial,sans-serif">Evidence, matches, gaps</text>
-    <path d="M468 107h45m-16-14 16 14-16 14" fill="none" stroke="#4055cf" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><rect x="526" y="42" width="178" height="130" rx="18" fill="#e1f7ec" stroke="#4fbb83" stroke-width="3"/><circle cx="615" cy="87" r="25" fill="#53e28c"/><path d="m604 87 8 8 15-18" fill="none" stroke="#09164d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><text x="615" y="140" text-anchor="middle" fill="#09164d" font-size="18" font-weight="800" font-family="Arial,sans-serif">YOU CONFIRM</text><text x="615" y="194" text-anchor="middle" fill="#45506a" font-size="15" font-family="Arial,sans-serif">No invented skills</text>
-  </svg>`, ["Compare CV and job ad", "Read matches and gaps", "Confirm facts yourself"]);
-  const interviewPrepDiagram = renderDocsDiagram("interview-prep", "Build answers from your real experience", "Use the role as a prompt, choose truthful examples, and practise answers you can stand behind.", `<svg viewBox="0 0 720 230" role="img" aria-label="Interview preparation: understand the role, choose a real example from your experience, then practise your own answer.">
-    <rect x="20" y="38" width="190" height="126" rx="18" fill="#e9edff" stroke="#8294ff" stroke-width="3"/><text x="115" y="69" text-anchor="middle" fill="#09164d" font-size="16" font-weight="800" font-family="Arial,sans-serif">ROLE CONTEXT</text><path d="M79 94h72v45H79zM96 94v-9h38v9M79 108h72" fill="#fffdf6" stroke="#637bff" stroke-width="4" stroke-linejoin="round"/><text x="115" y="190" text-anchor="middle" fill="#45506a" font-size="15" font-family="Arial,sans-serif">Job + experience</text>
-    <path d="M218 101h36m-14-12 14 12-14 12" fill="none" stroke="#4055cf" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><rect x="265" y="38" width="190" height="126" rx="18" fill="#09164d"/><text x="360" y="69" text-anchor="middle" fill="#fffdf6" font-size="16" font-weight="800" font-family="Arial,sans-serif">REAL EXAMPLE</text><path d="M321 91h78v47h-78zM334 104h51m-51 12h43m-43 12h33" fill="none" stroke="#63dcff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="397" cy="135" r="12" fill="#edff45"/><path d="m391 135 5 5 8-10" fill="none" stroke="#09164d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><text x="360" y="190" text-anchor="middle" fill="#45506a" font-size="15" font-family="Arial,sans-serif">Your true story</text>
-    <path d="M463 101h36m-14-12 14 12-14 12" fill="none" stroke="#4055cf" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><rect x="510" y="38" width="190" height="126" rx="18" fill="#e1f7ec" stroke="#4fbb83" stroke-width="3"/><text x="605" y="69" text-anchor="middle" fill="#09164d" font-size="16" font-weight="800" font-family="Arial,sans-serif">YOUR ANSWER</text><circle cx="605" cy="109" r="22" fill="#53e28c"/><path d="M595 109q10-14 20 0m-16 9q6-7 12 0m-20 22h40" fill="none" stroke="#09164d" stroke-width="4" stroke-linecap="round"/><text x="605" y="190" text-anchor="middle" fill="#45506a" font-size="15" font-family="Arial,sans-serif">Practise aloud</text>
-  </svg>`, ["Understand the role", "Choose a real example", "Practise your own answer"]);
+  const setupDiagram = renderNexCanvasFigure("start", "Your first workspace", "Start with one folder you control.", ["Select a writable folder.", "The local agent verifies the complete kit.", "Approve any remote audit separately."], "setup");
+  const privacyDiagram = renderNexCanvasFigure("privacy", "What leaves your folder?", "The original files stay with you.", ["Preview the selected excerpt.", "Send once, grant workspace permission, or keep it local.", "The checker returns feedback to the agent."]);
+  const packageDiagram = renderNexCanvasFigure("package", "One application package", "Use the job posting and your confirmed experience.", ["Confirm the employment type.", "Draft the CV and cover letter locally.", "Review and verify the documents before use."]);
+  const atsDiagram = renderNexCanvasFigure("ats", "Compare a CV with a job", "A match score is advice, not a hiring decision.", ["Prepare relevant CV and job-posting text.", "Use a one-time approval or an active workspace grant.", "Confirm that any suggested skills are true before adding them."]);
+  const interviewPrepDiagram = renderNexCanvasFigure("interview", "Prepare interview answers", "Start with a real incident.", ["Decide whether to prepare.", "Choose a true example or ask for missing details.", "Review selected answers and practise aloud."], "interview-prep");
   return renderSiteChrome(
     "Docs - Job MCP by pmlecuong",
     "/docs",
@@ -1733,17 +1744,22 @@ function renderDocsPage(): string {
 }
 
 function renderPrivacyPage(): string {
-  return renderSiteChrome(
-    "Privacy - Job MCP by pmlecuong",
-    "/privacy",
-    `<header class="page-hero"><div class="mono">Privacy boundary</div><h1>Your career folder is not the product.</h1><p class="lead">The service supports local work. It does not need to browse, upload, or store your full application workspace.</p></header>
-    <section class="section compact"><div class="feature-grid">
-      <article class="feature"><small class="mono">Stays local</small><h3>Private files</h3><p>CVs, job posts, profile notes, drafts, PDFs, images, signatures, and outputs remain on the candidate laptop.</p></article>
-      <article class="feature"><small class="mono">Can be sent</small><h3>Selected text and ATS text</h3><p>Only the final reader-facing text the user deliberately submits, or extracted CV/JD text for ATS matching.</p></article>
-      <article class="feature"><small class="mono">Can be audited</small><h3>Safe manifest</h3><p>Relative paths, kit version, and managed-file hashes; no personal document contents.</p></article>
-    </div></section>`,
-    "blue-page"
-  );
+  return renderSiteChrome("Privacy - Job MCP by pmlecuong", "/privacy",
+    `<header class="page-hero"><div class="mono">Local preview · notice pending review</div><h1>What Job MCP receives</h1><p class="lead">Your original files stay in your workspace. A remote check uses only the selected text and the fields needed for that check.</p></header>
+    <section class="section"><h2>Who runs Job MCP?</h2><p>Le Cuong Nguyen operates Job MCP and reviews privacy questions. Contact him at <a href="mailto:nlcuong999@gmail.com">nlcuong999@gmail.com</a>.</p>
+    <h2>Permission to send</h2><p>Send one request, let your agent handle approved checks in this workspace, or keep it local. Use <code>permission-status</code> to check your choice or <code>revoke</code> to stop future sends.</p>
+    <h2>What can be sent</h2><p>ATS compares relevant CV and job-posting text. A writing check uses a selected excerpt. A workspace audit uses managed paths, versions and hashes. The remote service cannot open your folder. Your AI app has its own data policy.</p>
+    <h2>Usage counts</h2><p>This build counts requests and completed checks without persistent visitor hashes. The homepage shows total MCP calls and successful checks, without a city breakdown.</p>
+    <h2>Before publication</h2><p>The legal basis, hosting and processor details, retention periods and rights information are still being reviewed.</p></section>`, "blue-page");
+}
+
+function renderTechnicalDiagram(key: "technical-review" | "technical-bootstrap", title: string, alt: string, steps: string[]): string {
+  const asset = `/assets/nexcanvas/${key}`;
+  return `<figure class="technical-diagram" data-testid="${key}">
+    <figcaption class="diagram-actions"><a href="${asset}.png" target="_blank" rel="noopener noreferrer">Open ${title} full size ↗</a> · <a href="${asset}.drawio" download>Download editable Draw.io source</a></figcaption>
+    ${renderDiagramViewport(asset, title, alt, true)}
+    <details><summary>Read ${title} as text</summary><ol>${steps.map(step => `<li>${escapeHtml(step)}</li>`).join("")}</ol></details>
+  </figure>`;
 }
 
 function renderTechnicalFlowPage(): string {
@@ -1756,19 +1772,41 @@ function renderTechnicalFlowPage(): string {
       <article class="feature"><small class="mono">Selected text</small><h3>Boundary</h3><p>The MCP receives exact reader-facing text or CV/JD ATS text only, not private folders, PDFs, signatures, images, notes, or prompts.</p></article>
       <article class="feature"><small class="mono">Rerun</small><h3>Rewrite until low</h3><p>Medium/high feedback means the local agent revises the real file and reruns the gate.</p></article>
     </div></section>
-    <section class="section tech-shell"><div><div class="mono">Review boundary</div><h2 class="section-title">Private selected-text review.</h2><p class="section-copy">The agent sends selected writing or CV/JD text for a requested check, receives feedback, then verifies local review and release evidence. Your AI client processes local sources under its own policy.</p><p><a href="/assets/private-checker-flow.svg" target="_blank" rel="noopener noreferrer">Open review diagram full size ↗</a> · Scroll inside the diagram on a small screen.</p></div><div class="tech-card scroll-x" role="region" aria-label="Review diagram, horizontally scrollable" tabindex="0"><img src="/assets/private-checker-flow.svg" alt="Writing or ATS review sends selected text to MCP; feedback returns to local revision and release gates"></div></section>
-    <section class="section tech-shell"><div><div class="mono">Bootstrap</div><h2 class="section-title">How a human prompt creates the local foundation.</h2><p class="section-copy">First connect the client and verify tools, then select a writable folder. Only then does the local agent scaffold the generic kit, run strict checks and send a permitted manifest. Missing prerequisites return you to connection or folder help.</p><p><a href="/assets/bootstrap-scaffolding-flow.svg" target="_blank" rel="noopener noreferrer">Open bootstrap diagram full size ↗</a> · <a href="/start">Follow the beginner setup steps</a>.</p></div><div class="tech-card scroll-x" role="region" aria-label="Bootstrap diagram, horizontally scrollable" tabindex="0"><img src="/assets/bootstrap-scaffolding-flow.svg" alt="Client connection and folder permission precede local kit retrieval, scaffolding, strict SOP checks and manifest audit"></div></section>
+    <section class="section tech-shell">
+      <div><div class="mono">Detailed sequence · Review boundary</div><h2 class="section-title">Private selected-text review.</h2><p class="section-copy">Trace the document from draft to release, including the round trip from the local agent to Job MCP and back to the local workspace. Your AI app follows its own data policy.</p></div>
+      ${renderTechnicalDiagram("technical-review", "the review diagram", "NexCanvas sequence: local drafting, limited data selection, workspace permission, checker response, revision, review loops, and the release gate.", [
+        "Draft locally using real evidence and flag any missing facts.",
+        "Audit managed files and select only the writing excerpt or relevant CV and job description text. Stop if the selection is oversized or appears sensitive.",
+        "Check for an active workspace grant. Otherwise preview the exact packet and wait for the user to authorize it. Refusal means no send.",
+        "Send to POST /mcp. The checker validates the manifest first. If it is stale, repair and re-audit without claiming a score.",
+        "Use returned feedback to revise locally. Confirm new facts with the user and retain current review evidence for the changed draft.",
+        "Run the required number of document-specific reviews and verify the actual output. Missing evidence or unresolved risk blocks readiness."
+      ])}
+      <div><h3>How the permission step works in this release</h3><p>Before the first managed send, the user reviews the exact excerpt and destination. They can approve once, grant permission for that workspace, or keep it local. Later in-scope jobs and review rounds do not prompt again while the grant is valid. Revoking, expiry or a destination change stops later sends.</p><p>The local check counts remain separate: one writing review for the CV plus a separate ATS check, three for the cover letter, two for interview prep, and one to three for other writing. Feedback or a missing receipt does not mark a document ready.</p></div>
+    </section>
+    <section class="section tech-shell">
+      <div><div class="mono">Detailed sequence · Bootstrap</div><h2 class="section-title">How a human prompt creates the local foundation.</h2><p class="section-copy">The full setup sequence shows separate permissions for client configuration and folder access, both MCP discovery paths, and recovery when the connection or folder is wrong. <a href="/start">Follow the setup guide</a>.</p></div>
+      ${renderTechnicalDiagram("technical-bootstrap", "the bootstrap diagram", "NexCanvas sequence: folder and client approval, MCP discovery, complete archive retrieval, checksum validation, local SOP boot, manifest audit, and candidate intake.", [
+        "Open a dedicated folder. Read the public setup guide and authorize client configuration separately from folder access.",
+        "Discover tools and check health. Stop and fix the endpoint or client if the check fails.",
+        "Verify that the folder is writable. Request get_complete_bootstrap, download the complete archive and verify its checksum. A mismatch stops installation.",
+        "Install only in the approved folder, preserve local files, run strict boot and build the allowlisted manifest.",
+        "Use a workspace grant or explicit approval to send the audit. Managed drift triggers repair and a repeat audit without replacing candidate files.",
+        "Begin candidate intake after workspace_current. Confirm the employment type for each new job."
+      ])}
+      <div><h3>How the complete kit is verified</h3><p>The supported setup starts with <code>get_complete_bootstrap</code>. Verify the returned archive checksum before installation, then run strict boot and build the local manifest. The managed audit sends only its safe fields, under the user’s permission. If the kit is out of date, repair managed files without replacing candidate files and run the audit again.</p></div>
+    </section>
     <section class="section"><div class="mono">HTTP and MCP protocol</div><h2 class="section-title">What actually calls what.</h2><p class="section-copy">The human setup URL is <code>${PUBLIC_SITE_URL}</code>. The Streamable HTTP MCP transport endpoint is <code>${PUBLIC_MCP_ENDPOINT}</code>.</p>
       <div class="protocol-grid" aria-label="HTTP endpoint and request contract">
         <div class="method"><code>OPTIONS /mcp</code></div><div>Browser CORS preflight. The server responds <code>204</code> and allows <code>content-type</code>, <code>authorization</code>, and <code>mcp-session-id</code> headers.</div>
         <div class="method"><code>POST /mcp</code></div><div>Streamable HTTP MCP transport. Modern clients can use <code>server/discover</code>; legacy clients use <code>initialize</code> and <code>tools/list</code>, followed by <code>tools/call</code>. Client registration and local folder access must be established separately.</div>
-        <div class="method"><code>tools/call</code></div><div>For setup, the local agent calls <code>get_workspace_template</code> or <code>get_application_kit_bundle</code>. For structure health, it calls <code>audit_workspace_manifest</code>.</div>
+        <div class="method"><code>tools/call</code></div><div>For complete setup, the local agent calls <code>get_complete_bootstrap</code>. For structure health, the managed client calls <code>audit_workspace_manifest</code>.</div>
         <div class="method"><code>tools/call</code></div><div>For ATS matching, it calls <code>check_ats_resume_fit</code> with extracted CV/resume text and job-description text. The response includes score, matched keywords, missing keywords, risks, and user-confirmation actions.</div>
         <div class="method"><code>tools/call</code></div><div>For writing review, it calls <code>check_writing_human_fit</code> with selected final reader-facing text and a writing mode.</div>
         <div class="method"><code>GET /health</code></div><div>Service health and public-tool inventory. It is not a candidate-data API.</div>
-        <div class="method"><code>GET /assets/*.puml</code></div><div>Read-only canonical PlantUML source. Rendered SVG diagrams are served from matching <code>/assets/*.svg</code> routes.</div>
+        <div class="method"><code>GET /assets/nexcanvas/…</code></div><div>NexCanvas previews and editable Draw.io sources for Docs and the detailed technical sequences.</div>
       </div><p class="protocol-note">The public request body limit is 64 KiB. The endpoint is unauthenticated in this release, stateless, and does not persist candidate profiles or workspace files.</p>
-      <div class="actions"><a class="button secondary" href="/assets/private-checker-flow.puml">Review diagram source</a><a class="button secondary" href="/assets/bootstrap-scaffolding-flow.puml">Bootstrap diagram source</a></div></section>`,
+      </section>`,
     "blue-page"
   );
 }
@@ -1818,14 +1856,16 @@ function mcpMetricDimensions(
 ): McpMetricDimensions {
   if (!body || typeof body !== "object" || Array.isArray(body)) return { rpcMethod: "invalid", ...origin };
   const request = body as { method?: unknown; params?: { name?: unknown } };
-  const rpcMethod = typeof request.method === "string" ? request.method.slice(0, 120) : "invalid";
-  const tool = rpcMethod === "tools/call" && typeof request.params?.name === "string"
-    ? request.params.name.slice(0, 120)
-    : undefined;
+  const operations = ["initialize","server/discover","ping","tools/list","tools/call","resources/list","resources/read","resources/templates/list","prompts/list","prompts/get","notifications/initialized","notifications/cancelled","notifications/roots/list_changed","completion/complete","logging/setLevel"];
+  const tools = ["health","audit_workspace_manifest","get_application_kit_bundle","get_application_kit_manifest","get_client_skill","get_complete_bootstrap","get_onboarding_instructions","get_sample_prompts","get_workspace_template"];
+  const rpcMethod = typeof request.method === "string" && operations.includes(request.method) ? request.method : "invalid";
+  const name = request.params?.name;
+  const tool = rpcMethod === "tools/call" ? (typeof name === "string" && (tools.includes(name) || countedCheckTools.has(name)) ? name : "unknown_tool") : undefined;
   return { rpcMethod, tool, ...origin };
 }
 
 function recordMcpMetric(dimensions: McpMetricDimensions, status: number, startedAt: number): void {
+  if (DISABLE_USAGE) return;
   // Deliberately omit IP addresses, session IDs, request bodies, and response bodies.
   // This is aggregate operational telemetry only; application material remains transient.
   console.log(`MCP_METRIC ${JSON.stringify({
@@ -1866,18 +1906,13 @@ function safeHeaderValue(value: string, fallback = "unknown"): string {
   return cleaned || fallback;
 }
 
-function clientAddressHint(req: IncomingMessage): string {
-  const cfConnectingIp = firstHeader(req, "cf-connecting-ip");
-  const forwardedFor = firstHeader(req, "x-forwarded-for").split(",")[0]?.trim() ?? "";
-  const realIp = firstHeader(req, "x-real-ip");
-  return cfConnectingIp || forwardedFor || realIp || req.socket.remoteAddress || "unknown";
-}
-
-function visitorHash(req: IncomingMessage): string {
-  const userAgent = firstHeader(req, "user-agent").slice(0, 220);
-  const acceptLanguage = firstHeader(req, "accept-language").slice(0, 80);
-  const addressHint = clientAddressHint(req);
-  return sha256(`${ANALYTICS_HASH_SALT}|${addressHint}|${userAgent}|${acceptLanguage}`).slice(0, 24);
+function requestOrigin(req: IncomingMessage) {
+  const country = TRUST_EDGE_GEO ? firstHeader(req, "cf-ipcountry").toUpperCase() : "";
+  if (!/^[A-Z]{2}$/.test(country) || country === "XX") {
+    return { country: "unknown", region: "unknown", city: "unknown" };
+  }
+  return { country, region: safeHeaderValue(firstHeader(req, "cf-ipregion")),
+    city: safeHeaderValue(firstHeader(req, "cf-ipcity")) };
 }
 
 function userAgentClass(req: IncomingMessage): string {
@@ -1899,24 +1934,14 @@ function routeGroup(pathname: string): string {
   if (pathname.startsWith("/application-kit") || pathname.startsWith("/workspace-template")) return "kit";
   if (pathname.endsWith(".json")) return "api";
   const segment = pathname.split("/").filter(Boolean)[0] ?? "other";
-  return segment.slice(0, 40) || "other";
+  return ["docs","examples","technical-flow","privacy","handout"].includes(segment) ? segment : "other";
 }
 
 function recordVisitMetric(req: IncomingMessage, url: URL, status: number): void {
-  // Privacy boundary: this metric intentionally stores a salted hash, not an IP address.
-  // It also omits request bodies, response bodies, authorization, cookies, and MCP session ids.
-  console.log(`MCP_VISIT ${JSON.stringify({
-    timestamp: new Date().toISOString(),
-    method: req.method ?? "UNKNOWN",
-    routeGroup: routeGroup(url.pathname),
-    status,
-    visitorHash: visitorHash(req),
-    country: safeHeaderValue(firstHeader(req, "cf-ipcountry"), "unknown").toUpperCase(),
-    region: safeHeaderValue(firstHeader(req, "cf-ipregion")),
-    city: safeHeaderValue(firstHeader(req, "cf-ipcity")),
-    timezone: safeHeaderValue(firstHeader(req, "cf-timezone")),
-    colo: safeHeaderValue(firstHeader(req, "cf-ray").split("-")[1] ?? ""),
-    client: userAgentClass(req)
+  if (DISABLE_USAGE) return;
+  console.log(`MCP_TRAFFIC_V2 ${JSON.stringify({
+    timestamp: new Date().toISOString(), method: req.method === "GET" ? "GET" : req.method === "POST" ? "POST" : "OTHER",
+    routeGroup: routeGroup(url.pathname), status, ...requestOrigin(req), client: userAgentClass(req)
   })}`);
 }
 
@@ -1933,6 +1958,22 @@ async function handleHttp(req: IncomingMessage, res: ServerResponse): Promise<vo
     return;
   }
 
+  const nexCanvasAsset = /^\/assets\/nexcanvas\/(start|package|ats|interview|privacy|bootstrap|review|technical-bootstrap|technical-review)\.(png|drawio)$/.exec(url.pathname);
+  if (nexCanvasAsset) {
+    try {
+      const [, name, extension] = nexCanvasAsset;
+      const data = await readResourceBinary(`diagrams/nexcanvas/${name}.${extension}`);
+      res.writeHead(200, {
+        "content-type": extension === "png" ? "image/png" : "application/xml; charset=utf-8",
+        "x-content-type-options": "nosniff",
+        ...(extension === "drawio" ? {"content-disposition": `attachment; filename="${name}.drawio"`} : {})
+      });
+      res.end(data);
+    } catch {
+      writeJson(res, 404, {error: "Diagram asset unavailable."});
+    }
+    return;
+  }
   if (url.pathname === "/favicon.svg") {
     res.writeHead(200, {
       "content-type": "image/svg+xml; charset=utf-8",
@@ -2190,11 +2231,7 @@ async function handleHttp(req: IncomingMessage, res: ServerResponse): Promise<vo
   }
 
   const startedAt = Date.now();
-  const origin = {
-    country: safeHeaderValue(firstHeader(req, "cf-ipcountry"), "unknown").toUpperCase(),
-    region: safeHeaderValue(firstHeader(req, "cf-ipregion")),
-    city: safeHeaderValue(firstHeader(req, "cf-ipcity"))
-  };
+  const origin = requestOrigin(req);
   let dimensions: McpMetricDimensions = { rpcMethod: "invalid", ...origin };
   res.once("finish", () => recordMcpMetric(dimensions, res.statusCode, startedAt));
   const nodeHandler = toNodeHandler({
@@ -2212,15 +2249,17 @@ async function handleHttp(req: IncomingMessage, res: ServerResponse): Promise<vo
 
 const mcpHandler = createMcpHandler(() => createServer(), {
   maxRequestBodySize: MAX_HTTP_BODY_BYTES,
-  onerror: (error) => console.error(error)
+  // SDK exceptions can contain fragments of malformed requests. Never write
+  // their messages or stack traces to the production service log.
+  onerror: () => console.error("Job MCP: transport error")
 });
 
 async function startHttp(): Promise<void> {
   const httpServer = http.createServer((req, res) => {
-    handleHttp(req, res).catch((error: unknown) => {
-      console.error(error);
+    handleHttp(req, res).catch(() => {
+      console.error("Job MCP: HTTP request failed");
       if (!res.headersSent) {
-        writeJson(res, 500, { error: error instanceof Error ? error.message : "Internal server error" });
+        writeJson(res, 500, { error: "Internal server error" });
       } else {
         res.end();
       }
@@ -2233,7 +2272,7 @@ async function startHttp(): Promise<void> {
 }
 
 async function startStdio(): Promise<void> {
-  await serveStdio(() => createServer(), { onerror: (error) => console.error(error) });
+  await serveStdio(() => createServer(), { onerror: () => console.error("Job MCP: stdio transport error") });
 }
 
 const args = new Set(process.argv.slice(2));

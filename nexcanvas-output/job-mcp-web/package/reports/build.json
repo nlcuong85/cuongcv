@@ -1,0 +1,14 @@
+{
+  "output": "artifacts/diagram.drawio",
+  "route": "product-ui/user-flow",
+  "nodes": 4,
+  "edges": 3,
+  "embeddedAssets": [
+    "jobmcp-candidate",
+    "jobmcp-files",
+    "jobmcp-receipt"
+  ],
+  "modelHash": "884e177091dbbd72885d05ebf1b8100399774edfd9e67e1cbd1c000cc012e70f",
+  "modelSchemaVersion": "3.0",
+  "semanticFingerprint": "cd33e1ed3d5872b0525dd719f6c80891f59a498fbd866af072e9b7876b0b5f8e"
+}

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "2.0",
+  "status": "confirmed",
+  "viewIntent": "workflow",
+  "route": {
+    "family": "product-ui",
+    "profile": "user-flow"
+  },
+  "theme": "technical-editorial",
+  "visualArchetype": "technical-editorial",
+  "canvas": {
+    "width": 1440,
+    "height": 650,
+    "background": "#FFFFFF"
+  },
+  "sourceHash": "2d2c30b09d862196b564407e3fee25430a85690d2dab84f899b433498dbc9e46",
+  "decisions": {
+    "audience": "Candidates and maintainers",
+    "viewIntent": "workflow",
+    "deliveryTarget": "engineering-doc",
+    "notation": "user-flow",
+    "layout": "layered",
+    "visualArchetype": "technical-editorial",
+    "assetPolicy": "verified-exact-or-generic",
+    "layoutStrategy": "hybrid-grid",
+    "layoutRationale": "Keep the optional exit away from the story and rehearsal stages."
+  }
+}

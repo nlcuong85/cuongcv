@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "2.0",
+  "reviewedAt": "2026-12-06T19:38:37Z",
+  "artifact": "artifacts/diagram.drawio.png",
+  "sha256": "45421b048189daa2e10d931f1f5b43c9af504ffa711fe211a77a9d25518901a0",
+  "dimensions": {
+    "width": 2282,
+    "height": 1622
+  },
+  "automatedChecks": [
+    {
+      "name": "non-empty-artifact",
+      "ok": true,
+      "detail": "483103 bytes"
+    },
+    {
+      "name": "minimum-readable-size",
+      "ok": true,
+      "detail": "2282x1622"
+    },
+    {
+      "name": "aspect-ratio",
+      "ok": true,
+      "detail": "actual=1.407, expected=1.407"
+    }
+  ],
+  "manualReview": {
+    "status": "approved",
+    "reviewer": "Astra",
+    "notes": "Inspected both native render and distinct snake path at full size; visible numbered handoffs and dashed separate recovery connectors, no clipped text, all three gray phases and safety foundation legible.",
+    "requiredCriteria": [
+      "No clipped, overlapping, or unreadable text",
+      "Connector direction and labels match the intended meaning",
+      "Parallel connectors use independent lanes or one documented semantic bus",
+      "Callouts mask only their own long rail and labels remain clear of badges",
+      "Hierarchy, grouping, and visual balance are clear at target size",
+      "Technology marks are exact, visible, and not misleading",
+      "The composition looks intentional rather than template-filled"
+    ]
+  },
+  "ok": true
+}

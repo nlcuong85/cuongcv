@@ -1,0 +1,318 @@
+{
+  "schemaVersion": "2.0",
+  "status": "confirmed",
+  "sources": [
+    {
+      "id": "repo",
+      "type": "repository",
+      "location": ".",
+      "snapshot": "caa65e9f82194e739259bc63e4131a72d13d8835",
+      "repository": {
+        "remote": "https://github.com/nlcuong85/cuongcv.git",
+        "revision": "caa65e9f82194e739259bc63e4131a72d13d8835",
+        "dirty": true,
+        "capturedAt": "2026-12-06T00:00:00Z"
+      }
+    },
+    {
+      "id": "brief",
+      "type": "conversation",
+      "location": "Approved Job MCP privacy and web overhaul design, sections 4–6",
+      "snapshot": "2026-12-06"
+    }
+  ],
+  "facts": [
+    {
+      "id": "flow",
+      "claim": "Complete bootstrap · from empty folder to verified kit",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 84,
+          "endLine": 84
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "open",
+      "claim": "Choose a dedicated project and give the setup request to the local agent.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 84,
+          "endLine": 84
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "guide",
+      "claim": "GET /agent-setup.md. Configure only this MCP; keep existing client settings.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 84,
+          "endLine": 84
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "allow",
+      "claim": "Use native permission controls. Reload only if required by the client.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 84,
+          "endLine": 84
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "discover",
+      "claim": "Use supported discovery or initialize + tools/list. Check service identity via /health.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 84,
+          "endLine": 84
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "scope",
+      "claim": "Check the selected root before local writes. MCP cannot grant filesystem permission.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 84,
+          "endLine": 84
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "kit",
+      "claim": "Call get_complete_bootstrap. Partial Markdown templates are not a complete kit.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 84,
+          "endLine": 84
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "contract",
+      "claim": "Public service returns installer, archive URL, SHA-256 and expected kit version.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 84,
+          "endLine": 84
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "verify",
+      "claim": "Fetch the complete public archive and compare its digest before installing.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 84,
+          "endLine": 84
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "install",
+      "claim": "Install only in the approved root. Preserve user files and locally modified content.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 84,
+          "endLine": 84
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "strict",
+      "claim": "Inspect managed scripts, templates and fonts. Record local state and managed hashes.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 84,
+          "endLine": 84
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "manifest",
+      "claim": "Whitelist structure, kit version and managed hashes only. Exclude document contents.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 84,
+          "endLine": 84
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "approve",
+      "claim": "Use applicable workspace permission or preview the audit and ask before sending.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 84,
+          "endLine": 84
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "audit",
+      "claim": "audit_workspace_manifest compares the safe manifest with public kit expectations.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 84,
+          "endLine": 84
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "current",
+      "claim": "Only workspace_current proves readiness. Installation alone is not enough.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 84,
+          "endLine": 84
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "intake",
+      "claim": "Ask for CV or confirmed facts. Each new JD gets an employment-type question.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 84,
+          "endLine": 84
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    }
+  ],
+  "assumptions": [],
+  "exclusions": [
+    "Hosting and operator internals."
+  ]
+}

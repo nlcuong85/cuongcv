@@ -1,0 +1,88 @@
+{
+  "schemaVersion": "1.0",
+  "metrics": {
+    "nodes": 23,
+    "edges": 19,
+    "boundaries": 4,
+    "phases": 3,
+    "nestedBoundaries": 0,
+    "containmentRatio": 0.0,
+    "maxNodesPerPhase": 7,
+    "crossBoundaryEdges": 2,
+    "crossBoundaryRatio": 0.105,
+    "feedbackEdges": 0,
+    "aspectRatio": 1.407,
+    "topologyTerms": [],
+    "branchNodes": 4,
+    "cycleDetected": false,
+    "longestPath": 16,
+    "maxDegree": 3,
+    "hubScore": 0.136
+  },
+  "candidates": [
+    {
+      "strategy": "dense-phase-columns",
+      "score": 7.0,
+      "reasons": [
+        "+4.0: sixteen or more nodes",
+        "+3.0: at least one dense phase"
+      ]
+    },
+    {
+      "strategy": "phase-columns",
+      "score": 5.0,
+      "reasons": [
+        "+2.0: ordered phase narrative",
+        "+3.0: ordered flow without phase feedback"
+      ]
+    },
+    {
+      "strategy": "compact-pipeline",
+      "score": 0.0,
+      "reasons": [
+        "+2.0: three to six ordered phases",
+        "-2.0: node count exceeds sparse pipeline range"
+      ]
+    },
+    {
+      "strategy": "hybrid-grid",
+      "score": 0.0,
+      "reasons": []
+    },
+    {
+      "strategy": "hub-and-spoke",
+      "score": 0.0,
+      "reasons": []
+    },
+    {
+      "strategy": "nested-topology",
+      "score": 0.0,
+      "reasons": []
+    },
+    {
+      "strategy": "phase-rows",
+      "score": -1.0,
+      "reasons": [
+        "-1.0: landscape target favors columns"
+      ]
+    }
+  ],
+  "automaticRecommendation": "dense-phase-columns",
+  "selectedStrategy": "hybrid-grid",
+  "selectionSource": "explicit-model",
+  "geometryPlan": {
+    "orientation": "landscape",
+    "phaseWeights": {
+      "column-0": 1.42,
+      "column-1": 1.54,
+      "column-2": 1.54
+    },
+    "phaseTreatment": "filled-or-scope-based",
+    "foundationBand": true,
+    "reservedRails": [],
+    "stepPolicy": "badge primary handoffs; suffix parallel substeps; leave context edges unnumbered"
+  },
+  "manualReviewRisks": [
+    "Explicit strategy overrides automatic recommendation dense-phase-columns."
+  ]
+}

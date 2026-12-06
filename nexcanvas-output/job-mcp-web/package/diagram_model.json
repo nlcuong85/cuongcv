@@ -1,0 +1,237 @@
+{
+  "schemaVersion": "3.0",
+  "metadata": {
+    "title": "One application package",
+    "viewIntent": "workflow",
+    "route": {
+      "family": "product-ui",
+      "profile": "user-flow"
+    },
+    "audience": "Candidates and maintainers",
+    "deliveryTarget": "engineering-doc",
+    "language": "en",
+    "assumptions": [],
+    "evidenceModel": "source_model.json",
+    "subtitle": "The job description starts the conversation."
+  },
+  "semantics": {
+    "groups": [],
+    "entities": [
+      {
+        "id": "brief",
+        "label": "Read the job post",
+        "caption": "Confirm the employment type.",
+        "kind": "actor",
+        "description": "Confirm the employment type.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "evidence",
+        "label": "Choose real evidence",
+        "caption": "Ask about missing facts.",
+        "kind": "task",
+        "description": "Ask about missing facts.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "cv",
+        "label": "CV",
+        "caption": "One writing review; ATS is advisory.",
+        "kind": "task",
+        "description": "One writing review; ATS is advisory.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "cover",
+        "label": "Cover letter",
+        "caption": "Three writing reviews.",
+        "kind": "task",
+        "description": "Three writing reviews. This completes the step.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "id": "brief-evidence",
+        "source": "brief",
+        "target": "evidence",
+        "kind": "control",
+        "label": "Continue",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "evidence-cv",
+        "source": "evidence",
+        "target": "cv",
+        "kind": "control",
+        "label": "Tailor",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "evidence-cover",
+        "source": "evidence",
+        "target": "cover",
+        "kind": "control",
+        "label": "Write",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      }
+    ]
+  },
+  "presentation": {
+    "theme": "technical-editorial",
+    "visualArchetype": "technical-editorial",
+    "showTitle": true,
+    "direction": "LR",
+    "canvas": {
+      "width": 1440,
+      "height": 610,
+      "background": "#FFFFFF"
+    },
+    "legend": [],
+    "groups": [],
+    "entities": [
+      {
+        "semanticId": "brief",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 97,
+          "y": 245,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-candidate"
+      },
+      {
+        "semanticId": "evidence",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 443,
+          "y": 245,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-files"
+      },
+      {
+        "semanticId": "cv",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 1060,
+          "y": 125,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-receipt"
+      },
+      {
+        "semanticId": "cover",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 1060,
+          "y": 385,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-receipt"
+      }
+    ],
+    "relationships": [
+      {
+        "semanticId": "brief-evidence",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.5
+          ],
+          "targetPort": [
+            0,
+            0.5
+          ]
+        }
+      },
+      {
+        "semanticId": "evidence-cv",
+        "lineClass": "control",
+        "labelMode": "offset",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.25
+          ],
+          "targetPort": [
+            0,
+            0.5
+          ]
+        },
+        "labelPlacement": {
+          "side": "above",
+          "offset": 25
+        }
+      },
+      {
+        "semanticId": "evidence-cover",
+        "lineClass": "control",
+        "labelMode": "offset",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.75
+          ],
+          "targetPort": [
+            0,
+            0.5
+          ]
+        },
+        "labelPlacement": {
+          "side": "above",
+          "offset": 25
+        }
+      }
+    ],
+    "layoutStrategy": "hybrid-grid"
+  }
+}

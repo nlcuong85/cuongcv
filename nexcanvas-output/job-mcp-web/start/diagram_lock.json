@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "2.0",
+  "status": "confirmed",
+  "viewIntent": "workflow",
+  "route": {
+    "family": "product-ui",
+    "profile": "user-flow"
+  },
+  "theme": "technical-editorial",
+  "visualArchetype": "technical-editorial",
+  "canvas": {
+    "width": 1440,
+    "height": 480,
+    "background": "#FFFFFF"
+  },
+  "sourceHash": "5752269d40ebae92217c051fe7dcec98393b4c6ceb21dae9cab68edc8814a2e2",
+  "decisions": {
+    "audience": "Candidates and maintainers",
+    "viewIntent": "workflow",
+    "deliveryTarget": "engineering-doc",
+    "notation": "user-flow",
+    "layout": "layered",
+    "visualArchetype": "technical-editorial",
+    "assetPolicy": "verified-exact-or-generic",
+    "layoutStrategy": "compact-pipeline",
+    "layoutRationale": "A compact numbered pipeline is easier to scan than approval branches for first-time setup."
+  }
+}

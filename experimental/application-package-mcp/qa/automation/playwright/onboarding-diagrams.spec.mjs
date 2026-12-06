@@ -10,11 +10,11 @@ test('T21: public diagrams decode, sources and render carry corrected boundary',
   await page.screenshot({path:info.outputPath('technical-desktop.png'),fullPage:true});
   await page.setViewportSize({width:390,height:844});await page.reload();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-  const region=page.getByRole('region',{name:'Bootstrap diagram, horizontally scrollable'});
+  const region=page.getByTestId('technical-bootstrap').getByRole('region');
   await expect(region).toBeVisible();
   expect(await region.evaluate(e=>e.getBoundingClientRect().right<=innerWidth)).toBe(true);
   await region.evaluate(e=>{e.scrollLeft=e.scrollWidth;});expect(await region.evaluate(e=>e.scrollLeft)).toBeGreaterThan(0);
-  await expect(page.getByRole('link',{name:'Open bootstrap diagram full size ↗'})).toHaveAttribute('target','_blank');
+  await expect(page.getByRole('link',{name:'Open the bootstrap diagram full size ↗'})).toHaveAttribute('target','_blank');
   await page.screenshot({path:info.outputPath('technical-mobile.png'),fullPage:true});
   await page.goto('/start');
   const map=page.getByRole('figure',{name:/From an empty folder/});

@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,6 +10,12 @@ SCRIPT = Path(__file__).resolve().parents[1] / "traffic_dashboard.py"
 SPEC = importlib.util.spec_from_file_location("traffic_dashboard", SCRIPT)
 dashboard = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(dashboard)
+SNAPSHOT_SPEC = importlib.util.spec_from_file_location("sqlite_snapshot", SCRIPT.parent / "scripts/sqlite_snapshot.py")
+sqlite_snapshot = importlib.util.module_from_spec(SNAPSHOT_SPEC)
+SNAPSHOT_SPEC.loader.exec_module(sqlite_snapshot)
+RETENTION_SPEC = importlib.util.spec_from_file_location("aggregate_retention", SCRIPT.parent / "scripts/plan_aggregate_retention.py")
+retention = importlib.util.module_from_spec(RETENTION_SPEC)
+RETENTION_SPEC.loader.exec_module(retention)
 
 
 class AnalyticsTests(unittest.TestCase):
@@ -48,7 +55,7 @@ class AnalyticsTests(unittest.TestCase):
             dashboard.collect_mcp(self.connection)
         result = dashboard.public_usage_summary(self.connection, now=end)
         self.assertEqual(result["successfulChecks"], 1)
-        self.assertEqual(set(result), {"generatedAt", "windowDays", "coverageStartedAt", "successfulChecks", "mcpRequests"})
+        self.assertEqual(set(result), {"snapshotVersion", "generatedAt", "windowDays", "coverageStartedAt", "successfulChecks", "mcpRequests"})
         checks = dashboard.verified_checks(self.connection, end - 86400, end)
         self.assertEqual(checks["tools"], [{"tool": tool, "successes": 1, "attempts": 3}])
         self.assertEqual(checks["coverLetterChecks"], 1)
@@ -81,25 +88,83 @@ class AnalyticsTests(unittest.TestCase):
             (100, "z", "FR", "apple-touch-icon.png", "GET", 200, 3),
         ]
         for ts, visitor, country, route, method, status, hits in rows:
-            self.connection.execute("insert into mcp_visits values(?,?,?,?,?,?,?,?,?,?,?,?)",
-                (ts, visitor, country, "unknown", "unknown", "unknown", "unknown", "browser", route, method, status, hits))
+            self.connection.execute("insert or ignore into mcp_traffic_v2 values(?,?,?,?,?,?,?,?,?)",
+                (ts, country, "unknown", "unknown", "browser", route, method, status, hits))
         self.connection.commit()
         with patch.object(dashboard, "mcp_healthy", return_value=True):
             result = dashboard.payload(0, 200)
         self.assertEqual(result["website"]["pageViews"], 2)
-        self.assertEqual(result["website"]["visitorHashes"], 1)
+        self.assertNotIn("visitorHashes", result["website"])
         self.assertEqual(result["requestOrigin"]["requests"], 7)
         self.assertEqual([x["country"] for x in result["requestOrigin"]["countries"]], ["US"])
         self.assertIsNone(result["mcp"]["checks"]["coverageStartedAt"])
 
     def test_public_city_estimates_use_only_mcp_and_suppress_small_locations(self):
-        for route, city, count, hits in [("landing", "Website Only", 12, 100), ("mcp", "Smalltown", 9, 60), ("mcp", "Proxy City", 20, 12)]:
-            self.connection.executemany("insert into mcp_visits values(?,?,?,?,?,?,?,?,?,?,?,?)", [
-                (120, f"{route}-{city}-{i}", "DE", "unknown", city, "unknown", "unknown", "browser", route, "GET", 200, hits)
-                for i in range(count)
-            ])
-        summary = dashboard.public_usage_summary(self.connection, now=200)
+        for route, city, hits in [("landing", "Website Only", 1200), ("mcp", "Smalltown", 9), ("mcp", "Proxy City", 240)]:
+            self.connection.execute("insert into mcp_traffic_v2 values(?,?,?,?,?,?,?,?,?)",
+                (120, "DE", "unknown", city, "browser", route, "GET", 200, hits))
+        with patch.dict(dashboard.os.environ, {"MEZZO_PUBLIC_CITY_MIN_REQUESTS": "10"}):
+            summary = dashboard.public_usage_summary(self.connection, now=200)
         self.assertIsNone(summary["coverageStartedAt"])
         self.assertEqual(summary["successfulChecks"], 0)
-        self.assertEqual(summary["mcpRequests"], {"total": 780,
+        self.assertEqual(summary["mcpRequests"], {"total": 250, "coverageStartedAt": "1970-01-01T00:02:00+00:00",
             "topCities": [{"city": "Proxy City", "country": "DE", "requests": 240}]})
+
+    def test_snapshot_restore_keeps_cursor_and_excludes_legacy_visitor_data(self):
+        logfile = self.root / "container.log"
+        def traffic(kind, route):
+            event = dict(timestamp="2026-12-06T14:00:00Z", routeGroup=route, status=200,
+                         method="POST" if route == "mcp" else "GET", client="agent_or_api",
+                         country="DE", city="Fixture City", visitorHash="legacy-identifier-fixture")
+            return (json.dumps({"log": kind + " " + json.dumps(event)}) + "\n").encode()
+        self.connection.execute("create table legacy_fixture (visitorHash text)")
+        self.connection.execute("insert into legacy_fixture values ('legacy-identifier-fixture')")
+        self.connection.commit()
+        line = traffic("MCP_TRAFFIC_V2", "mcp")
+        # A partial trailing line cannot be counted or advanced past.
+        logfile.write_bytes(traffic("MCP_TRAFFIC", "mcp") + line + line[:25])
+        with patch.object(dashboard.subprocess, "run") as docker:
+            docker.return_value.stdout = str(logfile)
+            dashboard.collect_mcp(self.connection)
+            self.connection.commit()
+            snapshot = self.root / "restored.sqlite"
+            sqlite_snapshot.snapshot(self.root / "traffic.sqlite", snapshot)
+            sqlite_snapshot.verify(snapshot)
+            with sqlite3.connect(snapshot) as restored:
+                dashboard.collect_mcp(restored)
+                self.assertEqual(restored.execute("select sum(hits) from mcp_traffic_v2").fetchone()[0], 1)
+                with logfile.open("ab") as stream:
+                    stream.write(line[25:])
+                dashboard.collect_mcp(restored)
+                restored.commit()
+                self.assertEqual(restored.execute("select sum(hits) from mcp_traffic_v2").fetchone()[0], 2)
+                logfile.rename(self.root / "container.log.1")
+                logfile.write_bytes(line)
+                dashboard.collect_mcp(restored)
+                restored.commit()
+                dashboard.collect_mcp(restored)
+                self.assertEqual(restored.execute("select sum(hits) from mcp_traffic_v2").fetchone()[0], 3)
+                self.assertEqual(restored.execute("select count(*) from legacy_fixture").fetchone()[0], 1)
+                summary = dashboard.public_usage_summary(restored, now=1796565600)
+                self.assertNotIn("legacy-identifier-fixture", json.dumps(summary))
+
+    def test_retention_plans_only_named_aggregates_without_writes(self):
+        from datetime import datetime, timezone
+        self.connection.execute("create table legacy_do_not_touch (bucket integer, user_identifier text)")
+        self.connection.execute("insert into legacy_do_not_touch values (0,'fixture')")
+        self.connection.execute("insert into mcp_traffic_v2 values (0,'DE','BW','Fixture','browser','mcp','POST',200,10)")
+        self.connection.commit()
+        result = retention.plan(self.root / "traffic.sqlite", datetime.fromtimestamp(60, timezone.utc))
+        self.assertEqual(result["rows_by_table"]["mcp_traffic_v2"], 1)
+        self.assertNotIn("legacy_do_not_touch", result["rows_by_table"])
+        self.assertEqual(self.connection.execute("select count(*) from mcp_traffic_v2").fetchone()[0], 1)
+        self.assertEqual(self.connection.execute("select count(*) from legacy_do_not_touch").fetchone()[0], 1)
+        with self.assertRaises(ValueError):
+            retention.plan(self.root / "traffic.sqlite", datetime(2001, 1, 1))
+
+    def test_unconfigured_public_policy_never_shows_a_city(self):
+        self.connection.execute("insert into mcp_traffic_v2 values (120,'DE','BW','Fixture','browser','mcp','POST',200,2000000000)")
+        for invalid in ("", "²", "dont-show"):
+            with patch.dict(dashboard.os.environ, {"MEZZO_PUBLIC_CITY_MIN_REQUESTS": invalid}):
+                summary = dashboard.public_usage_summary(self.connection, now=200)
+                self.assertEqual(summary["mcpRequests"]["topCities"], [])

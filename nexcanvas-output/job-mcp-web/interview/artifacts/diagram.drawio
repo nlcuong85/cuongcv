@@ -1,0 +1,70 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="NexCanvas Draw.io" agent="nexcanvas-drawio/2.0" version="2.0" type="device" modified="2026-12-06T19:41:57Z" nc-model-hash="78b617c7a0bdd2ecca0a8c5b97761d88a4dd195e5ab25599be40f0ff921b12e1" nc-model-schema-version="3.0" nc-route="product-ui/user-flow" nc-view-intent="workflow" nc-visual-archetype="technical-editorial" nc-layout-strategy="hybrid-grid" pageWidth="1440" pageHeight="650" nc-semantic-hash="c8d973eec1ebe1e06bca7c15fb5875e9b2ad674e9fc014cff876f8e6a265a302">
+  <diagram id="nexcanvas-page-1" name="Workflow">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1440" pageHeight="650" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="nc-background" value="" style="fillColor=#FFFFFF;strokeColor=none;pointerEvents=0;locked=1;" vertex="1" parent="1" nc-kind="background" tags="qa-background">
+          <mxGeometry x="0.0" y="0.0" width="1440.0" height="650.0" as="geometry" />
+        </mxCell>
+        <mxCell id="nc-title" value="&lt;b&gt;Prepare interview answers&lt;/b&gt;&lt;br&gt;&lt;font size='3' color='#475569'&gt;Start with a real incident, not a script.&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=28;" vertex="1" parent="1" nc-kind="title" tags="qa-illustrative">
+          <mxGeometry x="58.0" y="28.0" width="1324.0" height="66.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-offer" value="&lt;b&gt;Offer interview prep&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;ACTOR&lt;/font&gt;&lt;br&gt;&lt;font size='2'&gt;The candidate can skip it.&lt;/font&gt;" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2262%22%20height%3D%2262%22%20rx%3D%2210%22%20fill%3D%22%23E9F4FF%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%230866AA%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2219%22%20r%3D%228%22%2F%3E%3Cpath%20d%3D%22M16%2052v-6a16%2016%200%200%201%2032%200v6%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E%0A;imageWidth=30;imageHeight=30;imageAlign=left;imageVerticalAlign=middle;spacingLeft=42;" vertex="1" parent="1" nc-kind="node" nc-node-kind="actor" nc-model-id="offer" nc-boundary="" nc-asset-ref="jobmcp-candidate" qa-primary="true" tags="qa-primary">
+          <mxGeometry x="75.0" y="155.0" width="260.0" height="125.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-skip" value="&lt;b&gt;Skip for now&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;TASK&lt;/font&gt;&lt;br&gt;&lt;font size='2'&gt;The application still goes ahead.&lt;/font&gt;" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2262%22%20height%3D%2262%22%20rx%3D%2210%22%20fill%3D%22%23E9F4FF%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%230866AA%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2022h21l5%206h24v23H7zM7%2022v-8h22l6%207h19v7%22%2F%3E%3Cpath%20d%3D%22M28%2037h10v9H28zm2%200v-3a3%203%200%200%201%206%200v3%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E%0A;imageWidth=30;imageHeight=30;imageAlign=left;imageVerticalAlign=middle;spacingLeft=42;" vertex="1" parent="1" nc-kind="node" nc-node-kind="task" nc-model-id="skip" nc-boundary="" nc-asset-ref="jobmcp-files" qa-primary="true" tags="qa-primary">
+          <mxGeometry x="75.0" y="415.0" width="260.0" height="125.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-stories" value="&lt;b&gt;Collect real incidents&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;TASK&lt;/font&gt;&lt;br&gt;&lt;font size='2'&gt;Ask for a story if evidence is missing.&lt;/font&gt;" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2262%22%20height%3D%2262%22%20rx%3D%2210%22%20fill%3D%22%23E9F4FF%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%230866AA%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2022h21l5%206h24v23H7zM7%2022v-8h22l6%207h19v7%22%2F%3E%3Cpath%20d%3D%22M28%2037h10v9H28zm2%200v-3a3%203%200%200%201%206%200v3%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E%0A;imageWidth=30;imageHeight=30;imageAlign=left;imageVerticalAlign=middle;spacingLeft=42;" vertex="1" parent="1" nc-kind="node" nc-node-kind="task" nc-model-id="stories" nc-boundary="" nc-asset-ref="jobmcp-files" qa-primary="true" tags="qa-primary">
+          <mxGeometry x="570.0" y="155.0" width="260.0" height="125.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-practice" value="&lt;b&gt;Review selected answers&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;TASK&lt;/font&gt;&lt;br&gt;&lt;font size='2'&gt;Two reviews; keep unsupported answers open.&lt;/font&gt;" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2262%22%20height%3D%2262%22%20rx%3D%2210%22%20fill%3D%22%23E9F4FF%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%230866AA%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%228%22%20y%3D%2212%22%20width%3D%2248%22%20height%3D%2235%22%20rx%3D%224%22%2F%3E%3Cpath%20d%3D%22m18%2023%207%206-7%206m14%200h12M22%2054h20m-10-7v7%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E%0A;imageWidth=30;imageHeight=30;imageAlign=left;imageVerticalAlign=middle;spacingLeft=42;" vertex="1" parent="1" nc-kind="node" nc-node-kind="task" nc-model-id="practice" nc-boundary="" nc-asset-ref="jobmcp-agent" qa-primary="true" tags="qa-primary">
+          <mxGeometry x="1065.0" y="155.0" width="260.0" height="125.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-rehearse" value="&lt;b&gt;Practise the answer&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;ACTOR&lt;/font&gt;&lt;br&gt;&lt;font size='2'&gt;Include “Who are you outside work?” This completes the step.&lt;/font&gt;" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2262%22%20height%3D%2262%22%20rx%3D%2210%22%20fill%3D%22%23E9F4FF%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%230866AA%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2219%22%20r%3D%228%22%2F%3E%3Cpath%20d%3D%22M16%2052v-6a16%2016%200%200%201%2032%200v6%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E%0A;imageWidth=30;imageHeight=30;imageAlign=left;imageVerticalAlign=middle;spacingLeft=42;" vertex="1" parent="1" nc-kind="node" nc-node-kind="actor" nc-model-id="rehearse" nc-boundary="" nc-asset-ref="jobmcp-candidate" qa-primary="true" tags="qa-primary">
+          <mxGeometry x="1065.0" y="415.0" width="260.0" height="125.0" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-offer-skip" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#DC2626;strokeWidth=2;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="deny" nc-model-id="offer-skip" nc-label-mode="offset" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="qa-primary-flow qa-labeled-flow   qa-error-flow" source="node-offer" target="node-skip">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="205.0" y="347.5" />
+              <mxPoint x="205.0" y="347.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-offer-stories" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;strokeWidth=2;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="control" nc-model-id="offer-stories" nc-label-mode="offset" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="qa-primary-flow qa-labeled-flow" source="node-offer" target="node-stories">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="452.5" y="217.5" />
+              <mxPoint x="452.5" y="217.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-stories-practice" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;strokeWidth=2;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="control" nc-model-id="stories-practice" nc-label-mode="none" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="qa-primary-flow" source="node-stories" target="node-practice">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="947.5" y="217.5" />
+              <mxPoint x="947.5" y="217.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-practice-rehearse" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;strokeWidth=2;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="control" nc-model-id="practice-rehearse" nc-label-mode="none" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="qa-primary-flow" source="node-practice" target="node-rehearse">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1195.0" y="347.5" />
+              <mxPoint x="1195.0" y="347.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="label-offer-skip" value="Optional" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;fontStyle=0;spacing=0;rounded=0;shadow=0;" vertex="1" parent="1" nc-kind="flow-label" nc-edge-id="edge-offer-skip" nc-label-mode="offset" tags="qa-flow-label:edge-offer-skip qa-edge-label qa-label-offset">
+          <mxGeometry x="230.0" y="337.5" width="56.8" height="20.0" as="geometry" />
+        </mxCell>
+        <mxCell id="label-offer-stories" value="Opt in" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;fontStyle=0;spacing=0;rounded=0;shadow=0;" vertex="1" parent="1" nc-kind="flow-label" nc-edge-id="edge-offer-stories" nc-label-mode="offset" tags="qa-flow-label:edge-offer-stories qa-edge-label qa-label-offset">
+          <mxGeometry x="378.8" y="172.5" width="54.0" height="20.0" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

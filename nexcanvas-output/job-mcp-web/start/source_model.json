@@ -1,0 +1,48 @@
+{
+  "schemaVersion": "2.0",
+  "status": "confirmed",
+  "sources": [
+    {
+      "id": "repo",
+      "type": "repository",
+      "location": ".",
+      "snapshot": "caa65e9f82194e739259bc63e4131a72d13d8835",
+      "repository": {
+        "remote": "https://github.com/nlcuong85/cuongcv.git",
+        "revision": "caa65e9f82194e739259bc63e4131a72d13d8835",
+        "dirty": true,
+        "capturedAt": "2026-12-06T00:00:00Z"
+      }
+    },
+    {
+      "id": "brief",
+      "type": "conversation",
+      "location": "Approved Job MCP privacy and web overhaul design, sections 4–6",
+      "snapshot": "2026-12-06"
+    }
+  ],
+  "facts": [
+    {
+      "id": "flow",
+      "claim": "Start with one folder you control.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 84,
+          "endLine": 84
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    }
+  ],
+  "assumptions": [],
+  "exclusions": [
+    "Hosting and operator internals."
+  ]
+}

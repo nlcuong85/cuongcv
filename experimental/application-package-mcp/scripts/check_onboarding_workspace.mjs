@@ -34,6 +34,11 @@ try {
   if(auditResult.isError) throw new Error(auditResult.content[0].text);
   const audit=JSON.parse(auditResult.content[0].text);
   if(audit.status!=='workspace_current') throw new Error(`Incomplete kit after bootstrap: ${JSON.stringify({missing:audit.missing_paths, mismatches:audit.managed_hash_mismatches})}`);
+  if (process.env.TEST_MANAGED_SEND === '1') {
+    const managedSend = spawnSync('python3', ['tests/managed-send-fixture.py', root, endpoint], { encoding: 'utf8' });
+    process.stdout.write(managedSend.stdout || '');
+    if (managedSend.status !== 0) throw new Error(`Managed-send acceptance failed: ${managedSend.stderr}`);
+  }
   const agentsPath=path.join(root,'AGENTS.md');
   await writeFile(agentsPath,`${await readFile(agentsPath,'utf8')}\n## Candidate-owned note\nPlease keep my draft files local.\n`);
   const reinstall=spawnSync('python3',[installer,'--root',root,'--base-url',baseUrl.href,'--expected-sha256',bootstrap.archive_sha256,'--approve-workspace'],{encoding:'utf8'});

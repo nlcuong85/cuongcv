@@ -1,0 +1,81 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="NexCanvas Draw.io" agent="nexcanvas-drawio/2.0" version="2.0" type="device" modified="2026-12-06T19:32:45Z" nc-model-hash="64dbc8d32116df908c109ab66b5f381fbfba61c50cd14e3e39261f0262b910ae" nc-model-schema-version="3.0" nc-route="product-ui/user-flow" nc-view-intent="workflow" nc-visual-archetype="technical-editorial" nc-layout-strategy="hybrid-grid" pageWidth="1440" pageHeight="640" nc-semantic-hash="62ef36b72c8eb6ca3d06793b32c877084bf565e1d14a7654c64ac8b0bd20c6d2">
+  <diagram id="nexcanvas-page-1" name="Workflow">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1440" pageHeight="640" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="nc-background" value="" style="fillColor=#FFFFFF;strokeColor=none;pointerEvents=0;locked=1;" vertex="1" parent="1" nc-kind="background" tags="qa-background">
+          <mxGeometry x="0.0" y="0.0" width="1440.0" height="640.0" as="geometry" />
+        </mxCell>
+        <mxCell id="nc-title" value="&lt;b&gt;Review and approval&lt;/b&gt;&lt;br&gt;&lt;font size='3' color='#475569'&gt;The content call is separate from local drafting.&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=28;" vertex="1" parent="1" nc-kind="title" tags="qa-illustrative">
+          <mxGeometry x="58.0" y="28.0" width="1324.0" height="66.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-first" value="&lt;b&gt;First request&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;ACTOR&lt;/font&gt;" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2262%22%20height%3D%2262%22%20rx%3D%2210%22%20fill%3D%22%23E9F4FF%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%230866AA%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2219%22%20r%3D%228%22%2F%3E%3Cpath%20d%3D%22M16%2052v-6a16%2016%200%200%201%2032%200v6%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E%0A;imageWidth=30;imageHeight=30;imageAlign=left;imageVerticalAlign=middle;spacingLeft=42;" vertex="1" parent="1" nc-kind="node" nc-node-kind="actor" nc-model-id="first" nc-boundary="" nc-asset-ref="jobmcp-candidate" qa-primary="true" tags="qa-primary">
+          <mxGeometry x="70.0" y="165.0" width="260.0" height="125.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-allow" value="&lt;b&gt;Permission valid?&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;DECISION&lt;/font&gt;" style="shape=rhombus;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#D97706;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;" vertex="1" parent="1" nc-kind="node" nc-node-kind="decision" nc-model-id="allow" nc-boundary="" nc-asset-ref="" qa-primary="true" tags="qa-primary">
+          <mxGeometry x="480.0" y="165.0" width="260.0" height="84.5" as="geometry" />
+        </mxCell>
+        <mxCell id="node-check" value="&lt;b&gt;Send selected text&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;TASK&lt;/font&gt;" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2262%22%20height%3D%2262%22%20rx%3D%2210%22%20fill%3D%22%23E9F4FF%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%230866AA%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%229%22%20y%3D%229%22%20width%3D%2246%22%20height%3D%2219%22%20rx%3D%223%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%2236%22%20width%3D%2246%22%20height%3D%2219%22%20rx%3D%223%22%2F%3E%3Cpath%20d%3D%22M18%2018h3m-3%2027h3m8-27h17M29%2045h17%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E%0A;imageWidth=30;imageHeight=30;imageAlign=left;imageVerticalAlign=middle;spacingLeft=42;" vertex="1" parent="1" nc-kind="node" nc-node-kind="task" nc-model-id="check" nc-boundary="" nc-asset-ref="jobmcp-mcp" qa-primary="true" tags="qa-primary">
+          <mxGeometry x="1060.0" y="165.0" width="260.0" height="112.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-stop" value="&lt;b&gt;Keep it local&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;TASK&lt;/font&gt;" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2262%22%20height%3D%2262%22%20rx%3D%2210%22%20fill%3D%22%23E9F4FF%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%230866AA%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2022h21l5%206h24v23H7zM7%2022v-8h22l6%207h19v7%22%2F%3E%3Cpath%20d%3D%22M28%2037h10v9H28zm2%200v-3a3%203%200%200%201%206%200v3%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E%0A;imageWidth=30;imageHeight=30;imageAlign=left;imageVerticalAlign=middle;spacingLeft=42;" vertex="1" parent="1" nc-kind="node" nc-node-kind="task" nc-model-id="stop" nc-boundary="" nc-asset-ref="jobmcp-files" qa-primary="true" tags="qa-primary">
+          <mxGeometry x="480.0" y="425.0" width="260.0" height="112.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-next" value="&lt;b&gt;Later jobs and rounds&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;TASK&lt;/font&gt;&lt;br&gt;&lt;font size='2'&gt;Success outcome&lt;/font&gt;" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2262%22%20height%3D%2262%22%20rx%3D%2210%22%20fill%3D%22%23E9F4FF%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%230866AA%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%228%22%20y%3D%2212%22%20width%3D%2248%22%20height%3D%2235%22%20rx%3D%224%22%2F%3E%3Cpath%20d%3D%22m18%2023%207%206-7%206m14%200h12M22%2054h20m-10-7v7%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E%0A;imageWidth=30;imageHeight=30;imageAlign=left;imageVerticalAlign=middle;spacingLeft=42;" vertex="1" parent="1" nc-kind="node" nc-node-kind="task" nc-model-id="next" nc-boundary="" nc-asset-ref="jobmcp-agent" qa-primary="true" tags="qa-primary">
+          <mxGeometry x="1060.0" y="425.0" width="260.0" height="112.0" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-first-allow" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;strokeWidth=2;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.0;entryY=0.25;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="control" nc-model-id="first-allow" nc-label-mode="none" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="qa-primary-flow" source="node-first" target="node-allow">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="405.0" y="227.5" />
+              <mxPoint x="405.0" y="186.1" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-allow-check" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;strokeWidth=2;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=1.0;exitY=0.25;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="control" nc-model-id="allow-check" nc-label-mode="offset" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="qa-primary-flow qa-labeled-flow" source="node-allow" target="node-check">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="900.0" y="186.1" />
+              <mxPoint x="900.0" y="221.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-allow-stop" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#DC2626;strokeWidth=2;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="deny" nc-model-id="allow-stop" nc-label-mode="offset" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="qa-primary-flow qa-labeled-flow   qa-error-flow" source="node-allow" target="node-stop">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="610.0" y="337.2" />
+              <mxPoint x="610.0" y="337.2" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-check-next" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;strokeWidth=2;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="response" nc-model-id="check-next" nc-label-mode="offset" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="qa-primary-flow qa-labeled-flow qa-response-flow" source="node-check" target="node-next">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1190.0" y="351.0" />
+              <mxPoint x="1190.0" y="351.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-next-allow" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;strokeWidth=2;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=0.0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=1.0;entryY=0.75;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="control" nc-model-id="next-allow" nc-label-mode="none" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="qa-primary-flow      qa-explicit-route" source="node-next" target="node-allow">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="915.0" y="481.0" />
+              <mxPoint x="915.0" y="228.4" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="label-allow-check" value="Allowed" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;fontStyle=0;spacing=0;rounded=0;shadow=0;" vertex="1" parent="1" nc-kind="flow-label" nc-edge-id="edge-allow-check" nc-label-mode="offset" tags="qa-flow-label:edge-allow-check qa-edge-label qa-label-offset">
+          <mxGeometry x="805.0" y="141.1" width="54.0" height="20.0" as="geometry" />
+        </mxCell>
+        <mxCell id="label-allow-stop" value="No" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;fontStyle=0;spacing=0;rounded=0;shadow=0;" vertex="1" parent="1" nc-kind="flow-label" nc-edge-id="edge-allow-stop" nc-label-mode="offset" tags="qa-flow-label:edge-allow-stop qa-edge-label qa-label-offset">
+          <mxGeometry x="635.0" y="327.2" width="54.0" height="20.0" as="geometry" />
+        </mxCell>
+        <mxCell id="label-check-next" value="Feedback" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;fontStyle=0;spacing=0;rounded=0;shadow=0;" vertex="1" parent="1" nc-kind="flow-label" nc-edge-id="edge-check-next" nc-label-mode="offset" tags="qa-flow-label:edge-check-next qa-edge-label qa-label-offset">
+          <mxGeometry x="1215.0" y="341.0" width="56.8" height="20.0" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

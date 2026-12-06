@@ -11,10 +11,9 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1366, height: 768 
     await page.setViewportSize(viewport);
     await page.goto('/');
     const activity = page.getByTestId('public-activity');
-    await expect(activity.getByText(/TRACKING SINCE|LAST 30 DAYS/)).toBeVisible();
-    await expect(activity.getByText('successful MCP checks')).toBeVisible();
-    await expect(activity).not.toContainText(/visits|cities/i);
-    const box = await activity.boundingBox();
+    await expect(activity).toContainText(/successful MCP checks|Numbers are temporarily unavailable/i);
+    await expect(activity).not.toContainText(/unique users|visitor hashes|requests by city/i);
+    const box = await page.getByRole('link', { name: 'Start setup', exact: true }).boundingBox();
     expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
     expect(await page.locator('body').evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(viewport.width);
     expect(errors).toEqual([]);

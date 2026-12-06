@@ -1,0 +1,229 @@
+{
+  "schemaVersion": "3.0",
+  "metadata": {
+    "title": "Your first workspace",
+    "viewIntent": "workflow",
+    "route": {
+      "family": "product-ui",
+      "profile": "user-flow"
+    },
+    "audience": "Candidates and maintainers",
+    "deliveryTarget": "engineering-doc",
+    "language": "en",
+    "assumptions": [],
+    "evidenceModel": "source_model.json",
+    "subtitle": "Start with one folder you control. The local agent verifies the kit before asking for your CV."
+  },
+  "semantics": {
+    "groups": [],
+    "entities": [
+      {
+        "id": "choose",
+        "label": "1 · Open a folder",
+        "caption": "Pick an empty folder you control.",
+        "kind": "actor",
+        "description": "Pick an empty folder you control.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "allow",
+        "label": "2 · Approve setup",
+        "caption": "The agent cannot grant itself access.",
+        "kind": "task",
+        "description": "The agent cannot grant itself access.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "install",
+        "label": "3 · Install the kit",
+        "caption": "Download and verify the archive.",
+        "kind": "task",
+        "description": "Download and verify the archive.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "audit",
+        "label": "4 · Verify the setup",
+        "caption": "Setup is complete after the kit passes audit.",
+        "kind": "task",
+        "description": "Setup is complete after the kit passes audit.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "id": "choose-allow",
+        "source": "choose",
+        "target": "allow",
+        "kind": "control",
+        "label": "Continue",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "allow-install",
+        "source": "allow",
+        "target": "install",
+        "kind": "control",
+        "label": "Continue",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "install-audit",
+        "source": "install",
+        "target": "audit",
+        "kind": "control",
+        "label": "Continue",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      }
+    ]
+  },
+  "presentation": {
+    "theme": "technical-editorial",
+    "visualArchetype": "technical-editorial",
+    "showTitle": true,
+    "direction": "LR",
+    "canvas": {
+      "width": 1440,
+      "height": 480,
+      "background": "#FFFFFF"
+    },
+    "legend": [],
+    "groups": [],
+    "entities": [
+      {
+        "semanticId": "choose",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 48,
+          "y": 172,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-candidate"
+      },
+      {
+        "semanticId": "allow",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 380,
+          "y": 172,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-gates"
+      },
+      {
+        "semanticId": "install",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 712,
+          "y": 172,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-kit"
+      },
+      {
+        "semanticId": "audit",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 1044,
+          "y": 172,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-receipt"
+      }
+    ],
+    "relationships": [
+      {
+        "semanticId": "choose-allow",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.5
+          ],
+          "targetPort": [
+            0,
+            0.5
+          ]
+        }
+      },
+      {
+        "semanticId": "allow-install",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.5
+          ],
+          "targetPort": [
+            0,
+            0.5
+          ]
+        }
+      },
+      {
+        "semanticId": "install-audit",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.5
+          ],
+          "targetPort": [
+            0,
+            0.5
+          ]
+        }
+      }
+    ],
+    "layoutStrategy": "compact-pipeline"
+  }
+}

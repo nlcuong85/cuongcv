@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "2.0",
+  "status": "confirmed",
+  "viewIntent": "sequence",
+  "route": {
+    "family": "behavior",
+    "profile": "sequence"
+  },
+  "theme": "microsoft-reference",
+  "visualArchetype": "provider-neutral-reference",
+  "canvas": {
+    "width": 2280,
+    "height": 1620,
+    "background": "#FFFFFF"
+  },
+  "sourceHash": "3e96bee48afde92516a8e661b7d935da8437e187fa1e57b4efd1dedc96479c6e",
+  "decisions": {
+    "audience": "Candidates and maintainers",
+    "viewIntent": "sequence",
+    "deliveryTarget": "engineering-doc",
+    "notation": "sequence",
+    "layout": "layered",
+    "visualArchetype": "provider-neutral-reference",
+    "assetPolicy": "verified-exact-or-generic",
+    "layoutStrategy": "hybrid-grid",
+    "layoutRationale": "Three vertical stages snake across the canvas, preserving chronological order without long return rails. Each optional stop has a separate side pocket."
+  }
+}

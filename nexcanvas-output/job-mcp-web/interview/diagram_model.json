@@ -1,0 +1,291 @@
+{
+  "schemaVersion": "3.0",
+  "metadata": {
+    "title": "Prepare interview answers",
+    "viewIntent": "workflow",
+    "route": {
+      "family": "product-ui",
+      "profile": "user-flow"
+    },
+    "audience": "Candidates and maintainers",
+    "deliveryTarget": "engineering-doc",
+    "language": "en",
+    "assumptions": [],
+    "evidenceModel": "source_model.json",
+    "subtitle": "Start with a real incident, not a script."
+  },
+  "semantics": {
+    "groups": [],
+    "entities": [
+      {
+        "id": "offer",
+        "label": "Offer interview prep",
+        "caption": "The candidate can skip it.",
+        "kind": "actor",
+        "description": "The candidate can skip it.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "skip",
+        "label": "Skip for now",
+        "caption": "The application still goes ahead.",
+        "kind": "task",
+        "description": "The application still goes ahead.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "stories",
+        "label": "Collect real incidents",
+        "caption": "Ask for a story if evidence is missing.",
+        "kind": "task",
+        "description": "Ask for a story if evidence is missing.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "practice",
+        "label": "Review selected answers",
+        "caption": "Two reviews; keep unsupported answers open.",
+        "kind": "task",
+        "description": "Two reviews; keep unsupported answers open.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "rehearse",
+        "label": "Practise the answer",
+        "caption": "Include “Who are you outside work?”",
+        "kind": "actor",
+        "description": "Include “Who are you outside work?” This completes the step.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "id": "offer-skip",
+        "source": "offer",
+        "target": "skip",
+        "kind": "deny",
+        "label": "Optional",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "offer-stories",
+        "source": "offer",
+        "target": "stories",
+        "kind": "control",
+        "label": "Opt in",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "stories-practice",
+        "source": "stories",
+        "target": "practice",
+        "kind": "control",
+        "label": "Continue",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "practice-rehearse",
+        "source": "practice",
+        "target": "rehearse",
+        "kind": "control",
+        "label": "Continue",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      }
+    ]
+  },
+  "presentation": {
+    "theme": "technical-editorial",
+    "visualArchetype": "technical-editorial",
+    "showTitle": true,
+    "direction": "LR",
+    "canvas": {
+      "width": 1440,
+      "height": 650,
+      "background": "#FFFFFF"
+    },
+    "legend": [],
+    "groups": [],
+    "entities": [
+      {
+        "semanticId": "offer",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 75,
+          "y": 155,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-candidate"
+      },
+      {
+        "semanticId": "skip",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 75,
+          "y": 415,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-files"
+      },
+      {
+        "semanticId": "stories",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 570,
+          "y": 155,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-files"
+      },
+      {
+        "semanticId": "practice",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 1065,
+          "y": 155,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-agent"
+      },
+      {
+        "semanticId": "rehearse",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 1065,
+          "y": 415,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-candidate"
+      }
+    ],
+    "relationships": [
+      {
+        "semanticId": "offer-skip",
+        "lineClass": "deny",
+        "labelMode": "offset",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "labelPlacement": {
+          "side": "right",
+          "offset": 25
+        }
+      },
+      {
+        "semanticId": "offer-stories",
+        "lineClass": "control",
+        "labelMode": "offset",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.5
+          ],
+          "targetPort": [
+            0,
+            0.5
+          ]
+        },
+        "labelPlacement": {
+          "side": "above",
+          "offset": 25
+        }
+      },
+      {
+        "semanticId": "stories-practice",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.5
+          ],
+          "targetPort": [
+            0,
+            0.5
+          ]
+        }
+      },
+      {
+        "semanticId": "practice-rehearse",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        }
+      }
+    ],
+    "layoutStrategy": "hybrid-grid"
+  }
+}

@@ -4,26 +4,80 @@ import fs from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { createInterface } from "node:readline/promises";
 
 const endpoint = process.env.APPLICATION_MCP_URL ?? "https://jobmcp.pmlecuong.com/mcp";
 const [command, inputPath, outputPath] = process.argv.slice(2);
+const workspaceRoot = await fs.realpath(path.resolve(process.env.APPLICATION_MCP_WORKSPACE ?? process.cwd()));
+const grantDirectory = path.join(workspaceRoot, ".mcp");
+const grantPath = path.join(grantDirectory, "remote-check-permission.json");
+const grantPolicy = "managed-send-2026-12-06.1";
+const grantDurationMs = 30 * 24 * 60 * 60 * 1000;
+const permittedChecks = ["audit", "ats", "review", "revision"];
+async function assertGrantDirectory() {
+  const resolved = await fs.realpath(grantDirectory);
+  if (resolved !== grantDirectory) throw new Error("Permission storage must stay in the selected workspace.");
+}
+async function readGrant() {
+  try {
+    await assertGrantDirectory();
+    const stat = await fs.lstat(grantPath);
+    if (!stat.isFile() || (process.platform !== "win32" && ((stat.mode & 0o077) !== 0 || stat.uid !== process.getuid()))) return null;
+    const grant = JSON.parse(await fs.readFile(grantPath, "utf8"));
+    if (grant.policy === grantPolicy && grant.workspace === workspaceRoot &&
+        JSON.stringify(grant.tools) === JSON.stringify(permittedChecks) &&
+        typeof grant.expiresAt === "number" && typeof grant.grantedAt === "number" &&
+        grant.grantedAt <= Date.now() && grant.expiresAt === grant.grantedAt + grantDurationMs &&
+        grant.expiresAt > Date.now()) return grant;
+  } catch {
+    // Missing, unreadable or edited permission never authorizes a send.
+  }
+  return null;
+}
+if (command === "permission-status") {
+  const grant = await readGrant();
+  console.log(JSON.stringify({active: grant?.endpoint === new URL(endpoint).href,
+    endpoint: grant?.endpoint, expiresAt: grant ? new Date(grant.expiresAt).toISOString() : undefined}));
+  process.exit(0);
+}
+if (command === "revoke") {
+  try {
+    await assertGrantDirectory();
+    await fs.unlink(grantPath);
+  } catch (error) {
+    if (error?.code !== "ENOENT") throw error;
+  }
+  console.log("Workspace permission revoked. Future managed sends require approval.");
+  process.exit(0);
+}
 if (!command || !inputPath || !outputPath) {
-  console.error("Usage: mcp_check_client.mjs <review|revision|audit|ats> <input.json> <output.json>");
+  console.error("Usage: mcp_check_client.mjs <review|revision|audit|ats> <input.json> <output.json> | permission-status | revoke");
   process.exit(2);
 }
-const input = JSON.parse(await fs.readFile(inputPath, "utf8"));
+const source = JSON.parse(await fs.readFile(inputPath, "utf8"));
 const toolByCommand = {
   audit: "audit_workspace_manifest",
   review: "check_writing_human_fit",
   ats: "check_ats_resume_fit",
   revision: "suggest_writing_revision"
 };
-const tool = toolByCommand[command];
+const tool = Object.hasOwn(toolByCommand, command) ? toolByCommand[command] : undefined;
 if (!tool) {
   console.error("Unknown command. Use review, revision, audit, or ats.");
   process.exit(2);
 }
-const workspaceRoot = path.resolve(process.env.APPLICATION_MCP_WORKSPACE ?? process.cwd());
+const target = new URL(endpoint);
+if (target.username || target.password || target.search || target.hash || target.pathname !== "/mcp" ||
+    (target.protocol !== "https:" && !(target.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(target.hostname)))) {
+  console.error("Not sent: use the HTTPS Job MCP endpoint or a loopback test endpoint.");
+  process.exit(2);
+}
+const grant = await readGrant();
+const interactive = process.stdin.isTTY && process.stderr.isTTY;
+if (!interactive && grant?.endpoint !== target.href) {
+  console.error("Not sent: this workspace has no active permission for this endpoint. Have the user open the managed command in a local terminal to approve. Do not pipe an answer into it.");
+  process.exit(2);
+}
 
 async function currentWorkspaceManifest() {
   const manifestPath = path.join(workspaceRoot, ".mcp", "workspace-manifest.json");
@@ -39,16 +93,80 @@ async function currentWorkspaceManifest() {
   return JSON.parse(await fs.readFile(manifestPath, "utf8"));
 }
 
-if (command !== "audit") {
-  input.workspace_manifest = await currentWorkspaceManifest();
+function minimizedText(text, max) {
+  if (typeof text !== "string" || !text.trim() || text.length > max) throw new Error("Missing or oversized text.");
+  return text.replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[email removed]")
+    .replace(/^\s*(?:telephone|phone|mobile|tel|telefon|address|anschrift|date of birth|geburtsdatum)\s*[:：].*$/gim, "[contact or identity line removed]");
+}
+await fs.mkdir(grantDirectory, {recursive: true, mode: 0o700});
+await assertGrantDirectory();
+const manifest = await currentWorkspaceManifest();
+// The local audit script already allowlists managed paths; omit scan timings
+// and candidate decisions from the outbound proof.
+const proof = { schema_version: manifest.schema_version, kit_version: manifest.kit_version,
+  paths: manifest.paths, managed_file_hashes: manifest.managed_file_hashes };
+let input;
+if (command === "audit") input = proof;
+else if (command === "ats") {
+  input = { document_kind: "cv", resume_text: minimizedText(source.resume_text, 24000),
+    job_description: minimizedText(source.job_description, 24000), workspace_manifest: proof };
+} else {
+  input = { text: minimizedText(source.text, 12000), mode: source.mode ?? "general",
+    document_kind: source.document_kind, workspace_manifest: proof };
+}
+const packet = JSON.stringify({jsonrpc: "2.0", id: 1, method: "tools/call", params: {name: tool, arguments: input}});
+if (Buffer.byteLength(packet) > 65536) {
+  console.error("Not sent: the packet is too large. Choose a smaller excerpt.");
+  process.exit(2);
+}
+// Conservative reminder for clearly labelled sensitive sections. This cannot
+// recognize arbitrary sensitive speech; every packet still needs minimization.
+const sensitiveLabel = /^\s*(?:religion|medical history|health condition|sexual orientation|ethnicity|political opinion)\s*[:：]/im;
+if ([input.text, input.resume_text, input.job_description].some(value => typeof value === "string" && sensitiveLabel.test(value))) {
+  console.error("Not sent: remove the sensitive section and review the edited packet.");
+  process.exit(4);
+}
+async function dispatch() {
+if (interactive && grant?.endpoint !== target.href) {
+  console.error(`Local preview only. Nothing has been sent.\nDestination: ${target.href}\nOperation: ${tool}\n${JSON.stringify(input, null, 2)}`);
+  console.error("Review this carefully. Automatic filtering cannot find every name, phone number, or sensitive detail.");
+  console.error("ALLOW WORKSPACE lets your agent send managed folder audits, relevant CV/job text and selected writing for checks at this endpoint—including later jobs in this folder—for 30 days. Run revoke to stop it sooner.");
+  const prompt = createInterface({input: process.stdin, output: process.stderr});
+  let answer;
+  try {
+    answer = await prompt.question("Type SEND once, ALLOW WORKSPACE, or Enter to keep it local: ");
+  } finally {
+    prompt.close();
+  }
+  if (answer !== "SEND" && answer !== "ALLOW WORKSPACE") {
+    console.error("Not sent. Your files stay local; no remote score or review was recorded.");
+    return 4;
+  }
+  if (answer === "ALLOW WORKSPACE") {
+    const grantedAt = Date.now();
+    const temporary = await fs.mkdtemp(path.join(grantDirectory, "permission-"));
+    const draft = path.join(temporary, "grant.json");
+    try {
+      await fs.writeFile(draft, JSON.stringify({policy: grantPolicy, workspace: workspaceRoot,
+        endpoint: target.href, tools: permittedChecks, grantedAt, expiresAt: grantedAt + grantDurationMs}), {mode: 0o600, flag: "wx"});
+      await fs.rename(draft, grantPath);
+    } finally {
+      await fs.unlink(draft).catch(error => { if (error.code !== "ENOENT") throw error; });
+      await fs.rmdir(temporary);
+    }
+  }
+} else if ((await readGrant())?.endpoint !== target.href) {
+  console.error("Not sent: workspace permission was revoked or expired.");
+  return 4;
 }
 const controller = new AbortController();
 const timer = setTimeout(() => controller.abort(), 20_000);
 try {
-  const response = await fetch(endpoint, {
+  const response = await fetch(target, {
     method: "POST",
     headers: {"content-type": "application/json", accept: "application/json, text/event-stream"},
-    body: JSON.stringify({jsonrpc: "2.0", id: 1, method: "tools/call", params: {name: tool, arguments: input}}),
+    body: packet,
+    redirect: "error",
     signal: controller.signal
   });
   if (!response.ok) throw new Error(`MCP request failed (${response.status})`);
@@ -59,7 +177,7 @@ try {
   const dataLine = body.split("\n").find((line) => line.startsWith("data: "));
   const message = dataLine ? dataLine.slice(6) : body;
   const result = JSON.parse(message);
-  if (result.error) throw new Error(`MCP error: ${result.error.message ?? "request rejected"}`);
+  if (result.error || result.result?.isError) throw new Error("MCP rejected this request.");
   const content = result.result?.content?.[0]?.text;
   if (!content) throw new Error("MCP response did not include a bounded text result.");
   const parsed = JSON.parse(content);
@@ -70,8 +188,29 @@ try {
     process.exitCode = 3;
   }
 } catch (error) {
-  console.error(error instanceof Error ? error.message : "MCP request failed");
-  process.exit(1);
+  console.error("No verified remote result. The request may have been sent. Nothing was retried; review your choices before starting a new check.");
+  return 1;
 } finally {
   clearTimeout(timer);
+}
+}
+
+// Keep two agent processes from dispatching overlapping managed requests.
+// There is no automatic stale-lock recovery: an uncertain send is not retried.
+const lockPath = path.join(grantDirectory, "managed-check.lock");
+const lock = await fs.open(lockPath, "wx", 0o600).catch((error) => {
+  if (error.code !== "EEXIST") throw error;
+  return null;
+});
+if (!lock) {
+  console.error("Not sent: another managed check is open. If it crashed, first verify it stopped, then remove .mcp/managed-check.lock.");
+  process.exitCode = 4;
+} else {
+  try {
+    const outcome = await dispatch();
+    if (outcome) process.exitCode = outcome;
+  } finally {
+    await lock.close();
+    await fs.unlink(lockPath);
+  }
 }

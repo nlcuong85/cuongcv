@@ -7,28 +7,14 @@ backup_dir="${kit_dir}/backups"
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 out="${backup_dir}/traffic-${stamp}.sqlite"
 
+umask 077
 mkdir -p "${backup_dir}"
-
-ssh "${target}" 'set -e
-test -f /var/lib/mezzo-traffic/traffic.sqlite
-python3 - <<'"'"'PY'"'"'
-import sqlite3
-con = sqlite3.connect("/var/lib/mezzo-traffic/traffic.sqlite")
-result = con.execute("PRAGMA quick_check").fetchone()[0]
-con.close()
-raise SystemExit(0 if result == "ok" else 1)
-PY
-'
-
-scp "${target}:/var/lib/mezzo-traffic/traffic.sqlite" "${out}"
-
-python3 - "${out}" <<'PY'
-import sqlite3
-import sys
-con = sqlite3.connect(sys.argv[1])
-result = con.execute("PRAGMA quick_check").fetchone()[0]
-con.close()
-raise SystemExit(0 if result == "ok" else 1)
-PY
+temp="$(mktemp "${backup_dir}/.traffic-backup.XXXXXX")"
+trap 'rm -f -- "${temp}"' EXIT
+ssh -o BatchMode=yes "${target}" 'python3 - /var/lib/mezzo-traffic/traffic.sqlite -' \
+  < "${kit_dir}/scripts/sqlite_snapshot.py" > "${temp}"
+python3 "${kit_dir}/scripts/sqlite_snapshot.py" "${temp}"
+# Link a new snapshot without overwriting an earlier backup.
+ln "${temp}" "${out}"
 du -h "${out}"
 echo "Backup written: ${out}"

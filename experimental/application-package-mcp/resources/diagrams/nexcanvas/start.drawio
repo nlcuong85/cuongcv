@@ -1,0 +1,53 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="NexCanvas Draw.io" agent="nexcanvas-drawio/2.0" version="2.0" type="device" modified="2026-12-06T19:41:46Z" nc-model-hash="345b4bd12406a6fe00bd4cab83b0dfcb61ade9e95455cad81fe5be5cbc4e186f" nc-model-schema-version="3.0" nc-route="product-ui/user-flow" nc-view-intent="workflow" nc-visual-archetype="technical-editorial" nc-layout-strategy="compact-pipeline" pageWidth="1440" pageHeight="480" nc-semantic-hash="34ed37803b399d875b1655a95d88ff8750c1d4e5c3b5d78f6d70e9608e16785a">
+  <diagram id="nexcanvas-page-1" name="Workflow">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1440" pageHeight="480" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="nc-background" value="" style="fillColor=#FFFFFF;strokeColor=none;pointerEvents=0;locked=1;" vertex="1" parent="1" nc-kind="background" tags="qa-background">
+          <mxGeometry x="0.0" y="0.0" width="1440.0" height="480.0" as="geometry" />
+        </mxCell>
+        <mxCell id="nc-title" value="&lt;b&gt;Your first workspace&lt;/b&gt;&lt;br&gt;&lt;font size='3' color='#475569'&gt;Start with one folder you control. The local agent verifies the kit before asking for your CV.&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=28;" vertex="1" parent="1" nc-kind="title" tags="qa-illustrative">
+          <mxGeometry x="58.0" y="28.0" width="1324.0" height="66.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-choose" value="&lt;b&gt;1 · Open a folder&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:17px;color:#27364c&quot;&gt;Pick an empty folder you control.&lt;/span&gt;" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;shadow=0;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2262%22%20height%3D%2262%22%20rx%3D%2210%22%20fill%3D%22%23E9F4FF%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%230866AA%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2219%22%20r%3D%228%22%2F%3E%3Cpath%20d%3D%22M16%2052v-6a16%2016%200%200%201%2032%200v6%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E%0A;imageWidth=30;imageHeight=30;imageAlign=left;imageVerticalAlign=middle;spacingLeft=42;fontSize=20;" vertex="1" parent="1" nc-kind="node" nc-node-kind="actor" nc-model-id="choose" nc-boundary="" nc-asset-ref="jobmcp-candidate" qa-primary="true" tags="qa-primary">
+          <mxGeometry x="48.0" y="172.0" width="260.0" height="125.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-allow" value="&lt;b&gt;2 · Approve setup&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:17px;color:#27364c&quot;&gt;The agent cannot grant itself access.&lt;/span&gt;" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;shadow=0;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2262%22%20height%3D%2262%22%20rx%3D%2210%22%20fill%3D%22%23ECFDF3%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23087545%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%2211%22%20y%3D%2212%22%20width%3D%2242%22%20height%3D%2240%22%20rx%3D%223%22%2F%3E%3Cpath%20d%3D%22m19%2025%204%204%207-8m-11%2021%204%204%207-8m6-12h9m-9%2017h9%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E%0A;imageWidth=30;imageHeight=30;imageAlign=left;imageVerticalAlign=middle;spacingLeft=42;fontSize=20;" vertex="1" parent="1" nc-kind="node" nc-node-kind="task" nc-model-id="allow" nc-boundary="" nc-asset-ref="jobmcp-gates" qa-primary="true" tags="qa-primary">
+          <mxGeometry x="380.0" y="172.0" width="260.0" height="125.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-install" value="&lt;b&gt;3 · Install the kit&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:17px;color:#27364c&quot;&gt;Download and verify the archive.&lt;/span&gt;" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;shadow=0;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2262%22%20height%3D%2262%22%20rx%3D%2210%22%20fill%3D%22%23E9F4FF%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%230866AA%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14%2015h36v40H14zm9-5h18v10H23zm0%2020%204%204%207-7m-11%2017%204%204%207-7m4-10h6m-6%2014h6%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E%0A;imageWidth=30;imageHeight=30;imageAlign=left;imageVerticalAlign=middle;spacingLeft=42;fontSize=20;" vertex="1" parent="1" nc-kind="node" nc-node-kind="task" nc-model-id="install" nc-boundary="" nc-asset-ref="jobmcp-kit" qa-primary="true" tags="qa-primary">
+          <mxGeometry x="712.0" y="172.0" width="260.0" height="125.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-audit" value="&lt;b&gt;4 · Verify the setup&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:17px;color:#27364c&quot;&gt;Setup is complete after the kit passes audit.&lt;/span&gt;" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;shadow=0;spacing=8;shape=label;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2262%22%20height%3D%2262%22%20rx%3D%2210%22%20fill%3D%22%23E9F4FF%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%230866AA%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M17%208h19l12%2012v35H17zM36%208v12h12m-23%2017%205%205%2010-12%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E%0A;imageWidth=30;imageHeight=30;imageAlign=left;imageVerticalAlign=middle;spacingLeft=42;fontSize=20;" vertex="1" parent="1" nc-kind="node" nc-node-kind="task" nc-model-id="audit" nc-boundary="" nc-asset-ref="jobmcp-receipt" qa-primary="true" tags="qa-primary">
+          <mxGeometry x="1044.0" y="172.0" width="260.0" height="125.0" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-choose-allow" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;strokeWidth=3.2;endSize=9;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="control" nc-model-id="choose-allow" nc-label-mode="none" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="qa-primary-flow" source="node-choose" target="node-allow">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="344.0" y="234.5" />
+              <mxPoint x="344.0" y="234.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-allow-install" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;strokeWidth=3.2;endSize=9;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="control" nc-model-id="allow-install" nc-label-mode="none" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="qa-primary-flow" source="node-allow" target="node-install">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="676.0" y="234.5" />
+              <mxPoint x="676.0" y="234.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-install-audit" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;strokeWidth=3.2;endSize=9;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="control" nc-model-id="install-audit" nc-label-mode="none" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="qa-primary-flow" source="node-install" target="node-audit">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1008.0" y="234.5" />
+              <mxPoint x="1008.0" y="234.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -40,9 +40,9 @@ It aggregates:
 
 - Nginx Proxy Manager access logs for selected WordPress sites.
 - Docker network counters for Invidious containers.
-- Job MCP `MCP_METRIC` and `MCP_VISIT` container log lines. New `MCP_METRIC` events include only coarse Cloudflare country/region/city alongside the method/tool/status/outcome; the collector rolls these into minute-bucket city-and-operation counts.
+- Job MCP `MCP_METRIC` and `MCP_TRAFFIC_V2` container log lines. The collector does not read legacy `MCP_VISIT` events for the new request projection. Geography is optional and is trusted only when the serving app explicitly enables an isolated ingress.
 
-The collector writes a private-to-public snapshot (`/var/lib/mezzo-traffic/public/jobmcp-usage.json`) containing the rolling 30-day successful-check total and coverage timestamps, plus rounded /mcp request counts. The public view lists at most five network-origin cities, each with at least ten distinct visitor hashes. Website metrics remain private. Old HTTP metrics are kept but never treated as proof of success. The dashboard separates verified outcomes and tool/protocol operations, successful website page GETs, and network origin for `/mcp` requests. A separate city-and-date selector filters operation counts because the server records coarse origin on each new MCP metric event; city counts are never reconstructed by joining old events by minute. This coverage starts with the updated telemetry and is not retroactive. Tool-share counts are calls, not people; check outcomes are verified successes divided by attempts with outcome telemetry. Tagged cover-letter checks are a subset, never added twice. Network origin cannot establish residence, discovery source, intent, or visitor-to-user conversion.
+The collector writes a private-to-public snapshot (`/var/lib/mezzo-traffic/public/jobmcp-usage.json`) containing the rolling 30-day successful-check total and coverage timestamps, plus rounded /mcp request counts. Public city rows are disabled unless an approved minimum request count is configured with `MEZZO_PUBLIC_CITY_MIN_REQUESTS`. Website metrics remain private. An HTTP response alone is not proof of a successful check. The dashboard separates verified outcomes and tool/protocol operations, successful website page GETs, and network origin for `/mcp` requests. The city-and-date selector filters coarse request-origin counts recorded with the corresponding operation; city counts are not reconstructed by joining old events by minute. Tool-share counts are calls, never people. Tagged cover-letter checks are a subset. Network origin does not establish residence, discovery source, intent or conversion.
 
 ## Privacy boundary
 
@@ -51,9 +51,8 @@ Preserve this boundary when changing the dashboard:
 - Do not log raw IP addresses.
 - Do not log request bodies or response bodies.
 - Do not log CVs, job descriptions, writing text, prompts, cookies, auth headers, or MCP session IDs.
-- `MCP_METRIC` may include only coarse country/region/city for the request that produced that operation; it must not include IP addresses or visitor hashes. `MCP_VISIT` keeps salted visitor hashes in its separate table, never joined to tool counts.
-- Unique visitors are salted hashes emitted by Job MCP.
-- Location analytics use coarse Cloudflare headers such as `cf-ipcity`, `cf-ipcountry`, and `cf-timezone`.
+- `MCP_METRIC` and `MCP_TRAFFIC_V2` must not include IP addresses or visitor hashes. Keep legacy hash data out of new projections and leave existing records untouched pending a retention decision.
+- Do not enable `APPLICATION_MCP_TRUST_EDGE_GEO` on an origin reachable directly by clients with arbitrary headers. A previous successful Cloudflare location transform only proves headers reached the app, not that alternate ingress paths cannot forge them.
 
 Cloudflare Managed Transform status:
 
@@ -73,7 +72,8 @@ Older DB rows from before the transform was enabled may still show city as `unkn
 - `systemd/mezzo/mezzo-traffic-relay.service` — optional local relay on Mezzo.
 - `scripts/install-franklee.sh` — install/update dashboard service on Franklee.
 - `scripts/install-mezzo.sh` — install/update relay and Tailscale Serve route on Mezzo.
-- `scripts/backup-db.sh` — copy Franklee SQLite DB into a timestamped local backup.
+- `scripts/backup-db.sh` — stream a consistent read-only SQLite online backup into a new private local file and verify its integrity.
+- `scripts/plan_aggregate_retention.py` — count affected aggregate rows before a supplied cutoff; never modifies the database or touches raw logs, backups, user files, or legacy data.
 - `scripts/restore-db.sh` — restore a selected backup to Franklee.
 - `tests/test_public_usage_summary.py` — privacy and date-window tests for the public aggregate snapshot.
 - `tests/test_analytics_charts.py` — date bounds, city/tool attribution, call-category separation, time-zone bucketing, monthly rollover, empty data, and payload integration tests for the chart data.

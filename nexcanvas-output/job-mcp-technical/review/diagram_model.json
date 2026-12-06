@@ -1,0 +1,1242 @@
+{
+  "schemaVersion": "3.0",
+  "metadata": {
+    "title": "Selected-text review · from local draft to release",
+    "viewIntent": "sequence",
+    "route": {
+      "family": "behavior",
+      "profile": "sequence"
+    },
+    "audience": "Candidates and maintainers",
+    "deliveryTarget": "engineering-doc",
+    "language": "en",
+    "assumptions": [],
+    "evidenceModel": "source_model.json",
+    "subtitle": "Follow 1–14 down, up, then down. Dashed branches show a stop or a recovery."
+  },
+  "semantics": {
+    "groups": [
+      {
+        "id": "column-0",
+        "label": "01 · Prepare on the device",
+        "kind": "boundary",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "column-1",
+        "label": "02 · Permission and remote review",
+        "kind": "boundary",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "column-2",
+        "label": "03 · Revise and verify locally",
+        "kind": "boundary",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "foundation",
+        "label": "Safety boundaries that apply throughout",
+        "kind": "foundation",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      }
+    ],
+    "entities": [
+      {
+        "id": "ask",
+        "label": "Request a check",
+        "caption": "Choose the job package or writing task.",
+        "kind": "person",
+        "provenance": [
+          {
+            "factId": "ask",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "draft",
+        "label": "Draft on this device",
+        "caption": "Read CV, job and verified evidence. Show the draft and flag missing facts.",
+        "kind": "service",
+        "provenance": [
+          {
+            "factId": "draft",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "proof",
+        "label": "Audit managed files",
+        "caption": "Build the allowlisted version and structure proof.",
+        "kind": "service",
+        "provenance": [
+          {
+            "factId": "proof",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "select",
+        "label": "Select the packet",
+        "caption": "Writing: excerpt and mode. ATS: CV text and current JD. Attach the safe manifest.",
+        "kind": "service",
+        "provenance": [
+          {
+            "factId": "select",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "trim",
+        "label": "Minimize the text",
+        "caption": "Apply size and sensitive-section checks. Review remaining names and details.",
+        "kind": "service",
+        "provenance": [
+          {
+            "factId": "trim",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "trim-stop",
+        "label": "Size or sensitivity limit",
+        "caption": "Stop before sending; narrow the selection.",
+        "kind": "service",
+        "provenance": [
+          {
+            "factId": "trim",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "grant",
+        "label": "Check workspace grant",
+        "caption": "Check workspace, allowed tool, same endpoint and the 30-day expiry.",
+        "kind": "service",
+        "provenance": [
+          {
+            "factId": "grant",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "preview",
+        "label": "Resolve permission",
+        "caption": "A valid grant covers managed sends. Otherwise preview fields, destination and operation.",
+        "kind": "person",
+        "provenance": [
+          {
+            "factId": "preview",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "preview-stop",
+        "label": "Decline or revoke",
+        "caption": "Continue locally. No remote review or score.",
+        "kind": "service",
+        "provenance": [
+          {
+            "factId": "preview",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "send",
+        "label": "Authorize transmission",
+        "caption": "SEND once or ALLOW WORKSPACE enables a new grantless send; Enter keeps it local.",
+        "kind": "service",
+        "provenance": [
+          {
+            "factId": "send",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "call",
+        "label": "POST /mcp · tools/call",
+        "caption": "Route ATS fit, writing feedback or revision. Never send photos or private archives.",
+        "kind": "service",
+        "provenance": [
+          {
+            "factId": "call",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "check",
+        "label": "Verify manifest and review",
+        "caption": "Reject stale proof. Process selected text transiently with the private checker.",
+        "kind": "service",
+        "provenance": [
+          {
+            "factId": "check",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "check-stop",
+        "label": "Missing or stale proof",
+        "caption": "No score. Repair locally and repeat audit.",
+        "kind": "service",
+        "provenance": [
+          {
+            "factId": "check",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "result",
+        "label": "Return feedback",
+        "caption": "ATS: score, matches and gaps. Writing: issues, risk and revision guidance.",
+        "kind": "service",
+        "provenance": [
+          {
+            "factId": "result",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "revise",
+        "label": "Revise locally",
+        "caption": "Ask before adding an unconfirmed skill or story. Keep local sources on the device.",
+        "kind": "service",
+        "provenance": [
+          {
+            "factId": "revise",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "record",
+        "label": "Record the current review",
+        "caption": "Bind the local evidence to the edited text; a changed document needs current review.",
+        "kind": "service",
+        "provenance": [
+          {
+            "factId": "record",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "record-stop",
+        "label": "No valid receipt",
+        "caption": "An error is not evidence. Retry or keep draft.",
+        "kind": "service",
+        "provenance": [
+          {
+            "factId": "record",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "loops",
+        "label": "Meet the document rule",
+        "caption": "CV: 1 review. Letter: 3 distinct rounds. Interview: 2. General text: 1–3 as chosen.",
+        "kind": "service",
+        "provenance": [
+          {
+            "factId": "loops",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "ready",
+        "label": "Report what is ready",
+        "caption": "Check output, visual evidence and local receipts. ATS is advisory, never a hiring verdict.",
+        "kind": "person",
+        "provenance": [
+          {
+            "factId": "ready",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "ready-stop",
+        "label": "Evidence missing",
+        "caption": "Explain which release check remains open.",
+        "kind": "service",
+        "provenance": [
+          {
+            "factId": "ready",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "rule-0",
+        "label": "Originals stay local",
+        "caption": "CV files, photos, signatures, drafts and private notes stay in the candidate folder.",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "rule-1",
+        "label": "Separate authority",
+        "caption": "The client controls file access. Job MCP cannot read the device or grant permission.",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "rule-2",
+        "label": "Aggregate counts only",
+        "caption": "Public usage reports count completed checks, not people. Page views and setup are excluded.",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "id": "step-1",
+        "source": "ask",
+        "target": "draft",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "draft",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "step-2",
+        "source": "draft",
+        "target": "proof",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "proof",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "step-3",
+        "source": "proof",
+        "target": "select",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "select",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "step-4",
+        "source": "select",
+        "target": "trim",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "trim",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "branch-trim",
+        "source": "trim",
+        "target": "trim-stop",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "trim",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "step-5",
+        "source": "trim",
+        "target": "grant",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "grant",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "step-6",
+        "source": "grant",
+        "target": "preview",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "preview",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "branch-preview",
+        "source": "preview",
+        "target": "preview-stop",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "preview",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "step-7",
+        "source": "preview",
+        "target": "send",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "send",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "step-8",
+        "source": "send",
+        "target": "call",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "call",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "step-9",
+        "source": "call",
+        "target": "check",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "check",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "branch-check",
+        "source": "check",
+        "target": "check-stop",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "check",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "step-10",
+        "source": "check",
+        "target": "result",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "result",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "step-11",
+        "source": "result",
+        "target": "revise",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "revise",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "step-12",
+        "source": "revise",
+        "target": "record",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "record",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "branch-record",
+        "source": "record",
+        "target": "record-stop",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "record",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "step-13",
+        "source": "record",
+        "target": "loops",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "loops",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "step-14",
+        "source": "loops",
+        "target": "ready",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "ready",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "branch-ready",
+        "source": "ready",
+        "target": "ready-stop",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "ready",
+            "confidence": "confirmed"
+          }
+        ]
+      }
+    ]
+  },
+  "presentation": {
+    "theme": "microsoft-reference",
+    "visualArchetype": "provider-neutral-reference",
+    "showTitle": true,
+    "direction": "LR",
+    "canvas": {
+      "width": 2280,
+      "height": 1620,
+      "background": "#FFFFFF"
+    },
+    "legend": [],
+    "groups": [
+      {
+        "semanticId": "column-0",
+        "presentation": "phase-column",
+        "order": 0,
+        "weight": 1
+      },
+      {
+        "semanticId": "column-1",
+        "presentation": "phase-column",
+        "order": 1,
+        "weight": 1
+      },
+      {
+        "semanticId": "column-2",
+        "presentation": "phase-column",
+        "order": 2,
+        "weight": 1
+      },
+      {
+        "semanticId": "foundation",
+        "presentation": "foundation-band",
+        "order": 9
+      }
+    ],
+    "entities": [
+      {
+        "semanticId": "ask",
+        "boundary": "column-0",
+        "presentation": "service-icon",
+        "assetRef": "jobmcp-candidate",
+        "importance": "primary",
+        "layout": {
+          "x": 91,
+          "y": 211,
+          "width": 288,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "draft",
+        "boundary": "column-0",
+        "presentation": "service-icon",
+        "assetRef": "jobmcp-files",
+        "importance": "primary",
+        "layout": {
+          "x": 91,
+          "y": 435,
+          "width": 288,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "proof",
+        "boundary": "column-0",
+        "presentation": "service-icon",
+        "assetRef": "jobmcp-gates",
+        "importance": "primary",
+        "layout": {
+          "x": 91,
+          "y": 659,
+          "width": 288,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "select",
+        "boundary": "column-0",
+        "presentation": "service-icon",
+        "assetRef": "jobmcp-agent",
+        "importance": "primary",
+        "layout": {
+          "x": 91,
+          "y": 883,
+          "width": 288,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "trim",
+        "boundary": "column-0",
+        "presentation": "service-icon",
+        "assetRef": "jobmcp-files",
+        "importance": "primary",
+        "layout": {
+          "x": 91,
+          "y": 1107,
+          "width": 288,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "trim-stop",
+        "boundary": "column-0",
+        "presentation": "service-icon",
+        "assetRef": "jobmcp-receipt",
+        "importance": "primary",
+        "layout": {
+          "x": 484,
+          "y": 1209,
+          "width": 215,
+          "height": 119
+        }
+      },
+      {
+        "semanticId": "grant",
+        "boundary": "column-1",
+        "presentation": "service-icon",
+        "assetRef": "jobmcp-gates",
+        "importance": "primary",
+        "layout": {
+          "x": 822,
+          "y": 1107,
+          "width": 288,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "preview",
+        "boundary": "column-1",
+        "presentation": "service-icon",
+        "assetRef": "jobmcp-candidate",
+        "importance": "primary",
+        "layout": {
+          "x": 822,
+          "y": 883,
+          "width": 288,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "preview-stop",
+        "boundary": "column-1",
+        "presentation": "service-icon",
+        "assetRef": "jobmcp-receipt",
+        "importance": "primary",
+        "layout": {
+          "x": 1215,
+          "y": 883,
+          "width": 215,
+          "height": 119
+        }
+      },
+      {
+        "semanticId": "send",
+        "boundary": "column-1",
+        "presentation": "service-icon",
+        "assetRef": "jobmcp-agent",
+        "importance": "primary",
+        "layout": {
+          "x": 822,
+          "y": 659,
+          "width": 288,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "call",
+        "boundary": "column-1",
+        "presentation": "service-icon",
+        "assetRef": "jobmcp-mcp",
+        "importance": "primary",
+        "layout": {
+          "x": 822,
+          "y": 435,
+          "width": 288,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "check",
+        "boundary": "column-1",
+        "presentation": "service-icon",
+        "assetRef": "jobmcp-gates",
+        "importance": "primary",
+        "layout": {
+          "x": 822,
+          "y": 211,
+          "width": 288,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "check-stop",
+        "boundary": "column-1",
+        "presentation": "service-icon",
+        "assetRef": "jobmcp-receipt",
+        "importance": "primary",
+        "layout": {
+          "x": 1215,
+          "y": 313,
+          "width": 215,
+          "height": 119
+        }
+      },
+      {
+        "semanticId": "result",
+        "boundary": "column-2",
+        "presentation": "service-icon",
+        "assetRef": "jobmcp-receipt",
+        "importance": "primary",
+        "layout": {
+          "x": 1553,
+          "y": 211,
+          "width": 288,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "revise",
+        "boundary": "column-2",
+        "presentation": "service-icon",
+        "assetRef": "jobmcp-agent",
+        "importance": "primary",
+        "layout": {
+          "x": 1553,
+          "y": 435,
+          "width": 288,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "record",
+        "boundary": "column-2",
+        "presentation": "service-icon",
+        "assetRef": "jobmcp-receipt",
+        "importance": "primary",
+        "layout": {
+          "x": 1553,
+          "y": 659,
+          "width": 288,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "record-stop",
+        "boundary": "column-2",
+        "presentation": "service-icon",
+        "assetRef": "jobmcp-receipt",
+        "importance": "primary",
+        "layout": {
+          "x": 1946,
+          "y": 659,
+          "width": 215,
+          "height": 119
+        }
+      },
+      {
+        "semanticId": "loops",
+        "boundary": "column-2",
+        "presentation": "service-icon",
+        "assetRef": "jobmcp-gates",
+        "importance": "primary",
+        "layout": {
+          "x": 1553,
+          "y": 883,
+          "width": 288,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "ready",
+        "boundary": "column-2",
+        "presentation": "service-icon",
+        "assetRef": "jobmcp-candidate",
+        "importance": "primary",
+        "layout": {
+          "x": 1553,
+          "y": 1107,
+          "width": 288,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "ready-stop",
+        "boundary": "column-2",
+        "presentation": "service-icon",
+        "assetRef": "jobmcp-receipt",
+        "importance": "primary",
+        "layout": {
+          "x": 1946,
+          "y": 1107,
+          "width": 215,
+          "height": 119
+        }
+      },
+      {
+        "semanticId": "rule-0",
+        "boundary": "foundation",
+        "presentation": "note",
+        "importance": "support",
+        "layout": {
+          "width": 550,
+          "order": 1
+        }
+      },
+      {
+        "semanticId": "rule-1",
+        "boundary": "foundation",
+        "presentation": "note",
+        "importance": "support",
+        "layout": {
+          "width": 550,
+          "order": 2
+        }
+      },
+      {
+        "semanticId": "rule-2",
+        "boundary": "foundation",
+        "presentation": "note",
+        "importance": "support",
+        "layout": {
+          "width": 550,
+          "order": 3
+        }
+      }
+    ],
+    "relationships": [
+      {
+        "semanticId": "step-1",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "order": 1,
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 1
+      },
+      {
+        "semanticId": "step-2",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "order": 2,
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 2
+      },
+      {
+        "semanticId": "step-3",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "order": 3,
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 3
+      },
+      {
+        "semanticId": "step-4",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "order": 4,
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 4
+      },
+      {
+        "semanticId": "branch-trim",
+        "lineClass": "optional",
+        "labelMode": "none",
+        "importance": "secondary",
+        "layout": {
+          "order": 5,
+          "sourcePort": [
+            1,
+            1
+          ],
+          "targetPort": [
+            0,
+            0.5
+          ]
+        }
+      },
+      {
+        "semanticId": "step-5",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "order": 5,
+          "sourcePort": [
+            1,
+            0.5
+          ],
+          "targetPort": [
+            0,
+            0.5
+          ]
+        },
+        "step": 5
+      },
+      {
+        "semanticId": "step-6",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "order": 6,
+          "sourcePort": [
+            0.5,
+            0
+          ],
+          "targetPort": [
+            0.5,
+            1
+          ]
+        },
+        "step": 6
+      },
+      {
+        "semanticId": "branch-preview",
+        "lineClass": "optional",
+        "labelMode": "none",
+        "importance": "secondary",
+        "layout": {
+          "order": 7,
+          "sourcePort": [
+            1,
+            0.49583333333333335
+          ],
+          "targetPort": [
+            0,
+            0.5
+          ]
+        }
+      },
+      {
+        "semanticId": "step-7",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "order": 7,
+          "sourcePort": [
+            0.5,
+            0
+          ],
+          "targetPort": [
+            0.5,
+            1
+          ]
+        },
+        "step": 7
+      },
+      {
+        "semanticId": "step-8",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "order": 8,
+          "sourcePort": [
+            0.5,
+            0
+          ],
+          "targetPort": [
+            0.5,
+            1
+          ]
+        },
+        "step": 8
+      },
+      {
+        "semanticId": "step-9",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "order": 9,
+          "sourcePort": [
+            0.5,
+            0
+          ],
+          "targetPort": [
+            0.5,
+            1
+          ]
+        },
+        "step": 9
+      },
+      {
+        "semanticId": "branch-check",
+        "lineClass": "optional",
+        "labelMode": "none",
+        "importance": "secondary",
+        "layout": {
+          "order": 10,
+          "sourcePort": [
+            1,
+            1
+          ],
+          "targetPort": [
+            0,
+            0.5
+          ]
+        }
+      },
+      {
+        "semanticId": "step-10",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "order": 10,
+          "sourcePort": [
+            1,
+            0.5
+          ],
+          "targetPort": [
+            0,
+            0.5
+          ]
+        },
+        "step": 10
+      },
+      {
+        "semanticId": "step-11",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "order": 11,
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 11
+      },
+      {
+        "semanticId": "step-12",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "order": 12,
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 12
+      },
+      {
+        "semanticId": "branch-record",
+        "lineClass": "optional",
+        "labelMode": "none",
+        "importance": "secondary",
+        "layout": {
+          "order": 13,
+          "sourcePort": [
+            1,
+            0.49583333333333335
+          ],
+          "targetPort": [
+            0,
+            0.5
+          ]
+        }
+      },
+      {
+        "semanticId": "step-13",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "order": 13,
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 13
+      },
+      {
+        "semanticId": "step-14",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "order": 14,
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 14
+      },
+      {
+        "semanticId": "branch-ready",
+        "lineClass": "optional",
+        "labelMode": "none",
+        "importance": "secondary",
+        "layout": {
+          "order": 15,
+          "sourcePort": [
+            1,
+            0.49583333333333335
+          ],
+          "targetPort": [
+            0,
+            0.5
+          ]
+        }
+      }
+    ],
+    "layoutStrategy": "hybrid-grid"
+  }
+}

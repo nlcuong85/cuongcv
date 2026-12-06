@@ -476,6 +476,8 @@ def cmd_review(args: argparse.Namespace) -> int:
         result_path = root / safe_rel(args.result)
         if not result_path.exists(): raise SystemExit(f"Checker result not found: {result_path}")
         result = json.loads(result_path.read_text(encoding="utf-8"))
+        if not isinstance(result, dict) or result.get("blocked") is True or result.get("riskLevel") not in {"low", "medium", "high"}:
+            raise SystemExit("Review result is not a completed writing check. Run the managed check for this draft before recording it.")
         state.setdefault("review_records", []).append({"at": now(), "document": args.document, "loop": args.loop, "artifact": artifact_rel, "artifact_sha256": digest, "result": result, "result_path": result_path.relative_to(root).as_posix()})
         receipt(state, f"review-{args.document}", [artifact_rel, result_path.relative_to(root).as_posix()], [])
         save(root, state)
@@ -494,6 +496,8 @@ def cmd_record_ats(args: argparse.Namespace) -> int:
     if not result_path.exists():
         raise SystemExit(f"ATS result not found: {result_rel}")
     result = json.loads(result_path.read_text(encoding="utf-8"))
+    if not isinstance(result, dict) or result.get("blocked") is True:
+        raise SystemExit("ATS result is not a completed check. Run the managed check for this CV and job description.")
     score = result.get("score")
     if not isinstance(score, int):
         raise SystemExit("ATS result is invalid: integer score is required.")

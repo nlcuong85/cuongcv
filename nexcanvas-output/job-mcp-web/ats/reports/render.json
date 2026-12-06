@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "2.0",
+  "renderedAt": "2026-12-06T19:41:57Z",
+  "source": "artifacts/diagram.drawio",
+  "output": "artifacts/diagram.drawio.png",
+  "format": "png",
+  "scale": 1.0,
+  "bytes": 96434,
+  "sha256": "9126aba8c429b65f0b2442edaa5be55fff9448c50b352a5657be4e360f7f8196",
+  "dimensions": {
+    "width": 1442,
+    "height": 612
+  },
+  "renderer": "draw.io",
+  "command": [
+    "draw.io",
+    "--export",
+    "--format",
+    "png",
+    "--embed-diagram",
+    "--scale",
+    "1.0",
+    "--border",
+    "0",
+    "--output",
+    "artifacts/diagram.drawio.png",
+    "artifacts/diagram.drawio"
+  ]
+}

@@ -1,0 +1,228 @@
+{
+  "schemaVersion": "3.0",
+  "metadata": {
+    "title": "What leaves your folder?",
+    "viewIntent": "workflow",
+    "route": {
+      "family": "product-ui",
+      "profile": "user-flow"
+    },
+    "audience": "Candidates and maintainers",
+    "deliveryTarget": "engineering-doc",
+    "language": "en",
+    "assumptions": [],
+    "evidenceModel": "source_model.json",
+    "subtitle": "The original files stay with the candidate."
+  },
+  "semantics": {
+    "groups": [],
+    "entities": [
+      {
+        "id": "originals",
+        "label": "Original files",
+        "caption": "CV, photo, notes and drafts stay on the device.",
+        "kind": "actor",
+        "description": "CV, photo, notes and drafts stay on the device.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "excerpt",
+        "label": "Selected excerpts",
+        "caption": "Remove contact and sensitive details.",
+        "kind": "task",
+        "description": "Remove contact and sensitive details.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "allow",
+        "label": "Sending permitted?",
+        "caption": "",
+        "kind": "decision",
+        "description": "",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "review",
+        "label": "Remote review",
+        "caption": "Feedback comes back; originals do not travel.",
+        "kind": "task",
+        "description": "Feedback comes back; originals do not travel. This completes the step.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "id": "originals-excerpt",
+        "source": "originals",
+        "target": "excerpt",
+        "kind": "control",
+        "label": "Continue",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "excerpt-allow",
+        "source": "excerpt",
+        "target": "allow",
+        "kind": "control",
+        "label": "Continue",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "allow-review",
+        "source": "allow",
+        "target": "review",
+        "kind": "control",
+        "label": "Continue",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      }
+    ]
+  },
+  "presentation": {
+    "theme": "technical-editorial",
+    "visualArchetype": "technical-editorial",
+    "showTitle": true,
+    "direction": "LR",
+    "canvas": {
+      "width": 1440,
+      "height": 580,
+      "background": "#FFFFFF"
+    },
+    "legend": [],
+    "groups": [],
+    "entities": [
+      {
+        "semanticId": "originals",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 70,
+          "y": 145,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-files"
+      },
+      {
+        "semanticId": "excerpt",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 411,
+          "y": 340,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-agent"
+      },
+      {
+        "semanticId": "allow",
+        "importance": "primary",
+        "presentation": "shape",
+        "layout": {
+          "x": 747,
+          "y": 340,
+          "width": 260,
+          "height": 125
+        }
+      },
+      {
+        "semanticId": "review",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 1090,
+          "y": 340,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-mcp"
+      }
+    ],
+    "relationships": [
+      {
+        "semanticId": "originals-excerpt",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0,
+            0.5
+          ]
+        }
+      },
+      {
+        "semanticId": "excerpt-allow",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.5
+          ],
+          "targetPort": [
+            0,
+            0.5
+          ]
+        }
+      },
+      {
+        "semanticId": "allow-review",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.5
+          ],
+          "targetPort": [
+            0,
+            0.5
+          ]
+        }
+      }
+    ],
+    "layoutStrategy": "hybrid-grid"
+  }
+}

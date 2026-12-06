@@ -46,7 +46,7 @@ test('populated analytics charts reveal and dismiss accessible tooltips', async 
   const tooltip = page.getByRole('tooltip');
   const city = page.locator('#scatterChart [data-chart-tip]');
   await city.hover();
-  await expect(tooltip).toHaveText(/Heilbronn.*12 visitor hashes.*42 MCP requests/);
+  await expect(tooltip).toHaveText(/Heilbronn.*4 completed checks.*42 MCP requests/);
   await page.keyboard.press('Escape');
   await expect(tooltip).toBeHidden();
   await page.locator('#trendChart [data-chart-tip]').first().focus();

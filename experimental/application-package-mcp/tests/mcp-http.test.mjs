@@ -85,7 +85,7 @@ async function currentManifest(repoRoot) {
   for (const relative of kitFiles) {
     managed[`application-kit/${relative}`] = digest(await readFile(path.join(repoRoot, "resources/application-kit", relative)));
   }
-  return { schema_version: "1.0", kit_version: "2026.12.04-agent-policy-sync.1", paths, managed_file_hashes: managed };
+  return { schema_version: "1.0", kit_version: "2026.12.06-privacy-preview.1", paths, managed_file_hashes: managed };
 }
 
 async function withClient(port, fn, mode = "legacy") {
@@ -111,6 +111,50 @@ async function withClient(port, fn, mode = "legacy") {
     await client.close();
   }
 }
+
+test("analytics-off fallback retains health and MCP while emitting no usage events", async () => {
+  const port = await new Promise((resolve, reject) => {
+    const socket = createServer();
+    socket.once("error", reject);
+    socket.listen(0, "127.0.0.1", () => {
+      const {port} = socket.address();
+      socket.close(error => error ? reject(error) : resolve(port));
+    });
+  });
+  const data = await mkdtemp(path.join(os.tmpdir(), "jobmcp-usage-off-"));
+  const snapshot = path.join(data, "public-usage.json");
+  await writeFile(snapshot, JSON.stringify({
+    snapshotVersion: 2, generatedAt: new Date().toISOString(), windowDays: 30,
+    successfulChecks: 81, coverageStartedAt: new Date().toISOString()
+  }));
+  const proc = spawn(process.execPath, ["dist/index.js", "--http"], {
+    cwd: root,
+    env: {...process.env, HOST:"127.0.0.1", PORT:String(port), PUBLIC_USAGE_SNAPSHOT_PATH:snapshot, APPLICATION_MCP_DISABLE_USAGE:"1"},
+    stdio:["ignore","pipe","pipe"]
+  });
+  let logs = "";
+  proc.stdout.on("data", chunk => { logs += chunk.toString(); });
+  const closed = new Promise(resolve => proc.once("close", resolve));
+  try {
+    await waitForHealth(port);
+    const response = await fetch(`http://127.0.0.1:${port}/mcp`, {
+      method:"POST", headers:{"content-type":"application/json","accept":"application/json, text/event-stream"},
+      body: JSON.stringify({jsonrpc:"2.0",id:1,method:"initialize",params:{
+        protocolVersion:"2025-11-25", capabilities:{}, clientInfo:{name:"usage-off-test", version:"1"}
+      }})
+    });
+    assert.equal(response.status, 200);
+    const content = await response.text();
+    assert.match(content, /student-application-ai-helper/);
+    const home = await fetch(`http://127.0.0.1:${port}/`);
+    assert.equal(home.status, 200);
+    assert.match(await home.text(), /Numbers are temporarily unavailable/);
+  } finally {
+    proc.kill();
+    await closed;
+  }
+  assert.doesNotMatch(logs, /(?:MCP_METRIC|MCP_TRAFFIC_V2|MCP_VISIT) \{/);
+});
 
 test("HTTP MCP exposes student helper tools and keeps private checker rules out of the kit", async () => {
   const reservation = await new Promise((resolve, reject) => {
@@ -182,8 +226,8 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
     assert.match(landing, /Numbers are temporarily unavailable/);
     assert.doesNotMatch(landing, /About 185 visitors/);
     assert.match(landing, /Job MCP by pmlecuong/);
-    assert.match(landing, /Real evidence\. Stronger applications/);
-    assert.match(landing, /Draft local\. Review selected text/);
+    assert.match(landing, /Found a job you want to apply for\?/);
+    assert.match(landing, /Your original CV stays in your folder/);
     assert.match(landing, /Start setup/);
     assert.match(landing, /See examples/);
     assert.match(landing, /Useful feedback without sending the whole folder/);
@@ -200,7 +244,7 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
     assert.doesNotMatch(landing, /Full Kit Bundle/);
     assert.doesNotMatch(landing, /Client Skill JSON/);
     assert.doesNotMatch(landing, /No checker scripts returned/i);
-    assert.match(landing, /https:\/\/jobmcp\.pmlecuong\.com\//);
+    assert.match(landing, /href="\/start"/);
     assert.match(landing, /href="\/technical-flow"/);
     assert.match(landing, /Built by pmlecuong\.com/);
     assert.doesNotMatch(landing, /CV \/ resume/);
@@ -211,25 +255,27 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
     assert.match(faviconResponse.headers.get("content-type"), /image\/svg\+xml/);
     assert.match(faviconResponse.headers.get("cache-control"), /max-age=86400/);
     const favicon = await faviconResponse.text();
-    assert.match(favicon, /Job MCP pink suitcase/);
-    assert.match(favicon, /#ff79b5/i);
-    assert.match(favicon, /<rect x="13" y="19" width="38" height="34"/);
+    assert.match(favicon, /viewBox="0 0 32 32"/);
+    assert.match(favicon, /<path /);
+    assert.doesNotMatch(favicon, /suitcase/i);
 
     await writeFile(path.join(dataDir, "public-usage.json"), JSON.stringify({
-      generatedAt: new Date().toISOString(), windowDays: 30, successfulChecks: 45,
+      snapshotVersion: 2, generatedAt: new Date().toISOString(), windowDays: 30, successfulChecks: 45,
       coverageStartedAt: new Date(Date.now() - 86400000).toISOString(),
-      mcpRequests: { total: 3860, topCities: [
+      mcpRequests: { coverageStartedAt: new Date(Date.now() - 86400000).toISOString(), total: 3860, topCities: [
         { city: "Heilbronn", country: "DE", requests: 970 },
         { city: "DoNotExpose", country: "DE", requests: 5 }
       ] }
     }));
     const populatedLanding = await fetch(`http://127.0.0.1:${port}/`).then((response) => response.text());
-    assert.match(populatedLanding, /Verified checks tracked since/);
-    assert.match(populatedLanding, />45<\/strong><span>successful MCP checks/);
-    assert.match(populatedLanding, /not a full 30-day total/);
-    assert.match(populatedLanding, /About 3,860 total requests/);
-    assert.match(populatedLanding, /Heilbronn, DE<\/span><strong>~970/);
-    assert.doesNotMatch(populatedLanding, /DoNotExpose|Website reach|About \d+ people|public-usage\.json/);
+    assert.match(populatedLanding, /Total MCP calls<\/dt><dd>3,860<\/dd>/);
+    assert.match(populatedLanding, /Successful MCP checks<\/dt><dd>45<\/dd>/);
+    assert.match(populatedLanding, /Tracked since/);
+    assert.doesNotMatch(populatedLanding, /MCP requests by city|Heilbronn, DE|DoNotExpose|Website reach|About \d+ people|public-usage\.json/);
+    const notice = await fetch(`http://127.0.0.1:${port}/privacy`).then(response => response.text());
+    assert.match(notice, /Le Cuong Nguyen operates Job MCP/);
+    assert.match(notice, /href="mailto:nlcuong999@gmail\.com"/);
+    assert.match(notice, /without a city breakdown/);
     assert.equal((await fetch(`http://127.0.0.1:${port}/api/public-usage`)).status, 404);
     await writeFile(path.join(dataDir, "public-usage.json"), JSON.stringify({
       generatedAt: new Date().toISOString(), windowDays: 30, visits: 123, estimatedVisitors: 9
@@ -272,7 +318,7 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
     assert.match(docsPage, /href="\/favicon\.svg"/);
     assert.match(docsPage, /Latest product updates/);
     assert.match(docsPage, /Agent-led first setup/);
-    assert.match(docsPage, /Current local build:[\s\S]*2026\.12\.04-agent-policy-sync\.1/);
+    assert.match(docsPage, /Current local build:[\s\S]*2026\.12\.06-privacy-preview\.1/);
     assert.match(docsPage, /Start with your folder; the agent handles connection/);
     assert.match(docsPage, /What the local application kit prepares/);
     assert.match(docsPage, /Available MCP tools/);
@@ -669,7 +715,7 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
       const healthResult = await client.callTool({ name: "health", arguments: {} });
       const health = JSON.parse(healthResult.content[0].text);
       assert.equal(health.ok, true);
-      assert.equal(health.version, "0.2.37");
+      assert.equal(health.version, "0.2.38");
     }, "auto");
 
     const promptsPage = await fetch(`http://127.0.0.1:${port}/sample-prompts`, { redirect: "manual" });
@@ -678,11 +724,20 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
 
     const technicalFlow = await fetch(`http://127.0.0.1:${port}/technical-flow`).then((response) => response.text());
     assert.match(technicalFlow, /How the local workflow and review boundary work/);
-    assert.match(technicalFlow, /private-checker-flow\.svg/);
+    assert.match(technicalFlow, /nexcanvas\/technical-review\.png/);
     assert.doesNotMatch(technicalFlow, /local-first-human-flow\.puml/);
-    assert.match(technicalFlow, /bootstrap-scaffolding-flow\.puml/);
+    assert.doesNotMatch(technicalFlow, /bootstrap-scaffolding-flow\.(?:puml|svg)/);
     assert.match(technicalFlow, /How a human prompt creates the local foundation/);
-    assert.match(technicalFlow, /bootstrap-scaffolding-flow\.svg/);
+    assert.ok(technicalFlow.includes("/assets/nexcanvas/technical-bootstrap.png"));
+    for (const name of ["start", "package", "ats", "interview", "privacy", "technical-bootstrap", "technical-review"]) {
+      const png = await fetch(`http://127.0.0.1:${port}/assets/nexcanvas/${name}.png`);
+      assert.equal(png.status, 200);
+      assert.equal(png.headers.get("content-type"), "image/png");
+      assert.equal(Buffer.from(await png.arrayBuffer()).subarray(1,4).toString(), "PNG");
+      const source = await fetch(`http://127.0.0.1:${port}/assets/nexcanvas/${name}.drawio`);
+      assert.equal(source.status, 200);
+      assert.match(await source.text(), /<mxfile/);
+    }
     assert.match(technicalFlow, /What actually calls what/);
     assert.match(technicalFlow, /POST \/mcp/);
     assert.match(technicalFlow, /audit_workspace_manifest/);
@@ -702,18 +757,32 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
     const bootstrapSource = await fetch(`http://127.0.0.1:${port}/assets/bootstrap-scaffolding-flow.puml`);
     assert.equal(bootstrapSource.status, 200);
     assert.match(await bootstrapSource.text(), /Bootstrap, Scaffolding, and Local Safety Boundary/);
+
+    const invalid = await fetch(`http://127.0.0.1:${port}/mcp`, {
+      method:"POST", headers:{"content-type":"application/json","accept":"application/json, text/event-stream"},
+      body:'{"text":"SYNTHETIC_MALFORMED_BODY_MARKER",'
+    });
+    const invalidBody = await invalid.text();
+    assert.ok(invalid.status >= 400 || /"error"/.test(invalidBody));
+    assert.doesNotMatch(invalidBody, /SYNTHETIC_MALFORMED_BODY_MARKER/);
   } finally {
     server.kill("SIGTERM");
   }
 
-  assert.equal(stderr, "");
+  assert.ok(stderr.trim().split("\n").filter(Boolean).every(line => line === "Job MCP: transport error"));
+  assert.doesNotMatch(stdout + stderr, /SYNTHETIC_MALFORMED_BODY_MARKER/);
   const checks = stdout.split("\n").filter((line) => line.startsWith("MCP_METRIC "))
     .map((line) => JSON.parse(line.slice("MCP_METRIC ".length)));
   assert.ok(checks.some((event) => event.tool === "check_writing_human_fit" && event.checkSucceeded === true));
   assert.ok(checks.some((event) => event.tool === "check_writing_human_fit" && event.status === 200 && event.checkSucceeded === false));
   assert.ok(checks.some((event) => event.rpcMethod === "initialize" && !("checkSucceeded" in event)));
-  const cityMetric = checks.find((event) => event.rpcMethod === "initialize" && event.city === "Test City");
-  assert.equal(cityMetric?.country, "DE");
-  assert.equal(cityMetric?.region, "Baden-Württemberg");
+  const cityMetric = checks.find((event) => event.rpcMethod === "initialize");
+  assert.equal(cityMetric?.city, "unknown");
+  assert.equal(cityMetric?.country, "unknown");
+  assert.equal(cityMetric?.region, "unknown");
   assert.ok(cityMetric && !("visitorHash" in cityMetric) && !("ip" in cityMetric));
+  const visits = stdout.split("\n").filter((line) => line.startsWith("MCP_TRAFFIC_V2 "))
+    .map((line) => JSON.parse(line.slice("MCP_TRAFFIC_V2 ".length)));
+  assert.ok(visits.some((event) => event.routeGroup === "mcp"));
+  assert.ok(visits.every((event) => event.city === "unknown" && !("visitorHash" in event)));
 });

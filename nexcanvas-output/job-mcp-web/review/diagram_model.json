@@ -1,0 +1,333 @@
+{
+  "schemaVersion": "3.0",
+  "metadata": {
+    "title": "Review and approval",
+    "viewIntent": "workflow",
+    "route": {
+      "family": "product-ui",
+      "profile": "user-flow"
+    },
+    "audience": "Candidates and maintainers",
+    "deliveryTarget": "engineering-doc",
+    "language": "en",
+    "assumptions": [],
+    "evidenceModel": "source_model.json",
+    "subtitle": "The content call is separate from local drafting."
+  },
+  "semantics": {
+    "groups": [],
+    "entities": [
+      {
+        "id": "first",
+        "label": "First request",
+        "caption": "Preview the excerpt, tool and destination.",
+        "kind": "actor",
+        "description": "Preview the excerpt, tool and destination.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "allow",
+        "label": "Permission valid?",
+        "caption": "",
+        "kind": "decision",
+        "description": "",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "check",
+        "label": "Send selected text",
+        "caption": "Call the requested checker.",
+        "kind": "task",
+        "description": "Call the requested checker.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "stop",
+        "label": "Keep it local",
+        "caption": "Declined, expired or out of scope.",
+        "kind": "task",
+        "description": "Declined, expired or out of scope.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "next",
+        "label": "Later jobs and rounds",
+        "caption": "Reuse the workspace grant only while valid.",
+        "kind": "task",
+        "description": "Reuse the workspace grant only while valid. This completes the step.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "id": "first-allow",
+        "source": "first",
+        "target": "allow",
+        "kind": "control",
+        "label": "Continue",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "allow-check",
+        "source": "allow",
+        "target": "check",
+        "kind": "control",
+        "label": "Allowed",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "allow-stop",
+        "source": "allow",
+        "target": "stop",
+        "kind": "deny",
+        "label": "No",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "check-next",
+        "source": "check",
+        "target": "next",
+        "kind": "response",
+        "label": "Feedback",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "next-allow",
+        "source": "next",
+        "target": "allow",
+        "kind": "control",
+        "label": "Continue",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      }
+    ]
+  },
+  "presentation": {
+    "theme": "technical-editorial",
+    "visualArchetype": "technical-editorial",
+    "showTitle": true,
+    "direction": "LR",
+    "canvas": {
+      "width": 1440,
+      "height": 640,
+      "background": "#FFFFFF"
+    },
+    "legend": [],
+    "groups": [],
+    "entities": [
+      {
+        "semanticId": "first",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 70,
+          "y": 165,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-candidate"
+      },
+      {
+        "semanticId": "allow",
+        "importance": "primary",
+        "presentation": "shape",
+        "layout": {
+          "x": 480,
+          "y": 165,
+          "width": 260,
+          "height": 125
+        }
+      },
+      {
+        "semanticId": "check",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 1060,
+          "y": 165,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-mcp"
+      },
+      {
+        "semanticId": "stop",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 480,
+          "y": 425,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-files"
+      },
+      {
+        "semanticId": "next",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 1060,
+          "y": 425,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-agent"
+      }
+    ],
+    "relationships": [
+      {
+        "semanticId": "first-allow",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.5
+          ],
+          "targetPort": [
+            0,
+            0.25
+          ]
+        }
+      },
+      {
+        "semanticId": "allow-check",
+        "lineClass": "control",
+        "labelMode": "offset",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.25
+          ],
+          "targetPort": [
+            0,
+            0.5
+          ]
+        },
+        "labelPlacement": {
+          "side": "above",
+          "offset": 25
+        }
+      },
+      {
+        "semanticId": "allow-stop",
+        "lineClass": "deny",
+        "labelMode": "offset",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "labelPlacement": {
+          "side": "right",
+          "offset": 25
+        }
+      },
+      {
+        "semanticId": "check-next",
+        "lineClass": "response",
+        "labelMode": "offset",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "labelPlacement": {
+          "side": "right",
+          "offset": 25
+        }
+      },
+      {
+        "semanticId": "next-allow",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0,
+            0.5
+          ],
+          "targetPort": [
+            1,
+            0.75
+          ],
+          "waypoints": [
+            [
+              915,
+              481
+            ],
+            [
+              915,
+              228.4
+            ]
+          ]
+        }
+      }
+    ],
+    "layoutStrategy": "hybrid-grid"
+  }
+}

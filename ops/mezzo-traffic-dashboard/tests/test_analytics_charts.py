@@ -35,9 +35,8 @@ class AnalyticsChartTests(unittest.TestCase):
 
     def add_visit(self, bucket, visitor, city, hits=1, country="DE"):
         self.connection.execute(
-            "insert into mcp_visits values(?,?,?,?,?,?,?,?,?,?,?,?)",
-            (bucket, visitor, country, "BW", city, "Europe/Berlin", "FRA",
-             "browser", "mcp", "POST", 200, hits),
+            "insert into mcp_traffic_v2 values(?,?,?,?,?,?,?,?,?)",
+            (bucket, country, "BW", city, "browser", "mcp", "POST", 200, hits),
         )
 
     def test_feature_support_protocol_and_origin_series_are_separate(self):

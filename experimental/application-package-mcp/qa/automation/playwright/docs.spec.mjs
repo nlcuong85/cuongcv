@@ -22,7 +22,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1366, height: 768 
       await expect(page.getByRole('heading', { name: heading })).toBeVisible();
     }
 
-    await expect(page.getByRole('main').getByText('2026.10.22-onboarding.2')).toBeVisible();
+    await expect(page.getByRole('main').getByRole('heading', {name:'Latest product updates'})).toBeVisible();
     const publicDocsCopy = await page.getByRole('main').innerText();
     expect(publicDocsCopy).not.toMatch(/optional Google sign-in|account\/dashboard path|Planned, not live|no account or Google login/i);
     expect(publicDocsCopy).not.toMatch(/homepage activity summary|one-minute bucket|salted visitor hashes|coarse country\/city headers|public usage\/analytics JSON route|counts are approximate and rounded/i);
@@ -30,14 +30,15 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1366, height: 768 
     for (const key of diagramKeys) {
       const diagram = page.getByTestId(`docs-diagram-${key}`);
       await expect(diagram).toBeVisible();
-      await expect(diagram.locator('svg[role="img"]')).toHaveAttribute('aria-label', /.+/);
-      const mobileSteps = diagram.locator('.docs-diagram-mobile-steps');
-      if (viewport.width < 560) {
-        await expect(mobileSteps).toBeVisible();
-        await expect(mobileSteps.locator('li')).toHaveCount(3);
-      } else {
-        await expect(mobileSteps).toBeHidden();
-      }
+      await expect(diagram.getByRole('img')).toHaveAttribute('src', /nexcanvas/);
+      const chart = diagram.getByRole('region');
+      expect(await chart.getByRole('img').evaluate(img => img.clientWidth)).toBeGreaterThanOrEqual(1120);
+      await diagram.getByRole('checkbox', {name:'Fit entire diagram'}).check();
+      expect(await chart.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      await diagram.getByRole('checkbox', {name:'Fit entire diagram'}).uncheck();
+      await diagram.getByText('Read the diagram as text').click();
+      await expect(diagram.getByRole('listitem')).toHaveCount(3);
+      await expect(diagram.getByRole('link', {name:'Download editable Draw.io source'})).toHaveAttribute('href', /drawio$/);
     }
     expect(await page.locator('[data-testid^="docs-diagram-"]').count()).toBe(5);
     await expect(page.getByText('check_ats_resume_fit', { exact: false })).toBeVisible();

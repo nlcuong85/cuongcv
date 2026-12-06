@@ -1,0 +1,48 @@
+{
+  "schemaVersion": "2.0",
+  "checkedAt": "2026-12-06T19:19:11Z",
+  "projectRoot": ".",
+  "ok": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "issues": [],
+  "artifacts": {
+    "source": {
+      "path": "source_model.json",
+      "sha256": "322b880dca02beb3d4ab6f1a2593888a6ccc4df0ab9bfc91d4aeec8c726abcab",
+      "bytes": 1262
+    },
+    "lock": {
+      "path": "diagram_lock.json",
+      "sha256": "49f78690c87828a721a3acb227ecf1b5fa62ec5de65b7ac9dfc3b10868cd04ad",
+      "bytes": 894
+    },
+    "model": {
+      "path": "diagram_model.json",
+      "sha256": "8073c35f1239ea898de3bee30123e764110bfc3df8089410370a310152e63a85",
+      "bytes": 6584
+    },
+    "drawio": {
+      "path": "artifacts/diagram.drawio",
+      "sha256": "0b58b64224b87e590117b501d0d4185b7627eea5cbe5bfaed62ff4d66eac8b7b",
+      "bytes": 14209
+    },
+    "qa": {
+      "path": "reports/diagram_qa.json",
+      "sha256": "4260a8d187a984474d341340d6ddb70ef96f128a5d97af8710c65bd337efb254",
+      "bytes": 253
+    },
+    "visual": {
+      "path": "reports/visual_qa.json",
+      "sha256": "ce161bec775505f4bd3b10356bb4c34aac7d2c8aec27d8442d9766b54ab46b5c",
+      "bytes": 1362
+    },
+    "manifest": {
+      "path": "assets/asset_manifest.json",
+      "sha256": "8fce2d7b6499c413905431ac6a6bed2675dbc6e88bc3c4620a1d44a455283ef9",
+      "bytes": 3278
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "output": "artifacts/diagram.drawio",
+  "route": "behavior/sequence",
+  "nodes": 23,
+  "edges": 19,
+  "embeddedAssets": [
+    "jobmcp-agent",
+    "jobmcp-candidate",
+    "jobmcp-files",
+    "jobmcp-gates",
+    "jobmcp-mcp",
+    "jobmcp-receipt"
+  ],
+  "modelHash": "6a2387da2eaece2e2135413ae58bf102d0cbd9bf8cc7e489635ead702cfcd1b7",
+  "modelSchemaVersion": "3.0",
+  "semanticFingerprint": "c76d1f524623fbe88fddf37efd3f38b059b0f86d1af5434bb56176d7c62b865f"
+}

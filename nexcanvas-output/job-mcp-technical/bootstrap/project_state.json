@@ -1,0 +1,198 @@
+{
+  "schemaVersion": "1.0",
+  "pipelineVersion": "1.0.0",
+  "projectRoot": ".",
+  "status": "complete",
+  "currentStage": null,
+  "updatedAt": "2026-12-06T19:38:38Z",
+  "stages": {
+    "plan": {
+      "status": "complete",
+      "attempts": 4,
+      "inputHash": "702b4ef4d03f42f4665dda9be3d179fc93307ef1350cb523464b8c90b64e5d83",
+      "inputs": {
+        "diagram_model.json": "18256aec1a64a7a73a50c13ca0b055ad5b08fa78577ff83681c86a7cff8eb72d",
+        "@pipelineVersion": "39fe4a40977d0585fd5704359e3685b0ada5cf5ee061e5d97385601d120cd0ec"
+      },
+      "dependencies": {},
+      "startedAt": "2026-12-06T19:38:16Z",
+      "outputs": {
+        "reports/layout_brainstorm.json": {
+          "sha256": "298277403bc54423f42e3bc9caeebc908c0b567e3a2a01a2c1d52d58ba946bc0",
+          "bytes": 2048
+        }
+      },
+      "outputHash": "b8f1469fcdafb53f671aea9817a4636dd27f0c6c43ed677966039edd60af66ae",
+      "result": {
+        "ok": true,
+        "winner": null
+      },
+      "completedAt": "2026-12-06T19:38:16Z"
+    },
+    "build": {
+      "status": "complete",
+      "attempts": 4,
+      "inputHash": "925f7c2bd58f7f24192be2da097bbeffdabe44d581c0ae67446b2a69fb3dfa14",
+      "inputs": {
+        "diagram_model.json": "18256aec1a64a7a73a50c13ca0b055ad5b08fa78577ff83681c86a7cff8eb72d",
+        "@pipelineVersion": "39fe4a40977d0585fd5704359e3685b0ada5cf5ee061e5d97385601d120cd0ec",
+        "@extensions": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "@effectiveAssets": "4b8ac952b4935d2dc739c2e4e7c064623f5cc0105688bfc415b6ccf097c85ed1"
+      },
+      "dependencies": {
+        "plan": "b8f1469fcdafb53f671aea9817a4636dd27f0c6c43ed677966039edd60af66ae"
+      },
+      "startedAt": "2026-12-06T19:38:16Z",
+      "outputs": {
+        "artifacts/diagram.drawio": {
+          "sha256": "575a7d08b772a0c6b8e1a72b95b2de07ada13ef4f69faff4db6b53cf8b7a0285",
+          "bytes": 59350
+        },
+        "reports/build.json": {
+          "sha256": "d6b0d5fb1f995a7d7eb070326677fec8f0fd64221034549b32fb48aa1b9649a5",
+          "bytes": 480
+        }
+      },
+      "outputHash": "fe9bf2bfe736ad39ba93fbf94848b2775ccf4034b128347fc7e242ad5ed33b45",
+      "result": {
+        "ok": true,
+        "nodes": 23,
+        "edges": 19
+      },
+      "completedAt": "2026-12-06T19:38:16Z"
+    },
+    "diagram-qa": {
+      "status": "complete",
+      "attempts": 3,
+      "inputHash": "630fdfa0b9b58bd31d5236d2bc24cfaf99c1134c9e0f8a41275cf19c4899f1a8",
+      "inputs": {
+        "source_model.json": "2033eb9316bced05177a894f293022c9849ba9926caff449e2108e5e407c8759",
+        "diagram_lock.json": "e37eec9bf874202b83535e23e1d1098eedad090736ed3ef0f673a4b2435b10c4",
+        "diagram_model.json": "18256aec1a64a7a73a50c13ca0b055ad5b08fa78577ff83681c86a7cff8eb72d",
+        "artifacts/diagram.drawio": "575a7d08b772a0c6b8e1a72b95b2de07ada13ef4f69faff4db6b53cf8b7a0285",
+        "@pipelineVersion": "39fe4a40977d0585fd5704359e3685b0ada5cf5ee061e5d97385601d120cd0ec",
+        "@extensions": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "@effectiveAssets": "4b8ac952b4935d2dc739c2e4e7c064623f5cc0105688bfc415b6ccf097c85ed1",
+        "@qaOptions": "642c3b3bdbedb603c2bf96a7d13abb464d28e60de33493600f8758635d636b28"
+      },
+      "dependencies": {
+        "build": "fe9bf2bfe736ad39ba93fbf94848b2775ccf4034b128347fc7e242ad5ed33b45"
+      },
+      "startedAt": "2026-12-06T19:38:16Z",
+      "outputs": {
+        "reports/diagram_qa.json": {
+          "sha256": "e0f83ba12f81a6e99805955320649dcfbd092445da60b54ca14499c6cb682483",
+          "bytes": 253
+        }
+      },
+      "outputHash": "9ab2149dd9ef9ed1e6013f0b29813151789f3627db29ecac633ffa384a70dbe5",
+      "result": {
+        "ok": true,
+        "counts": {
+          "error": 0,
+          "warning": 0,
+          "info": 0
+        },
+        "failOnWarning": true
+      },
+      "completedAt": "2026-12-06T19:38:17Z"
+    },
+    "render": {
+      "status": "complete",
+      "attempts": 1,
+      "inputHash": "42e2b6d218e75b7347d66e674beec828b516b2261a5bf1139f4855a1e77e19db",
+      "inputs": {
+        "artifacts/diagram.drawio": "575a7d08b772a0c6b8e1a72b95b2de07ada13ef4f69faff4db6b53cf8b7a0285",
+        "@pipelineVersion": "39fe4a40977d0585fd5704359e3685b0ada5cf5ee061e5d97385601d120cd0ec",
+        "@extensions": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "@renderOptions": "3afa885496cc5f65be83cf88c040b91b163efb43d5333fd80dc7333ad5ad2b82"
+      },
+      "dependencies": {
+        "diagram-qa": "9ab2149dd9ef9ed1e6013f0b29813151789f3627db29ecac633ffa384a70dbe5"
+      },
+      "startedAt": "2026-12-06T19:38:17Z",
+      "outputs": {
+        "artifacts/diagram.drawio.png": {
+          "sha256": "45421b048189daa2e10d931f1f5b43c9af504ffa711fe211a77a9d25518901a0",
+          "bytes": 483103
+        },
+        "reports/render.json": {
+          "sha256": "2000eb5570b1b08a53ecfe1257691a486ada82653699d71fdb7c56ab5a5186c2",
+          "bytes": 608
+        }
+      },
+      "outputHash": "686071ce19e01621f75a5bc7cfac2acb370f841ea66144838be9758d92b1e8ed",
+      "result": {
+        "ok": true,
+        "artifact": "artifacts/diagram.drawio.png",
+        "sha256": "45421b048189daa2e10d931f1f5b43c9af504ffa711fe211a77a9d25518901a0"
+      },
+      "completedAt": "2026-12-06T19:38:20Z"
+    },
+    "visual-qa": {
+      "status": "complete",
+      "attempts": 2,
+      "inputHash": "9cd3a86194132840b4aef6f5e6c8a8b44cec183b074726356b74ed8dc3a52ffc",
+      "inputs": {
+        "artifacts/diagram.drawio.png": "45421b048189daa2e10d931f1f5b43c9af504ffa711fe211a77a9d25518901a0",
+        "@pipelineVersion": "39fe4a40977d0585fd5704359e3685b0ada5cf5ee061e5d97385601d120cd0ec",
+        "@extensions": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "@visualTarget": "ff672b8f36f41d605b2e9bd464354f1301e0d2dae5d757b821967d99b017ed75"
+      },
+      "dependencies": {
+        "render": "686071ce19e01621f75a5bc7cfac2acb370f841ea66144838be9758d92b1e8ed"
+      },
+      "startedAt": "2026-12-06T19:38:37Z",
+      "outputs": {
+        "reports/visual_qa.json": {
+          "sha256": "615772efa1e4987713a01edea733d0a8865e149af1cc18a1532bcde30cc87e59",
+          "bytes": 1422
+        }
+      },
+      "outputHash": "6e7fe15a95300a134c3dbac4ec33e9551f2bce1dced9a771fceb468697db9d80",
+      "result": {
+        "ok": true,
+        "artifact": "artifacts/diagram.drawio.png",
+        "manualReview": "approved"
+      },
+      "completedAt": "2026-12-06T19:38:37Z"
+    },
+    "postflight": {
+      "status": "complete",
+      "attempts": 1,
+      "inputHash": "92fb6690e1b99baab67f09006f3d3984cfcf478a3acb6d22a959fe39d5558b94",
+      "inputs": {
+        "source_model.json": "2033eb9316bced05177a894f293022c9849ba9926caff449e2108e5e407c8759",
+        "diagram_lock.json": "e37eec9bf874202b83535e23e1d1098eedad090736ed3ef0f673a4b2435b10c4",
+        "diagram_model.json": "18256aec1a64a7a73a50c13ca0b055ad5b08fa78577ff83681c86a7cff8eb72d",
+        "artifacts/diagram.drawio": "575a7d08b772a0c6b8e1a72b95b2de07ada13ef4f69faff4db6b53cf8b7a0285",
+        "reports/diagram_qa.json": "e0f83ba12f81a6e99805955320649dcfbd092445da60b54ca14499c6cb682483",
+        "reports/visual_qa.json": "615772efa1e4987713a01edea733d0a8865e149af1cc18a1532bcde30cc87e59",
+        "@pipelineVersion": "39fe4a40977d0585fd5704359e3685b0ada5cf5ee061e5d97385601d120cd0ec",
+        "@extensions": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "@effectiveAssets": "4b8ac952b4935d2dc739c2e4e7c064623f5cc0105688bfc415b6ccf097c85ed1",
+        "@repositoryContext": "53bc97e736f66c210a61231427cb0364eac67b2b6165fd8f0afa39d8c000b05c"
+      },
+      "dependencies": {
+        "visual-qa": "6e7fe15a95300a134c3dbac4ec33e9551f2bce1dced9a771fceb468697db9d80"
+      },
+      "startedAt": "2026-12-06T19:38:37Z",
+      "outputs": {
+        "reports/postflight.json": {
+          "sha256": "ff3a4587094b5b318e6a3cf353916592ac4a37dd9116a397cfeec76167e3d1eb",
+          "bytes": 1350
+        }
+      },
+      "outputHash": "1a5608d0be61ba7434fb45350771d3fa33c9bb966e4614b0e46fea4f37d0450c",
+      "result": {
+        "ok": true,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        }
+      },
+      "completedAt": "2026-12-06T19:38:38Z"
+    }
+  },
+  "completedAt": "2026-12-06T19:38:38Z"
+}

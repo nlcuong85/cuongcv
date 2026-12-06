@@ -1,0 +1,237 @@
+{
+  "schemaVersion": "3.0",
+  "metadata": {
+    "title": "Bootstrap and ownership",
+    "viewIntent": "workflow",
+    "route": {
+      "family": "product-ui",
+      "profile": "user-flow"
+    },
+    "audience": "Candidates and maintainers",
+    "deliveryTarget": "engineering-doc",
+    "language": "en",
+    "assumptions": [],
+    "evidenceModel": "source_model.json",
+    "subtitle": "The user controls the folder; the service supplies the kit."
+  },
+  "semantics": {
+    "groups": [],
+    "entities": [
+      {
+        "id": "client",
+        "label": "Local agent",
+        "caption": "Start from a folder the user approved.",
+        "kind": "actor",
+        "description": "Start from a folder the user approved.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "server",
+        "label": "Job MCP",
+        "caption": "Discover and request the complete kit.",
+        "kind": "task",
+        "description": "Discover and request the complete kit.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "install",
+        "label": "Local installer",
+        "caption": "Verify checksum and unpack managed files.",
+        "kind": "task",
+        "description": "Verify checksum and unpack managed files.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "audit",
+        "label": "Workspace audit",
+        "caption": "Preserve user files; fix managed drift.",
+        "kind": "task",
+        "description": "Preserve user files; fix managed drift. This completes the step.",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "id": "client-server",
+        "source": "client",
+        "target": "server",
+        "kind": "control",
+        "label": "POST /mcp",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "server-install",
+        "source": "server",
+        "target": "install",
+        "kind": "response",
+        "label": "Continue",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "install-audit",
+        "source": "install",
+        "target": "audit",
+        "kind": "control",
+        "label": "Audit after install",
+        "provenance": [
+          {
+            "factId": "flow",
+            "confidence": "confirmed"
+          }
+        ]
+      }
+    ]
+  },
+  "presentation": {
+    "theme": "technical-editorial",
+    "visualArchetype": "technical-editorial",
+    "showTitle": true,
+    "direction": "LR",
+    "canvas": {
+      "width": 1440,
+      "height": 600,
+      "background": "#FFFFFF"
+    },
+    "legend": [],
+    "groups": [],
+    "entities": [
+      {
+        "semanticId": "client",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 63,
+          "y": 147,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-agent"
+      },
+      {
+        "semanticId": "server",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 1090,
+          "y": 147,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-mcp"
+      },
+      {
+        "semanticId": "install",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 610,
+          "y": 375,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-kit"
+      },
+      {
+        "semanticId": "audit",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 63,
+          "y": 375,
+          "width": 260,
+          "height": 125
+        },
+        "assetRef": "jobmcp-receipt"
+      }
+    ],
+    "relationships": [
+      {
+        "semanticId": "client-server",
+        "lineClass": "control",
+        "labelMode": "offset",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.5
+          ],
+          "targetPort": [
+            0,
+            0.5
+          ]
+        },
+        "labelPlacement": {
+          "side": "above",
+          "offset": 25
+        }
+      },
+      {
+        "semanticId": "server-install",
+        "lineClass": "response",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            1,
+            0.5
+          ]
+        }
+      },
+      {
+        "semanticId": "install-audit",
+        "lineClass": "control",
+        "labelMode": "offset",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0,
+            0.5
+          ],
+          "targetPort": [
+            1,
+            0.5
+          ]
+        },
+        "labelPlacement": {
+          "side": "above",
+          "offset": 25
+        }
+      }
+    ],
+    "layoutStrategy": "hybrid-grid"
+  }
+}

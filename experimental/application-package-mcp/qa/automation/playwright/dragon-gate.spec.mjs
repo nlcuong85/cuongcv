@@ -6,8 +6,9 @@ test('Dragon Gate shows the whole legend at phone width without motion', async (
   await page.goto('/');
   const art = page.getByRole('img', { name: 'Cá chép vượt Vũ Môn' });
   await expect(art).toBeVisible();
-  await expect(page.getByText('Lower river', { exact: true })).toBeVisible();
-  await expect(page.getByText('Rise as a dragon', { exact: true })).toBeVisible();
+  for (const stage of ['Swim upstream', 'Fall and try again', 'Cross the gate']) {
+    await expect(page.locator('.dragon-gate figcaption').getByText(stage, { exact: true })).toBeVisible();
+  }
   expect(await art.evaluate(svg => ({
     animations: svg.getAnimations({ subtree: true }).length,
     fits: svg.getBoundingClientRect().right <= window.innerWidth,
@@ -20,5 +21,7 @@ test('Dragon Gate animates the journey when motion is enabled', async ({ page })
   const art = page.getByRole('img', { name: 'Cá chép vượt Vũ Môn' });
   await expect.poll(() => art.evaluate(svg =>
     svg.getAnimations({ subtree: true }).map(animation => animation.animationName).sort()
-  )).toEqual(['gate-carp', 'gate-current', 'gate-dragon', 'gate-tail']);
+  )).toEqual(['gate-carp', 'gate-current', 'gate-dragon', 'gate-retry', 'gate-splash', 'gate-swim', 'gate-tail']);
+  await page.getByRole('checkbox', { name: 'Pause animation' }).check();
+  await expect.poll(() => art.evaluate(svg => svg.getAnimations({ subtree: true }).every(animation => animation.playState === 'paused'))).toBe(true);
 });

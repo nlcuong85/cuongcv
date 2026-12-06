@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "2.0",
+  "reviewedAt": "2026-12-06T19:43:13Z",
+  "artifact": "artifacts/diagram.drawio.png",
+  "sha256": "40cb2fe9b9b57e84ba579b0ad5d3cd5a2bb5871b2b81ab9f0b7019a868b34ea1",
+  "dimensions": {
+    "width": 1442,
+    "height": 652
+  },
+  "automatedChecks": [
+    {
+      "name": "non-empty-artifact",
+      "ok": true,
+      "detail": "100590 bytes"
+    },
+    {
+      "name": "minimum-readable-size",
+      "ok": true,
+      "detail": "1442x652"
+    },
+    {
+      "name": "aspect-ratio",
+      "ok": true,
+      "detail": "actual=2.212, expected=2.215"
+    }
+  ],
+  "manualReview": {
+    "status": "approved",
+    "reviewer": "Codex local integration",
+    "notes": "Compared the final served Chrome render with the underlying export; readable step titles, no clipping, clear paths, and distinct composition. Full-size and text alternatives provided on the web page.",
+    "requiredCriteria": [
+      "No clipped, overlapping, or unreadable text",
+      "Connector direction and labels match the intended meaning",
+      "Parallel connectors use independent lanes or one documented semantic bus",
+      "Callouts mask only their own long rail and labels remain clear of badges",
+      "Hierarchy, grouping, and visual balance are clear at target size",
+      "Technology marks are exact, visible, and not misleading",
+      "The composition looks intentional rather than template-filled"
+    ]
+  },
+  "ok": true
+}

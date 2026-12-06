@@ -1,0 +1,318 @@
+{
+  "schemaVersion": "2.0",
+  "status": "confirmed",
+  "sources": [
+    {
+      "id": "repo",
+      "type": "repository",
+      "location": ".",
+      "snapshot": "caa65e9f82194e739259bc63e4131a72d13d8835",
+      "repository": {
+        "remote": "https://github.com/nlcuong85/cuongcv.git",
+        "revision": "caa65e9f82194e739259bc63e4131a72d13d8835",
+        "dirty": true,
+        "capturedAt": "2026-12-06T00:00:00Z"
+      }
+    },
+    {
+      "id": "brief",
+      "type": "conversation",
+      "location": "Approved Job MCP privacy and web overhaul design, sections 4–6",
+      "snapshot": "2026-12-06"
+    }
+  ],
+  "facts": [
+    {
+      "id": "flow",
+      "claim": "Selected-text review · from local draft to release",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 76,
+          "endLine": 76
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "ask",
+      "claim": "Choose the job package or writing task.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 76,
+          "endLine": 76
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "draft",
+      "claim": "Read CV, job and verified evidence. Show the draft and flag missing facts.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 76,
+          "endLine": 76
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "proof",
+      "claim": "Build the allowlisted version and structure proof.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 76,
+          "endLine": 76
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "select",
+      "claim": "Writing: excerpt and mode. ATS: CV text and current JD. Attach the safe manifest.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 76,
+          "endLine": 76
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "trim",
+      "claim": "Apply size and sensitive-section checks. Review remaining names and details.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 76,
+          "endLine": 76
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "grant",
+      "claim": "Check workspace, allowed tool, same endpoint and the 30-day expiry.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 76,
+          "endLine": 76
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "preview",
+      "claim": "A valid grant covers managed sends. Otherwise preview fields, destination and operation.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 76,
+          "endLine": 76
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "send",
+      "claim": "SEND once or ALLOW WORKSPACE enables a new grantless send; Enter keeps it local.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 76,
+          "endLine": 76
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "call",
+      "claim": "Route ATS fit, writing feedback or revision. Never send photos or private archives.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 76,
+          "endLine": 76
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "claim": "Reject stale proof. Process selected text transiently with the private checker.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 76,
+          "endLine": 76
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "result",
+      "claim": "ATS: score, matches and gaps. Writing: issues, risk and revision guidance.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 76,
+          "endLine": 76
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "revise",
+      "claim": "Ask before adding an unconfirmed skill or story. Keep local sources on the device.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 76,
+          "endLine": 76
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "record",
+      "claim": "Bind the local evidence to the edited text; a changed document needs current review.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 76,
+          "endLine": 76
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "loops",
+      "claim": "CV: 1 review. Letter: 3 distinct rounds. Interview: 2. General text: 1–3 as chosen.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 76,
+          "endLine": 76
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    },
+    {
+      "id": "ready",
+      "claim": "Check output, visual evidence and local receipts. ATS is advisory, never a hiring verdict.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 76,
+          "endLine": 76
+        },
+        {
+          "sourceId": "brief",
+          "label": "Approved selection-preview and decision behavior",
+          "path": "Approved Job MCP privacy and web overhaul design, sections 4–6"
+        }
+      ]
+    }
+  ],
+  "assumptions": [],
+  "exclusions": [
+    "Hosting and operator internals."
+  ]
+}
