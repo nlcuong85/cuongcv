@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
 const summary = {
   updatedAt: '2026-12-04T10:00:00Z',
@@ -29,6 +30,31 @@ const summary = {
     ]
   }
 };
+
+test('populated analytics charts reveal and dismiss accessible tooltips', async ({ page }) => {
+  const html = await readFile(new URL('../../../../../ops/mezzo-traffic-dashboard/traffic_dashboard.html', import.meta.url), 'utf8');
+  const fixture = structuredClone(summary);
+  fixture.requestOrigin.cities = [{ city: 'Heilbronn', country: 'DE', region: 'BW', uniqueVisitors: 12, visits: 42 }];
+  fixture.analytics.series = [{ period: '2026-12-04', endpointRequests: 42 }];
+  fixture.analytics.weekdayHours = [{ weekday: 'Friday', hour: 10, requests: 42 }];
+  fixture.mcp.checks.attempts = 6;
+  await page.route('https://mezzo.test/traffic', route => route.fulfill({ contentType: 'text/html', body: html }));
+  await page.route('https://mezzo.test/traffic/api/summary*', route => route.fulfill({ json: fixture }));
+  await page.goto('https://mezzo.test/traffic');
+  await expect(page.getByLabel('Date range')).toHaveValue('7d');
+  await expect(page.getByText('Checks that did not complete: 2.', { exact: false })).toBeVisible();
+  const tooltip = page.getByRole('tooltip');
+  const city = page.locator('#scatterChart [data-chart-tip]');
+  await city.hover();
+  await expect(tooltip).toHaveText(/Heilbronn.*12 visitor hashes.*42 MCP requests/);
+  await page.keyboard.press('Escape');
+  await expect(tooltip).toBeHidden();
+  await page.locator('#trendChart [data-chart-tip]').first().focus();
+  await expect(tooltip).toHaveText(/2026-12-04.*42/);
+  const cell = page.locator('#heatmapChart [data-chart-tip*="Friday 10:00"]');
+  await cell.dispatchEvent('pointerup', { pointerType: 'touch' });
+  await expect(tooltip).toHaveText(/Friday 10:00.*42 requests/);
+});
 
 test('city selector filters MCP tool and protocol usage without person-level data', async ({ page }, testInfo) => {
   test.skip(!process.env.MEZZO_TEST_URL, 'Set MEZZO_TEST_URL to a local Mezzo dashboard instance');

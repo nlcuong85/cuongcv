@@ -155,8 +155,12 @@ class AnalyticsChartTests(unittest.TestCase):
         self.assertIn('id="cityUsageDetails"', html)
         self.assertIn("renderCityUsage(data.cityUsage||{})", html)
         self.assertIn("check_writing_human_fit:'Writing check'", html)
-        self.assertIn("data.invidious=Array.isArray(data.invidious)?data.invidious:[]", html)
+        self.assertNotIn("data.invidious", html)
         self.assertNotIn("<h2>YouTube / Invidious network traffic</h2>", html)
+        self.assertIn('role="tooltip"', html)
+        self.assertIn("pointerover", html)
+        self.assertIn("focusin", html)
+        self.assertIn('id="checkExplanation"', html)
 
 
 if __name__ == "__main__":
