@@ -1745,12 +1745,12 @@ function renderDocsPage(): string {
 
 function renderPrivacyPage(): string {
   return renderSiteChrome("Privacy - Job MCP by pmlecuong", "/privacy",
-    `<header class="page-hero"><div class="mono">Local preview · notice pending review</div><h1>What Job MCP receives</h1><p class="lead">Your original files stay in your workspace. A remote check uses only the selected text and the fields needed for that check.</p></header>
+    `<header class="page-hero"><div class="mono">Privacy summary · Full notice pending review</div><h1>What Job MCP receives</h1><p class="lead">Your original files stay in your workspace. A remote check uses only the selected text and the fields needed for that check.</p></header>
     <section class="section"><h2>Who runs Job MCP?</h2><p>Le Cuong Nguyen operates Job MCP and reviews privacy questions. Contact him at <a href="mailto:nlcuong999@gmail.com">nlcuong999@gmail.com</a>.</p>
     <h2>Permission to send</h2><p>Send one request, let your agent handle approved checks in this workspace, or keep it local. Use <code>permission-status</code> to check your choice or <code>revoke</code> to stop future sends.</p>
     <h2>What can be sent</h2><p>ATS compares relevant CV and job-posting text. A writing check uses a selected excerpt. A workspace audit uses managed paths, versions and hashes. The remote service cannot open your folder. Your AI app has its own data policy.</p>
     <h2>Usage counts</h2><p>This build counts requests and completed checks without persistent visitor hashes. The homepage shows total MCP calls and successful checks, without a city breakdown.</p>
-    <h2>Before publication</h2><p>The legal basis, hosting and processor details, retention periods and rights information are still being reviewed.</p></section>`, "blue-page");
+    <h2>What is still being reviewed</h2><p>This is a product overview, not the final privacy notice. The legal basis, hosting and processor details, retention periods and rights information are still being reviewed. No fixed retention period is being promised here.</p></section>`, "blue-page");
 }
 
 function renderTechnicalDiagram(key: "technical-review" | "technical-bootstrap", title: string, alt: string, steps: string[]): string {

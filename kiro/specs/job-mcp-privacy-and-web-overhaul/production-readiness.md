@@ -1,6 +1,6 @@
 # Job MCP production readiness — review copy
 
-This is the deployment gate, not a published privacy notice. Do not copy the candidate build to production or delete any logs or records until the operator approves the open items below.
+This is the privacy rollout gate, not a published privacy notice. The operator approved shipping the tested website, count-only analytics and managed client separately, without changing production retention or publishing an unverified final notice. Preserve existing log rotation, leave geography off, and do not delete any historical logs or records.
 
 ## What we verified
 
