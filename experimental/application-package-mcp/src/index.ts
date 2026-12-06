@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { URL } from "node:url";
 import process from "node:process";
+import { dragonGateStyles, renderDragonGate } from "./dragon-gate.js";
 import * as z from "zod/v4";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
@@ -23,7 +24,7 @@ import {
   samplePromptsDocument
 } from "./resources.js";
 
-const VERSION = "0.2.36";
+const VERSION = "0.2.37";
 const PORT = Number(process.env.PORT ?? "5920");
 const HOST = process.env.HOST ?? "127.0.0.1";
 const TOKEN = process.env.APPLICATION_MCP_TOKEN;
@@ -1376,7 +1377,10 @@ h1 { margin:18px 0 22px; max-width:660px; font-family:Georgia,"Times New Roman",
 .steps { display:grid; gap:1px; margin-top:32px; background:var(--line); border:1px solid var(--line); } .blue-page .steps { background:rgba(255,255,255,.34); border-color:rgba(255,255,255,.34); } .step { display:grid; grid-template-columns:92px 1fr; gap:22px; padding:28px; background:var(--white); } .blue-page .step { background:rgba(255,253,246,.96); color:var(--ink); } .step-number { font-family:Georgia,"Times New Roman",serif; font-size:46px; line-height:1; color:var(--blue); } .step h2 { margin:0 0 8px; font-size:26px; } .step p { margin:0; color:var(--muted); line-height:1.55; }
 .copy-button { display:inline-flex; align-items:center; justify-content:center; min-height:32px; padding:0 11px; border:1px solid currentColor; background:transparent; color:inherit; font:inherit; font-size:11px; font-weight:900; letter-spacing:.12em; text-transform:uppercase; cursor:pointer; opacity:.84; transition:opacity .16s ease, transform .16s ease, background .16s ease, color .16s ease; } .copy-button:hover { opacity:1; transform:translateY(-1px); } .copy-button.copied { background:var(--yellow); color:var(--blue); border-color:var(--yellow); opacity:1; }
 .prompt-panel { margin-top:32px; padding:26px; background:var(--dark); color:white; } .prompt-header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; } .prompt-panel pre { margin:0; white-space:pre-wrap; line-height:1.5; font-size:13px; }
-.ascii-ritual { display:grid; grid-template-columns:minmax(280px,.42fr) minmax(0,1.08fr); gap:34px; align-items:center; } .ascii-ritual-copy { max-width:430px; } .ascii-terminal { position:relative; overflow:visible; border:0; border-radius:0; background:transparent; box-shadow:none; } .ascii-terminal:before { content:""; position:absolute; inset:6% 0 2%; background:radial-gradient(circle at 48% 50%,rgba(184,255,240,.18),transparent 35%),radial-gradient(circle at 55% 54%,rgba(237,255,69,.16),transparent 24%); filter:blur(2px); animation:ascii-pulse 5.8s ease-in-out infinite; pointer-events:none; } .ascii-terminal-inner { position:relative; padding:0; } .ascii-terminal-bar { display:none; } .ascii-lights { display:none; } .ascii-terminal pre { margin:0; min-height:550px; padding:0; border:0; border-radius:0; background:transparent; color:#d8fff8; text-shadow:0 0 12px rgba(184,255,240,.62),0 0 34px rgba(173,255,95,.24); font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:clamp(8px,.9vw,11.5px); line-height:1.16; letter-spacing:-.045em; white-space:pre; overflow:visible; filter:drop-shadow(0 28px 52px rgba(0,0,0,.26)); transform:translateZ(0); } .ascii-caption { display:flex; justify-content:center; gap:18px; padding:12px 0 0; color:rgba(245,251,255,.68); font-size:13px; line-height:1.4; } .ascii-caption span:last-child { display:none; } .ascii-caption strong { color:var(--yellow); } .ascii-bg { color:rgba(158,211,255,.48); } .ascii-water { color:#8feeff; text-shadow:0 0 12px rgba(143,238,255,.28); } .ascii-foam { color:#f5fffd; text-shadow:0 0 18px rgba(236,255,251,.82),0 0 34px rgba(143,238,255,.26); } .ascii-stone-dark { color:#6f89be; } .ascii-stone { color:#c4d6f2; } .ascii-stone-light { color:#fffef0; text-shadow:0 0 18px rgba(184,255,240,.52),0 0 34px rgba(237,255,69,.16); } .ascii-fish { color:#ffe08a; text-shadow:0 0 14px rgba(255,224,138,.86),0 0 34px rgba(173,255,95,.28); } .ascii-dragon { color:#adff5f; text-shadow:0 0 14px rgba(173,255,95,.88),0 0 42px rgba(184,255,240,.36); } @keyframes ascii-pulse { 0%,100% { opacity:.62; transform:scale(.98); } 50% { opacity:1; transform:scale(1.03); } }
+.ascii-ritual { display:grid; grid-template-columns:minmax(240px,.52fr) minmax(0,1.08fr); gap:clamp(20px,4vw,56px); align-items:center; }
+.ascii-ritual-copy { max-width:410px; }
+.ascii-ritual-copy .section-title { font-size:clamp(34px,4.35vw,62px); text-wrap:balance; }
+${dragonGateStyles}
 .example-grid.showcase { grid-template-columns:minmax(0,.8fr) minmax(280px,.6fr); align-items:start; } .example-grid.showcase .example-card { min-height:auto; } .sample-frame { padding:18px; background:#eef4ee; border:1px solid #c7d5ca; } .blue-page .sample-frame { background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.28); } .sample-frame img { display:block; width:100%; height:auto; background:white; box-shadow:0 18px 42px rgba(0,0,0,.15); }
 .cover-showcase { display:grid; grid-template-columns:minmax(300px,.48fr) minmax(420px,1fr); gap:0; margin-top:42px; border:1px solid rgba(255,255,255,.32); background:rgba(255,255,255,.08); box-shadow:0 34px 100px rgba(0,0,0,.22); overflow:hidden; } .cover-notes { padding:34px; background:rgba(255,253,246,.97); color:var(--ink); display:flex; flex-direction:column; justify-content:space-between; gap:34px; } .cover-notes .mono { color:var(--blue); } .cover-notes h3 { margin:16px 0 12px; font-size:clamp(34px,3.4vw,52px); line-height:.92; letter-spacing:-.06em; } .cover-notes p { margin:0; color:var(--muted); font-size:17px; line-height:1.55; } .cover-checks { display:grid; gap:12px; margin:22px 0 0; padding:0; list-style:none; } .cover-checks li { display:grid; grid-template-columns:28px 1fr; gap:12px; align-items:start; color:#323846; line-height:1.42; } .cover-checks b { color:var(--blue); } .cover-actions { display:flex; flex-wrap:wrap; gap:10px; } .cover-stage { position:relative; min-height:680px; display:grid; place-items:center; padding:34px; background:radial-gradient(circle at 50% 24%,rgba(237,255,69,.2),transparent 20rem),linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.04)); } .cover-stage:before { content:""; position:absolute; inset:36px; border:1px solid rgba(255,255,255,.28); } .cover-stage:after { content:""; position:absolute; width:420px; height:420px; border-radius:50%; background:rgba(237,255,69,.16); filter:blur(80px); transform:translate(24%, -16%); } .cover-paper-link { position:relative; z-index:1; display:block; width:min(520px,100%); padding:16px; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.32); box-shadow:0 30px 90px rgba(0,0,0,.28); transition:transform .18s ease, box-shadow .18s ease; } .cover-paper-link:hover { transform:translateY(-4px) rotate(.35deg); box-shadow:0 42px 120px rgba(0,0,0,.34); } .cover-paper-link img { display:block; width:100%; height:auto; background:white; box-shadow:0 12px 34px rgba(0,0,0,.18); }
 .doc-layout { width:min(1220px, calc(100% - 44px)); margin:0 auto; display:grid; grid-template-columns:260px minmax(0,1fr); gap:52px; padding:44px 0 86px; } .side { position:sticky; top:24px; align-self:start; display:grid; gap:10px; } .side a { padding:10px 0; color:var(--muted); text-decoration:none; border-bottom:1px solid var(--line); font-weight:800; } .doc-main h1 { margin-top:0; font-family:Inter,ui-sans-serif,system-ui,sans-serif; font-size:clamp(42px,5vw,68px); text-transform:none; letter-spacing:-.06em; } .doc-main h2 { margin:42px 0 12px; font-size:32px; letter-spacing:-.04em; } .doc-main p, .doc-main li { color:var(--muted); line-height:1.65; } .doc-main code { color:var(--blue); font-weight:850; }
@@ -1503,165 +1507,6 @@ function renderCopyButtonsScript(): string {
 </script>`;
 }
 
-function renderDragonGateAsciiScript(): string {
-  return `<script>
-(function () {
-  var canvas = document.getElementById("ascii-dragon-gate");
-  if (!canvas) return;
-  var width = 92;
-  var height = 39;
-  var chars = {
-    lowerWater: ["~", "≈", "˷", "﹏", "∿"],
-    upperWater: ["╌", "─", "≈", "﹏"],
-    spray: ["·", "˙", "˚", "°", "✧"],
-    sparks: ["·", "✦", "✧", "˚"]
-  };
-  function esc(value) {
-    return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  }
-  function cell(grid, x, y, ch, cls) {
-    if (y < 0 || y >= height || x < 0 || x >= width) return;
-    grid[y][x] = { ch: ch, cls: cls || "" };
-  }
-  function put(grid, x, y, text, cls) {
-    if (y < 0 || y >= height) return;
-    for (var i = 0; i < text.length; i += 1) {
-      var px = x + i;
-      if (px >= 0 && px < width) cell(grid, px, y, text[i], cls || "");
-    }
-  }
-  function renderGrid(grid) {
-    return grid.map(function (row) {
-      var html = "";
-      var activeClass = null;
-      for (var i = 0; i < row.length; i += 1) {
-        var item = row[i];
-        var cls = item.cls || "";
-        if (cls !== activeClass) {
-          if (activeClass !== null) html += "</span>";
-          html += cls ? "<span class=\\"" + cls + "\\">" : "<span>";
-          activeClass = cls;
-        }
-        html += esc(item.ch);
-      }
-      if (activeClass !== null) html += "</span>";
-      return html;
-    }).join("\\n");
-  }
-  function drawRidge(grid, t) {
-    put(grid, 1, 5, "       ╱╲          ╱╲             ╱╲        distant ridge", "ascii-bg");
-    put(grid, 5, 6, "______/  ╲________/  ╲___________/  ╲____________________", "ascii-bg");
-    put(grid, 4, 8, "                 ╭──────────────────── UPPER RIVER ────────────────────╮", "ascii-stone");
-    for (var y = 6; y <= 10; y += 1) {
-      for (var x = 20; x < 88; x += 1) {
-        if ((x + y + Math.floor(t * 4)) % 4 === 0) cell(grid, x, y + 3, chars.upperWater[(x + y + Math.floor(t * 2)) % chars.upperWater.length], "ascii-water");
-      }
-    }
-    put(grid, 18, 14, "╰──────────────────────────────────────────────────────────────────────╯", "ascii-stone");
-  }
-  function drawDragonGate(grid, t) {
-    var arch = [
-      "              ▄████████▄              ",
-      "          ▄▄██▓▓▒▒░░▒▒▓▓██▄▄          ",
-      "       ▄██▓▒░  ╭────────╮  ░▒▓██▄     ",
-      "     ▄█▓▒░    ╱  VŨ MÔN  ╲    ░▒▓█▄   ",
-      "   ▄█▓▒░     ╱  REVIEW    ╲     ░▒▓█▄ ",
-      "  ██▓▒░     ╱    GATE      ╲     ░▒▓██",
-      "  ██▓▒░    ╱                ╲    ░▒▓██",
-      "  ██▓▒░    ╲                ╱    ░▒▓██",
-      "   ▀█▓▒░    ╲              ╱    ░▒▓█▀ ",
-      "     ▀██▓▒░  ╲____________╱  ░▒▓██▀   ",
-      "        ▀██▓▓▒▒░░░░░░░░▒▒▓▓██▀       ",
-      "           ▀▀████████████▀▀          "
-    ];
-    arch.forEach(function (line, i) {
-      var cls = i < 2 || i > 9 ? "ascii-stone-light" : i < 6 ? "ascii-stone" : "ascii-stone-dark";
-      put(grid, 34, 14 + i, line, cls);
-    });
-    var side = ["                         ╲", "                          ╲▒", "                           ╲▓▒", "                            ╲▓▒░", "                             ╲▓▒░", "                              ╲▓▒", "                               ╲▓", "                                ╲"];
-    side.forEach(function (line, i) { put(grid, 61, 16 + i, line, "ascii-stone-dark"); });
-    for (var y = 14; y < 32; y += 1) {
-      var sway = Math.round(Math.sin(t * 5 + y * 0.45) * 1);
-      put(grid, 50 + sway, y, "┃┃┃", "ascii-foam");
-      put(grid, 54 + sway, y, "╏╏", "ascii-water");
-      put(grid, 58 + sway, y, "│", "ascii-foam");
-      if ((y + Math.floor(t * 10)) % 3 === 0) put(grid, 47 + sway, y, "˚", "ascii-foam");
-      if ((y + Math.floor(t * 7)) % 4 === 0) put(grid, 62 + sway, y, "✧", "ascii-foam");
-    }
-    put(grid, 35, 28, "near face", "ascii-stone");
-    put(grid, 64, 28, "shadow face", "ascii-stone-dark");
-  }
-  function drawLowerRiver(grid, t) {
-    put(grid, 2, 28, "╭──────────────────── LOWER RIVER: raw draft, real effort, first attempt ─────────╮", "ascii-stone");
-    for (var y = 29; y < height; y += 1) {
-      for (var x = 0; x < width; x += 1) {
-        var density = y > 35 ? 2 : y > 32 ? 3 : 4;
-        if ((x + y + Math.floor(t * 6)) % density === 0) cell(grid, x, y, chars.lowerWater[(x + y + Math.floor(t * 3)) % chars.lowerWater.length], "ascii-water");
-      }
-    }
-    put(grid, 2, 34, "╲        ╲          ╲             ╲                 ╲", "ascii-bg");
-    put(grid, 8, 36, "╲          ╲             ╲                 ╲", "ascii-bg");
-  }
-  function drawMist(grid, t) {
-    for (var i = 0; i < 70; i += 1) {
-      var angle = i * 1.77 + t * 1.7;
-      var radiusX = 8 + ((i * 5) % 24);
-      var radiusY = 3 + ((i * 7) % 10);
-      var sx = Math.round(56 + Math.cos(angle) * radiusX);
-      var sy = Math.round(18 + Math.sin(angle * 0.9) * radiusY);
-      if (sx >= 0 && sx < width && sy >= 0 && sy < height) cell(grid, sx, sy, chars.spray[(i + Math.floor(t * 6)) % chars.spray.length], "ascii-foam");
-    }
-  }
-  function carpFrame(phase) {
-    if (phase > 0.72) return { cls: "ascii-dragon", lines: ["        ╭╲╱╮       ", "  ╭─────╯ 龍╰────╮  ", "≋≋╯  ╭╮      ╭╮  ╰≋", "     ╰╯╲____╱╰╯    ", "       ╱╲  ╱╲      "] };
-    if (phase > 0.49) return { cls: "ascii-fish", lines: ["       ╱╲        ", "  ><(((º >))     ", "     ╱▓▒╲        ", "    ╱_╱╲_╲       "] };
-    return { cls: "ascii-fish", lines: ["      __", "><(((º >", "  ░▒▓))", "    ╲╲"] };
-  }
-  function render(time) {
-    var t = time / 1000;
-    var loop = (t % 9.5) / 9.5;
-    var grid = Array.from({ length: height }, function () { return Array.from({ length: width }, function () { return { ch: " ", cls: "" }; }); });
-    drawRidge(grid, t);
-    drawDragonGate(grid, t);
-    drawMist(grid, t);
-    drawLowerRiver(grid, t);
-    var lowerProgress = Math.min(1, loop / 0.44);
-    var leapProgress = Math.min(1, Math.max(0, (loop - 0.36) / 0.28));
-    var upperProgress = Math.min(1, Math.max(0, (loop - 0.68) / 0.28));
-    var pathX;
-    var pathY;
-    if (loop < 0.62) {
-      pathX = Math.round(4 + lowerProgress * 43 + leapProgress * 10);
-      pathY = Math.round(32 - Math.sin(leapProgress * Math.PI) * 18 - leapProgress * 9);
-    } else {
-      pathX = Math.round(60 + upperProgress * 22);
-      pathY = Math.round(9 - Math.sin(upperProgress * Math.PI) * 1.4);
-    }
-    var fish = carpFrame(loop);
-    fish.lines.forEach(function (line, i) { put(grid, pathX, pathY + i, line, fish.cls); });
-    var sparkCount = loop > 0.45 ? 32 : 10;
-    for (var i = 0; i < sparkCount; i += 1) {
-      var angle = i * 1.9 + t * 2.2;
-      var radius = 5 + ((i * 7) % 13);
-      var sx = Math.round(57 + Math.cos(angle) * radius);
-      var sy = Math.round(15 + Math.sin(angle) * radius * 0.48);
-      if (sx >= 0 && sx < width && sy >= 0 && sy < height) cell(grid, sx, sy, chars.sparks[(i + Math.floor(t * 5)) % chars.sparks.length], "ascii-foam");
-    }
-    put(grid, 7, 1, "selected text only", "ascii-stone-light");
-    put(grid, 7, 2, "local draft  →  structure/evidence gate  →  higher-level application", "ascii-stone-light");
-    put(grid, 5, 17, "not magic", "ascii-foam");
-    put(grid, 5, 19, "earned by loops", "ascii-foam");
-    put(grid, 70, 17, "3x cover", "ascii-foam");
-    put(grid, 70, 19, "1x CV", "ascii-foam");
-    put(grid, 70, 21, "2x interview", "ascii-foam");
-    put(grid, 70, 23, "1-3x long text", "ascii-foam");
-    canvas.innerHTML = renderGrid(grid);
-    requestAnimationFrame(render);
-  }
-  requestAnimationFrame(render);
-})();
-</script>`;
-}
 
 function renderCurrentLandingPage(snapshot: PublicUsageSnapshot | null): string {
   return renderSiteChrome(
@@ -1693,13 +1538,7 @@ function renderCurrentLandingPage(snapshot: PublicUsageSnapshot | null): string 
           <h2 class="section-title" id="dragon-gate-title">The draft must cross the gate.</h2>
           <p class="section-copy">The document does not become ready because an AI says so. It moves from raw draft, through structure and evidence checks, into a stronger version the user can actually trust.</p>
         </div>
-        <div class="ascii-terminal" aria-label="Animated ASCII Dragon Gate review loop">
-          <div class="ascii-terminal-inner">
-            <div class="ascii-terminal-bar"><div class="ascii-lights" aria-hidden="true"><i></i><i></i><i></i></div><span>review-loop://vu-mon-transform</span></div>
-            <pre id="ascii-dragon-gate" aria-live="off"></pre>
-            <div class="ascii-caption"><span><strong>status:</strong> draft → review → revise → rise</span><span>selected text only · local files stay local</span></div>
-          </div>
-        </div>
+        ${renderDragonGate()}
       </div>
     </section>
     <section class="section compact"><div class="mono">Five use cases</div><h2 class="section-title">One checker boundary. Five useful outputs.</h2><p class="section-copy">The local agent drafts from your private files. The MCP reviews only the selected reader-facing text, CV/JD ATS text, or a safe structure manifest.</p>
@@ -1731,7 +1570,7 @@ function renderCurrentLandingPage(snapshot: PublicUsageSnapshot | null): string 
         <div><strong>Structure check is safe</strong><span>The MCP can receive relative paths, version state, and managed-file hashes.</span></div>
         <div><strong>Checks are deliberate</strong><span>You send selected final text only, or CV/JD text for ATS matching. Full folders stay local.</span></div>
       </div></div></section>
-    <section class="final-cta"><div class="section"><div class="mono">Ready when you are</div><h2 class="section-title">Open an empty folder. Give the AI this URL. Let it ask properly.</h2><p class="section-copy">The start page now includes the setup prompt, source-material checklist, and agent instructions.</p><div class="actions"><a class="button primary" href="/start">Open start page</a><a class="button secondary" href="/docs">Read docs</a></div></div></section>${renderDragonGateAsciiScript()}`,
+    <section class="final-cta"><div class="section"><div class="mono">Ready when you are</div><h2 class="section-title">Open an empty folder. Give the AI this URL. Let it ask properly.</h2><p class="section-copy">The start page now includes the setup prompt, source-material checklist, and agent instructions.</p><div class="actions"><a class="button primary" href="/start">Open start page</a><a class="button secondary" href="/docs">Read docs</a></div></div></section>`,
     "blue-page"
   );
 }

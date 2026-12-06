@@ -1,14 +1,17 @@
 import { Analytics } from "@vercel/analytics/react";
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 
 import "./globals.css";
 import type React from "react";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { RESUME_DATA } from "@/data/resume-data";
 
-const inter = Inter({
-  subsets: ["latin"],
+const inter = localFont({
+  src: [
+    { path: "../../application-system/templates/fonts/Inter-Regular.ttf", weight: "400" },
+    { path: "../../application-system/templates/fonts/Inter-Bold.ttf", weight: "700" },
+  ],
   display: "swap",
 });
 

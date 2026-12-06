@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "2.0",
+  "status": "confirmed",
+  "viewIntent": "workflow",
+  "route": {
+    "family": "product-ui",
+    "profile": "user-flow"
+  },
+  "theme": "microsoft-reference",
+  "visualArchetype": "provider-neutral-reference",
+  "canvas": {
+    "width": 2400,
+    "height": 2060,
+    "background": "#FFFFFF"
+  },
+  "sourceHash": "82a0885ef4147ab4ac173e4a6654c59772f7b20e34d117cd1d77aa88fb342f67",
+  "decisions": {
+    "audience": "Candidates and maintainers",
+    "viewIntent": "workflow",
+    "deliveryTarget": "engineering-doc",
+    "notation": "user-flow",
+    "layout": "layered",
+    "visualArchetype": "provider-neutral-reference",
+    "assetPolicy": "verified-exact-or-generic",
+    "layoutStrategy": "hybrid-grid",
+    "layoutRationale": "Three phased panels preserve the infrastructure look; side pockets isolate decision branches."
+  }
+}

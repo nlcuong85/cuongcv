@@ -878,6 +878,7 @@ def build_cover_letter_context(
         "CLOSING_PARAGRAPH": latex_escape(closing),
         "SIGNATURE_NAME": latex_escape(profile["name"]),
         "SIGNATURE_PATH": latex_escape(prepared_signature_path or signature_path()),
+        "LATIN_MODERN_FONT_PATH": latex_escape(str((TEMPLATES_DIR / "fonts").resolve()) + "/"),
         "ENCLOSURES": latex_escape(", ".join(enclosure_lines(intake))),
         "ENCLOSURE_ITEMS": latex_enclosure_items(intake),
         "ROLE_LABEL": latex_escape(role["label"]),
@@ -913,6 +914,8 @@ def build_cover_letter_html_context(
         "CLOSING_PARAGRAPH": html_escape(plain_closing),
         "SIGNATURE_NAME": html_escape(profile["name"]),
         "SIGNATURE_PATH": html_escape(prepared_signature_path or signature_path()),
+        "LATIN_MODERN_FONT_URL": html_escape((TEMPLATES_DIR / "fonts" / "lmroman10-regular.otf").resolve().as_uri()),
+        "LATIN_MODERN_BOLD_FONT_URL": html_escape((TEMPLATES_DIR / "fonts" / "lmroman10-bold.otf").resolve().as_uri()),
         "ENCLOSURES": html_escape(", ".join(enclosure_lines(intake))),
         "ENCLOSURE_ITEMS_HTML": html_enclosure_items(intake),
         "ROLE_LABEL": html_escape(role["label"]),
@@ -1272,6 +1275,9 @@ def build_snapshot_context(
         "GROWTH_AREAS_LINE": joined_growth,
         "SIGNATURE_NAME": latex_escape(profile["name"]) if latex_mode else html_escape(profile["name"]),
         "SIGNATURE_PATH": latex_escape(snapshot_signature_path()) if latex_mode else html_escape(snapshot_signature_path()),
+        "LATIN_MODERN_FONT_PATH": latex_escape(str((TEMPLATES_DIR / "fonts").resolve()) + "/") if latex_mode else "",
+        "LATIN_MODERN_FONT_URL": html_escape((TEMPLATES_DIR / "fonts" / "lmroman10-regular.otf").resolve().as_uri()) if not latex_mode else "",
+        "LATIN_MODERN_BOLD_FONT_URL": html_escape((TEMPLATES_DIR / "fonts" / "lmroman10-bold.otf").resolve().as_uri()) if not latex_mode else "",
     }
     axis_keys = ["TOP", "RIGHT", "BOTTOM", "LEFT"]
     for key, axis in zip(axis_keys, axes):
@@ -1307,7 +1313,7 @@ def compile_tex(tex_path: Path) -> None:
     result = subprocess.run(
         [
             "latexmk",
-            "-pdf",
+            "-xelatex",
             "-interaction=nonstopmode",
             "-halt-on-error",
             tex_path.name,
@@ -1527,10 +1533,30 @@ def get_pdf_page_count(pdf_path: Path) -> int:
     return int(match.group(1))
 
 
-def require_lmodern_font(pdf_path: Path) -> None:
+def require_lmroman_font(pdf_path: Path, label: str = "PDF") -> None:
     result = subprocess.run(["pdffonts", str(pdf_path)], check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    if "LMRoman10-Regular" not in result.stdout or "LMRoman10-Bold" not in result.stdout:
-        raise RuntimeError(f"Hard typography gate failed: `{pdf_path}` does not embed Latin Modern Roman regular/bold.")
+    font_rows = [line.split()[0] for line in result.stdout.splitlines()[2:] if line.strip()]
+    actual = {re.sub(r"-Identity-H$", "", re.sub(r"^[A-Z]{6}\+", "", name)) for name in font_rows}
+    required = {"LMRoman10-Regular", "LMRoman10-Bold"}
+    if not required.issubset(actual):
+        raise RuntimeError(f"Hard typography gate failed: `{pdf_path}` does not embed Latin Modern Roman regular and bold (found: {sorted(actual)}).")
+    unexpected = {name for name in actual if not name.startswith("LMRoman10-")}
+    if unexpected:
+        raise RuntimeError(f"Hard typography gate failed for {label}: unexpected embedded fonts: {sorted(unexpected)}")
+
+
+def render_pdf_preview(pdf_path: Path) -> Path:
+    renderer = shutil.which("pdftoppm")
+    if not renderer:
+        raise FileNotFoundError("pdftoppm is required to render a document preview for the visual gate.")
+    preview_dir = pdf_path.parent / "render"
+    preview_dir.mkdir(parents=True, exist_ok=True)
+    prefix = preview_dir / pdf_path.stem
+    subprocess.run([renderer, "-png", "-singlefile", str(pdf_path), str(prefix)], check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    preview_path = prefix.with_suffix(".png")
+    if not preview_path.exists() or preview_path.stat().st_size == 0:
+        raise RuntimeError(f"Visual typography gate failed: no rendered preview was produced for `{pdf_path}`.")
+    return preview_path
 
 
 def build_notes(
@@ -1697,6 +1723,8 @@ def main() -> None:
         pdf_path = cv_dir / build_pdf_filename("resume", profile, intake, render_id)
         if args.compile_pdf:
             print_cv_pdf(render_url, pdf_path)
+            require_lmroman_font(pdf_path, "CV")
+            cv_preview = render_pdf_preview(pdf_path)
             page_count = get_pdf_page_count(pdf_path)
             if page_count > 2:
                 raise SystemExit(
@@ -1715,6 +1743,7 @@ def main() -> None:
                 "public_json_path": path_for_manifest(public_json_path),
                 "render_url": render_url,
                 "pdf_path": path_for_manifest(pdf_path) if args.compile_pdf else None,
+                "render_preview_path": path_for_manifest(cv_preview) if args.compile_pdf else None,
             }
         )
 
@@ -1729,7 +1758,8 @@ def main() -> None:
             render_id,
         )
         sanitize_cover_letter_pdf(cover_letter_pdf)
-        require_lmodern_font(cover_letter_pdf)
+        require_lmroman_font(cover_letter_pdf, "cover letter")
+        cover_letter_preview = render_pdf_preview(cover_letter_pdf)
         cover_letter_pages = get_pdf_page_count(cover_letter_pdf)
         if cover_letter_pages > 1:
             raise SystemExit(
@@ -1745,7 +1775,8 @@ def main() -> None:
             intake,
             render_id,
         )
-        require_lmodern_font(snapshot_pdf)
+        require_lmroman_font(snapshot_pdf, "role-fit snapshot")
+        snapshot_preview = render_pdf_preview(snapshot_pdf)
         snapshot_pages = get_pdf_page_count(snapshot_pdf)
         if snapshot_pages > 1:
             raise SystemExit(
@@ -1753,6 +1784,11 @@ def main() -> None:
                 "Role Fit Snapshot outputs must stay within 1 page."
             )
         manifest["skill_assessment"]["pdf_path"] = path_for_manifest(snapshot_pdf)
+        manifest["skill_assessment"]["render_preview_path"] = path_for_manifest(snapshot_preview)
+        manifest["cover_letter"] = {
+            "pdf_path": path_for_manifest(cover_letter_pdf),
+            "render_preview_path": path_for_manifest(cover_letter_preview),
+        }
         if dev_server_process is not None:
             dev_server_process.terminate()
             try:

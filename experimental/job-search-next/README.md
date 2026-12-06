@@ -124,7 +124,9 @@ The old local Franklee replica path may not exist on this Mac. Verify the checko
 python3 /Users/pmlecuong/Documents/CuongProjects/OpenClaw-franklee/scripts/run_local_franklee_job_search.py --profile student --format json
 ```
 
-The live 3 p.m. Franklee job-search bot is currently maintained on the Franklee host as a systemd timer/service, not as the historical OpenClaw cron job:
+The live 3 p.m. Franklee job-search bot is maintained on the Franklee host as a systemd timer/service, not as the historical OpenClaw cron job. A separate, tool-disabled GPT-6 Luna job-relevance ranker is being evaluated in shadow mode; Python eligibility gates and visible Slack order remain authoritative during evaluation. The prototype queue in this folder does not invoke that ranker:
+
+The validator now classifies German and English requirements independently from bounded evidence sentences. It distinguishes required, preferred, optional, explicitly not required, not mentioned, unclear, and conflicting language signals; records explicit CEFR A1–C2 levels (including `+`); and includes evidence snippets. Unclear/conflicting German evidence is routed to the review group. This does not change any other eligibility gate. See `operations/franklee-job-search-bot/README.md` and its language regression tests.
 
 ```bash
 ssh root@100.124.166.95 'systemctl list-timers franklee-job-search-slack.timer --all --no-pager'

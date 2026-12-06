@@ -1,0 +1,969 @@
+{
+  "schemaVersion": "3.0",
+  "metadata": {
+    "title": "Job MCP | Infrastructure and user workflows",
+    "viewIntent": "architecture",
+    "route": {
+      "family": "software",
+      "profile": "c4-container"
+    },
+    "audience": "Engineering and operations",
+    "deliveryTarget": "engineering-doc",
+    "language": "en",
+    "assumptions": [
+      "The public ingress is shown logically; origin routing internals are not asserted."
+    ],
+    "evidenceModel": "source_model.json",
+    "subtitle": "Production 0.2.31 • Local-first application kit • 04 Dec 2026"
+  },
+  "semantics": {
+    "groups": [
+      {
+        "id": "device",
+        "label": "01 · Candidate device",
+        "kind": "boundary",
+        "provenance": [
+          {
+            "factId": "client",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "payload",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "public",
+        "label": "02 · Public access & Franklee runtime",
+        "kind": "boundary",
+        "provenance": [
+          {
+            "factId": "http",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "edge",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "runtime",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "ops",
+        "label": "03 · Private operations & telemetry",
+        "kind": "boundary",
+        "provenance": [
+          {
+            "factId": "metrics",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "tailnet",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "release",
+            "confidence": "confirmed"
+          }
+        ]
+      }
+    ],
+    "entities": [
+      {
+        "id": "candidate",
+        "label": "Candidate",
+        "kind": "person",
+        "provenance": [
+          {
+            "factId": "client",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ],
+        "description": "Approves workspace and confirms employment type for each new JD."
+      },
+      {
+        "id": "agent",
+        "label": "Local AI client",
+        "kind": "container",
+        "provenance": [
+          {
+            "factId": "client",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ],
+        "description": "Configures MCP, checks managed policy and works only in the approved folder.",
+        "technology": "MCP client"
+      },
+      {
+        "id": "kit",
+        "label": "Workspace kit + SOP",
+        "kind": "container",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "sop",
+            "confidence": "confirmed"
+          }
+        ],
+        "description": "Verify archive SHA-256 → audit workspace_current → strict boot → draft and render locally.",
+        "technology": "Python + local renderers"
+      },
+      {
+        "id": "files",
+        "label": "Private workspace",
+        "kind": "datastore",
+        "provenance": [
+          {
+            "factId": "payload",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "client",
+            "confidence": "confirmed"
+          }
+        ],
+        "description": "Original CV, profile, voice, photos, signatures, drafts and outputs stay local.",
+        "technology": "Filesystem"
+      },
+      {
+        "id": "receipt",
+        "label": "Artifact receipt",
+        "kind": "document",
+        "provenance": [
+          {
+            "factId": "sop",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "checks",
+            "confidence": "confirmed"
+          }
+        ],
+        "description": "Latest review + required decisions and current ATS evidence. Ready is not an ATS-fit endorsement.",
+        "technology": "JSON"
+      },
+      {
+        "id": "edge",
+        "label": "Cloudflare HTTPS",
+        "kind": "service",
+        "provenance": [
+          {
+            "factId": "http",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "edge",
+            "confidence": "confirmed"
+          }
+        ],
+        "description": "jobmcp.pmlecuong.com · browser and compatible AI clients.",
+        "technology": "HTTPS edge"
+      },
+      {
+        "id": "mcp",
+        "label": "Job MCP · Franklee",
+        "kind": "container",
+        "provenance": [
+          {
+            "factId": "runtime",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "http",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "tools",
+            "confidence": "confirmed"
+          }
+        ],
+        "description": "Compose workload: GET / and /health; POST /mcp. Supports modern server/discover and legacy initialize.",
+        "technology": "Node.js / TypeScript"
+      },
+      {
+        "id": "setup",
+        "label": "Setup, kit and audit",
+        "kind": "service",
+        "provenance": [
+          {
+            "factId": "tools",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ],
+        "description": "Complete archive, safe manifest, client guidance and reference bundles.",
+        "technology": "MCP public tools",
+        "fields": [
+          "health",
+          "get_onboarding_instructions",
+          "get_client_skill",
+          "get_workspace_template",
+          "get_complete_bootstrap",
+          "get_application_kit_manifest",
+          "get_application_kit_bundle",
+          "audit_workspace_manifest",
+          "get_sample_prompts"
+        ]
+      },
+      {
+        "id": "review",
+        "label": "ATS and writing checks",
+        "kind": "service",
+        "provenance": [
+          {
+            "factId": "tools",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "checks",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "payload",
+            "confidence": "confirmed"
+          }
+        ],
+        "description": "CV ×1 · cover ×3 · optional interview ×2 · other writing ×1–3. Extracted CV + JD or selected writing only.",
+        "technology": "MCP public tools",
+        "fields": [
+          "check_ats_resume_fit",
+          "check_writing_human_fit",
+          "suggest_writing_revision"
+        ]
+      },
+      {
+        "id": "release",
+        "label": "Git-backed release",
+        "kind": "service",
+        "provenance": [
+          {
+            "factId": "release",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "runtime",
+            "confidence": "confirmed"
+          }
+        ],
+        "description": "GitHub main → rollback tag → Franklee checkout / Compose rebuild → verify health, tools and fresh onboarding.",
+        "technology": "Git + Compose"
+      },
+      {
+        "id": "collector",
+        "label": "Traffic collector · Franklee",
+        "kind": "container",
+        "provenance": [
+          {
+            "factId": "metrics",
+            "confidence": "confirmed"
+          }
+        ],
+        "description": "Every minute: MCP_VISIT / MCP_METRIC; no raw IP, body or document text.",
+        "technology": "systemd / Python"
+      },
+      {
+        "id": "sqlite",
+        "label": "Traffic SQLite · Franklee",
+        "kind": "datastore",
+        "provenance": [
+          {
+            "factId": "metrics",
+            "confidence": "confirmed"
+          }
+        ],
+        "description": "Private tool/operation counts, estimated visitors and coarse location.",
+        "technology": "SQLite"
+      },
+      {
+        "id": "snapshot",
+        "label": "Homepage snapshot",
+        "kind": "document",
+        "provenance": [
+          {
+            "factId": "metrics",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "runtime",
+            "confidence": "confirmed"
+          }
+        ],
+        "description": "30-day aggregates, coarse rounded counts; mounted read-only. No public analytics API.",
+        "technology": "JSON · read-only mount"
+      },
+      {
+        "id": "dash",
+        "label": "Dashboard · Franklee",
+        "kind": "container",
+        "provenance": [
+          {
+            "factId": "metrics",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "tailnet",
+            "confidence": "confirmed"
+          }
+        ],
+        "description": "Queries SQLite; serves the private dashboard API/HTML.",
+        "technology": "Python HTTP service"
+      },
+      {
+        "id": "mezzo",
+        "label": "Mezzo · tailnet only",
+        "kind": "container",
+        "provenance": [
+          {
+            "factId": "metrics",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "tailnet",
+            "confidence": "confirmed"
+          }
+        ],
+        "description": "Owner accesses /traffic via Tailscale Serve; HTTP uses the local relay.",
+        "technology": "Tailscale Serve"
+      }
+    ],
+    "relationships": [
+      {
+        "id": "approves",
+        "source": "candidate",
+        "target": "agent",
+        "kind": "control",
+        "label": "Approves local setup",
+        "provenance": [
+          {
+            "factId": "client",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "boot",
+        "source": "agent",
+        "target": "kit",
+        "kind": "control",
+        "label": "Installs and runs SOP",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "local",
+        "source": "kit",
+        "target": "files",
+        "kind": "data",
+        "label": "Reads local sources; renders outputs",
+        "provenance": [
+          {
+            "factId": "payload",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "finalize",
+        "source": "kit",
+        "target": "receipt",
+        "kind": "control",
+        "label": "Records verified artifact",
+        "provenance": [
+          {
+            "factId": "sop",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "connect",
+        "source": "agent",
+        "target": "edge",
+        "kind": "sync",
+        "label": "HTTPS · Streamable HTTP",
+        "provenance": [
+          {
+            "factId": "http",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "origin",
+        "source": "edge",
+        "target": "mcp",
+        "kind": "sync",
+        "label": "Public HTTPS ingress",
+        "provenance": [
+          {
+            "factId": "http",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "runtime",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "catalog",
+        "source": "mcp",
+        "target": "setup",
+        "kind": "control",
+        "label": "Tool discovery, full archive and safe audit",
+        "provenance": [
+          {
+            "factId": "tools",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "validation",
+        "source": "mcp",
+        "target": "review",
+        "kind": "data",
+        "label": "Extracted CV + JD or selected text only",
+        "provenance": [
+          {
+            "factId": "payload",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "checks",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "deploy",
+        "source": "release",
+        "target": "mcp",
+        "kind": "dependency",
+        "label": "Deploys verified build",
+        "provenance": [
+          {
+            "factId": "release",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "emit",
+        "source": "mcp",
+        "target": "collector",
+        "kind": "data",
+        "label": "Metadata-only events",
+        "provenance": [
+          {
+            "factId": "metrics",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "persist",
+        "source": "collector",
+        "target": "sqlite",
+        "kind": "data",
+        "label": "Aggregates into SQLite",
+        "provenance": [
+          {
+            "factId": "metrics",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "publish",
+        "source": "collector",
+        "target": "snapshot",
+        "kind": "data",
+        "label": "Writes minimized snapshot",
+        "provenance": [
+          {
+            "factId": "metrics",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "query",
+        "source": "sqlite",
+        "target": "dash",
+        "kind": "data",
+        "label": "Provides aggregated traffic data",
+        "provenance": [
+          {
+            "factId": "metrics",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "serve",
+        "source": "dash",
+        "target": "mezzo",
+        "kind": "sync",
+        "label": "Private dashboard via tailnet",
+        "provenance": [
+          {
+            "factId": "tailnet",
+            "confidence": "confirmed"
+          }
+        ]
+      }
+    ]
+  },
+  "presentation": {
+    "theme": "technical-editorial",
+    "visualArchetype": "technical-editorial",
+    "showTitle": true,
+    "direction": "LR",
+    "canvas": {
+      "width": 1800,
+      "height": 1050
+    },
+    "legend": [],
+    "groups": [
+      {
+        "semanticId": "device",
+        "presentation": "solid-group",
+        "order": 0
+      },
+      {
+        "semanticId": "public",
+        "presentation": "solid-group",
+        "order": 1
+      },
+      {
+        "semanticId": "ops",
+        "presentation": "solid-group",
+        "order": 2
+      }
+    ],
+    "entities": [
+      {
+        "semanticId": "candidate",
+        "boundary": "device",
+        "presentation": "semantic-card",
+        "importance": "secondary",
+        "layout": {
+          "x": 210,
+          "y": 188,
+          "width": 462,
+          "height": 104
+        }
+      },
+      {
+        "semanticId": "agent",
+        "boundary": "device",
+        "presentation": "semantic-card",
+        "importance": "primary",
+        "layout": {
+          "x": 210,
+          "y": 324,
+          "width": 462,
+          "height": 100
+        }
+      },
+      {
+        "semanticId": "kit",
+        "boundary": "device",
+        "presentation": "semantic-card",
+        "importance": "secondary",
+        "layout": {
+          "x": 210,
+          "y": 490,
+          "width": 462,
+          "height": 112
+        }
+      },
+      {
+        "semanticId": "files",
+        "boundary": "device",
+        "presentation": "semantic-card",
+        "importance": "secondary",
+        "layout": {
+          "x": 98,
+          "y": 665,
+          "width": 210,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "receipt",
+        "boundary": "device",
+        "presentation": "semantic-card",
+        "importance": "secondary",
+        "layout": {
+          "x": 350,
+          "y": 665,
+          "width": 210,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "edge",
+        "boundary": "public",
+        "presentation": "semantic-card",
+        "importance": "secondary",
+        "layout": {
+          "x": 780,
+          "y": 188,
+          "width": 466,
+          "height": 92
+        }
+      },
+      {
+        "semanticId": "mcp",
+        "boundary": "public",
+        "presentation": "semantic-card",
+        "importance": "primary",
+        "layout": {
+          "x": 780,
+          "y": 324,
+          "width": 466,
+          "height": 100
+        }
+      },
+      {
+        "semanticId": "setup",
+        "boundary": "public",
+        "presentation": "semantic-card",
+        "importance": "secondary",
+        "layout": {
+          "x": 666,
+          "y": 515,
+          "width": 466,
+          "height": 195
+        }
+      },
+      {
+        "semanticId": "review",
+        "boundary": "public",
+        "presentation": "semantic-card",
+        "importance": "secondary",
+        "layout": {
+          "x": 919,
+          "y": 515,
+          "width": 466,
+          "height": 195
+        }
+      },
+      {
+        "semanticId": "release",
+        "boundary": "ops",
+        "presentation": "semantic-card",
+        "importance": "secondary",
+        "layout": {
+          "x": 1355,
+          "y": 188,
+          "width": 462,
+          "height": 92
+        }
+      },
+      {
+        "semanticId": "collector",
+        "boundary": "ops",
+        "presentation": "semantic-card",
+        "importance": "primary",
+        "layout": {
+          "x": 1355,
+          "y": 324,
+          "width": 462,
+          "height": 100
+        }
+      },
+      {
+        "semanticId": "sqlite",
+        "boundary": "ops",
+        "presentation": "semantic-card",
+        "importance": "secondary",
+        "layout": {
+          "x": 1240,
+          "y": 490,
+          "width": 220,
+          "height": 105
+        }
+      },
+      {
+        "semanticId": "snapshot",
+        "boundary": "ops",
+        "presentation": "semantic-card",
+        "importance": "secondary",
+        "layout": {
+          "x": 1480,
+          "y": 490,
+          "width": 222,
+          "height": 105
+        }
+      },
+      {
+        "semanticId": "dash",
+        "boundary": "ops",
+        "presentation": "semantic-card",
+        "importance": "secondary",
+        "layout": {
+          "x": 1240,
+          "y": 655,
+          "width": 220,
+          "height": 100
+        }
+      },
+      {
+        "semanticId": "mezzo",
+        "boundary": "ops",
+        "presentation": "semantic-card",
+        "importance": "secondary",
+        "layout": {
+          "x": 1240,
+          "y": 815,
+          "width": 220,
+          "height": 100
+        }
+      }
+    ],
+    "relationships": [
+      {
+        "semanticId": "approves",
+        "lineClass": "control",
+        "labelMode": "none",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        }
+      },
+      {
+        "semanticId": "boot",
+        "lineClass": "control",
+        "labelMode": "none",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        }
+      },
+      {
+        "semanticId": "local",
+        "lineClass": "data",
+        "labelMode": "none",
+        "layout": {
+          "sourcePort": [
+            0.24,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        }
+      },
+      {
+        "semanticId": "finalize",
+        "lineClass": "control",
+        "labelMode": "none",
+        "layout": {
+          "sourcePort": [
+            0.77,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        }
+      },
+      {
+        "semanticId": "connect",
+        "lineClass": "control",
+        "labelMode": "none",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.3
+          ],
+          "targetPort": [
+            0,
+            0.66
+          ],
+          "midX": 622
+        }
+      },
+      {
+        "semanticId": "origin",
+        "lineClass": "control",
+        "labelMode": "none",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        }
+      },
+      {
+        "semanticId": "catalog",
+        "lineClass": "control",
+        "labelMode": "none",
+        "layout": {
+          "sourcePort": [
+            0.23,
+            1
+          ],
+          "targetPort": [
+            0.23,
+            0
+          ]
+        }
+      },
+      {
+        "semanticId": "validation",
+        "lineClass": "data",
+        "labelMode": "none",
+        "layout": {
+          "sourcePort": [
+            0.76,
+            1
+          ],
+          "targetPort": [
+            0.54,
+            0
+          ]
+        }
+      },
+      {
+        "semanticId": "deploy",
+        "lineClass": "dependency",
+        "labelMode": "none",
+        "layout": {
+          "sourcePort": [
+            0,
+            0.5
+          ],
+          "targetPort": [
+            1,
+            0.24
+          ],
+          "midX": 1180
+        }
+      },
+      {
+        "semanticId": "emit",
+        "lineClass": "data",
+        "labelMode": "none",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.68
+          ],
+          "targetPort": [
+            0,
+            0.68
+          ]
+        }
+      },
+      {
+        "semanticId": "persist",
+        "lineClass": "data",
+        "labelMode": "none",
+        "layout": {
+          "sourcePort": [
+            0.24,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        }
+      },
+      {
+        "semanticId": "publish",
+        "lineClass": "data",
+        "labelMode": "none",
+        "layout": {
+          "sourcePort": [
+            0.76,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        }
+      },
+      {
+        "semanticId": "query",
+        "lineClass": "data",
+        "labelMode": "none",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        }
+      },
+      {
+        "semanticId": "serve",
+        "lineClass": "control",
+        "labelMode": "none",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        }
+      }
+    ],
+    "layoutStrategy": "nested-topology"
+  }
+}

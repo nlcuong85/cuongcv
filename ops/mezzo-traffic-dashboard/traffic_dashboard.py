@@ -17,7 +17,6 @@ LOGS = {
     'trangluc.com': Path('/DATA/AppData/nginxproxymanager/data/logs/proxy-host-4_access.log'),
     'productvn.com': Path('/DATA/AppData/nginxproxymanager/data/logs/proxy-host-5_access.log'),
     'tranjstudio.com': Path('/DATA/AppData/nginxproxymanager/data/logs/proxy-host-6_access.log'),
-    'sinewiz.me': Path('/DATA/AppData/nginxproxymanager/data/logs/proxy-host-7_access.log'),
 }
 MCP_CONTAINER = 'application-package-mcp'
 LINE = re.compile(r'^\[([^]]+)\].*? - (\d{3}) \d{3} - .*? \[Length (\d+)\]')
@@ -363,6 +362,18 @@ def payload(start=None, end=None):
         [*PAGE_ROUTES, *bounds],
     ).fetchone()
     checks = verified_checks(c, start, end)
+    city_usage_coverage = c.execute('select min(bucket) from mcp_city_operations').fetchone()[0]
+    city_usage_operations = [
+        {'country': country, 'region': region, 'city': city, 'category': category,
+         'operation': operation, 'calls': calls, 'errors': errors,
+         'checkAttempts': attempts, 'checkSuccesses': successes}
+        for country, region, city, category, operation, calls, errors, attempts, successes in c.execute(
+            'select country,region,city,category,operation,sum(calls),sum(errors),'
+            'sum(check_attempts),sum(check_successes) from mcp_city_operations'
+            + where + ' group by country,region,city,category,operation '
+            'order by sum(calls) desc,city,operation', bounds,
+        )
+    ]
     tools = [
         {'tool': tool, 'calls': calls, 'errors': errors}
         for tool, calls, errors in c.execute(
@@ -400,18 +411,6 @@ def payload(start=None, end=None):
         )
     ]
     analytics = analytics_series(c, start, end)
-    city_usage_coverage = c.execute('select min(bucket) from mcp_city_operations').fetchone()[0]
-    city_usage_operations = [
-        {'country': country, 'region': region, 'city': city, 'category': category,
-         'operation': operation, 'calls': calls, 'errors': errors,
-         'checkAttempts': attempts, 'checkSuccesses': successes}
-        for country, region, city, category, operation, calls, errors, attempts, successes in c.execute(
-            'select country,region,city,category,operation,sum(calls),sum(errors),'
-            'sum(check_attempts),sum(check_successes) from mcp_city_operations'
-            + where + ' group by country,region,city,category,operation '
-            'order by sum(calls) desc,city,operation', bounds,
-        )
-    ]
     c.close()
     return {
         'updatedAt': datetime.now(timezone.utc).isoformat(),

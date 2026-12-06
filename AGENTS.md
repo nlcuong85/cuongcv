@@ -176,6 +176,10 @@ If the name changes in one canonical source, update the other canonical source t
 
 Do not silently leave the public CV and generator profile out of sync.
 
+### Private identity-document lookup
+
+- Keep identity-document locations and identifiers in private local notes, never in the published repository.
+
 ## Source Of Truth
 
 ### Public CV layer
@@ -341,6 +345,7 @@ Handle it by:
    - `journalctl -u franklee-job-search-slack.service --since "<date> 14:55" --until "<date> 16:15" --no-pager`
    - inspect `/root/.openclaw/manual-recovery/job-search-YYYY-MM-DD-1500.md`
    - inspect `/root/.openclaw/manual-recovery/job-search-YYYY-MM-DD-1500.delivery.json`
+   - when AI shadow ranking is enabled, inspect the matching `.ai-shadow.json` sidecar separately; it is not Slack content
 4. Do not treat `openclaw cron list` or the old cron run status as proof for this bot; the former OpenClaw cron id `74e37d6d-099b-4ef8-84b1-53a5cbc06b43` is historical and should not be re-enabled without an explicit migration plan
 5. A healthy day means:
    - timer fired near `15:00 Europe/Berlin`
@@ -353,14 +358,24 @@ Handle it by:
    - `FRANKLEE_FORCE_REPOST=1` only for intentional reposts
    - Slack retry handling for transient failures and rate limits
    - conservative visible message splitting
+   - the optional AI relevance stage is `shadow` by default: GPT-6 Luna (`openai/gpt-6-luna`, medium) may compare only the Python-selected visible shortlist, while the posted report remains byte-for-byte in the deterministic Python order
+   - Python remains authoritative for eligibility, deduplication, role/location/language gates, sections, and which candidates are displayed; AI ranking may never add/remove/reject candidates
+   - the dedicated `franklee-job-ranker` OpenClaw agent must have `tools.deny: ["*"]`, `skills: []`, `contextInjection: "never"`, and no subagent access or channel binding; the runner verifies its model/policy on every call
+   - only public job fields and bounded job-description excerpts are sent; do not include CVs, applicant profiles, personal history, or actual URLs in the model payload
+   - model timeout/provider/policy/schema failures fall back to deterministic Python ordering; never test via a forced Slack post
+   - production Node calls must use `/opt/openclaw-runtime/node-v24.22.1/bin/node` explicitly; do not invoke the old global Node through `/usr/local/bin/openclaw`
 7. Validator behavior to preserve:
+   - classify English and German independently from sentence-sized job-ad evidence; retain `required`, `preferred`, `optional`, `not_required`, `not_mentioned`, `unclear`, or `conflicting` rather than equating any German mention with a requirement
+   - extract only explicitly stated CEFR A1–C2 levels (including `+` forms); never infer a numeric level from “good German” or similar vague wording
+   - show bounded evidence snippets; keep unclear/conflicting language cases in the separate language-review group, not in the English-first group
+   - prefer structured job description/qualification text; fall back to rendered page text only when structured content is absent
    - one bad job URL must become a row-level `fetch_failed`, not a whole-run failure
    - catch partial reads such as `http.client.IncompleteRead`
    - report format has exactly two sections: working-student/internship/part-time and full-time
    - jobs without dates render as `Posted: Date not found`; stale rejection applies only when a date exists
    - LinkedIn `/jobs/view/` URLs that cannot be checked automatically may be retained only as clearly labelled `LinkedIn discovery-only` manual-review leads; they must never be represented as URL-live/application-open, and LinkedIn redirect/search URLs remain rejected
    - the working-student discovery pass is deliberately broader than the full-time pass: run four focused groups (business/product, data/AI, software engineering, and Scrum/agile/IT delivery) across five source families, while retaining the working-student/internship/part-time employment gate and central/southern-Germany geography (Baden-Württemberg, Bavaria, Hesse, Rhineland-Palatinate, Saarland, and North Rhine-Westphalia); Berlin, Hamburg, northern, and eastern states remain excluded. The resulting 20 student queries are intentional and must not broaden the full-time pass
-8. If this contract changes, update this file, `experimental/job-search-next/docs/franklee-queue-integration.md`, the `job-search-cuong` skill, and durable memory in the same work session
+8. Local source mirror and tests live in `operations/franklee-job-search-bot/`. If this contract changes, update this file, `experimental/job-search-next/docs/franklee-queue-integration.md`, `experimental/job-search-next/README.md`, the `job-search-cuong` skill, the feature note, and durable memory in the same work session
 
 ### 9. Student Application AI Helper MCP on Franklee
 
@@ -389,6 +404,8 @@ Handle it by:
 6. Run `npm ci`, `npm test`, and `python3 samples/local-kit-regression/run_regression.py` locally before shipping. Do not commit `node_modules/`, `dist/`, `data/`, candidate data, generated packages, or tokens.
 7. The current public health contract reports `tokenRequired: false`. Treat any change to public exposure or authentication as a security-sensitive MCP change: inspect origin validation, authentication, and Cloudflare/Tailscale routing before deployment.
 8. Treat MCP release verification as a three-surface gate:
+   - full fresh-client bootstrap: `get_complete_bootstrap`, public archive checksum, local installer, and `audit_workspace_manifest` reporting `workspace_current`; legacy text-only calls do not prove complete installation
+   - per-job SOP question: `ask-employment-type` must precede `record-decision --name employment_type --user-answer ...` for every new JD, even when the JD is explicit
    - local bundle behavior: `npm test` and `python3 samples/local-kit-regression/run_regression.py`
    - remote MCP protocol behavior: `env MCP_URL=https://jobmcp.pmlecuong.com/mcp npm run smoke:remote`
    - public browser/HTTP behavior: `/health`, landing footer version, and any changed public page content

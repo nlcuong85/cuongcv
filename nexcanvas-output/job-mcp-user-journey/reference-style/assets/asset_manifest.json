@@ -1,0 +1,95 @@
+{
+  "schemaVersion": "2.0",
+  "catalogVersion": "2026.08",
+  "updatedAt": "2026-12-04T15:50:31Z",
+  "assets": [
+    {
+      "key": "jobmcp-agent",
+      "requested": "agent",
+      "state": "RenderVerified",
+      "provider": "project-generic",
+      "sourceUrl": "",
+      "localPath": "assets/glyphs/agent.svg",
+      "sha256": "75b638a4f85b1db6e2a0bbf4affb75f1e14ee360c56ecd782fab4a7532961ecb",
+      "license": "Original project glyph, not a vendor logo",
+      "updatedAt": "2026-12-04T15:50:31Z"
+    },
+    {
+      "key": "jobmcp-candidate",
+      "requested": "candidate",
+      "state": "RenderVerified",
+      "provider": "project-generic",
+      "sourceUrl": "",
+      "localPath": "assets/glyphs/candidate.svg",
+      "sha256": "35a26fe566bcd54be29aef986f63780dd1df38b9d3f246218c383ee5afd6b4bd",
+      "license": "Original project glyph, not a vendor logo",
+      "updatedAt": "2026-12-04T15:50:31Z"
+    },
+    {
+      "key": "jobmcp-files",
+      "requested": "files",
+      "state": "RenderVerified",
+      "provider": "project-generic",
+      "sourceUrl": "",
+      "localPath": "assets/glyphs/files.svg",
+      "sha256": "440415b83a85b3d4e731102916d25c045acd320917805f875d5f722da48d1cdb",
+      "license": "Original project glyph, not a vendor logo",
+      "updatedAt": "2026-12-04T15:50:31Z"
+    },
+    {
+      "key": "jobmcp-gates",
+      "requested": "gates",
+      "state": "RenderVerified",
+      "provider": "project-generic",
+      "sourceUrl": "",
+      "localPath": "assets/glyphs/gates.svg",
+      "sha256": "290cf8078789fdf714b5d338de1112abde021c07fa2d2112d8408cee28885268",
+      "license": "Original project glyph, not a vendor logo",
+      "updatedAt": "2026-12-04T15:50:31Z"
+    },
+    {
+      "key": "jobmcp-kit",
+      "requested": "kit",
+      "state": "RenderVerified",
+      "provider": "project-generic",
+      "sourceUrl": "",
+      "localPath": "assets/glyphs/kit.svg",
+      "sha256": "d6d8b4ae1cacb8c0a3588cfe3362c80036a5d8a86c072cc3721c869e2563541a",
+      "license": "Original project glyph, not a vendor logo",
+      "updatedAt": "2026-12-04T15:50:31Z"
+    },
+    {
+      "key": "jobmcp-mcp",
+      "requested": "mcp",
+      "state": "RenderVerified",
+      "provider": "project-generic",
+      "sourceUrl": "",
+      "localPath": "assets/glyphs/mcp.svg",
+      "sha256": "d281f263f5ba11020eaa78d7581d0710c8fe9416cef0f53ddfaa73df868a866a",
+      "license": "Original project glyph, not a vendor logo",
+      "updatedAt": "2026-12-04T15:50:31Z"
+    },
+    {
+      "key": "jobmcp-receipt",
+      "requested": "receipt",
+      "state": "RenderVerified",
+      "provider": "project-generic",
+      "sourceUrl": "",
+      "localPath": "assets/glyphs/receipt.svg",
+      "sha256": "c373529b9adbef6d60700d457de46d72dbcb51b33cbd217a41c8267ae088697d",
+      "license": "Original project glyph, not a vendor logo",
+      "updatedAt": "2026-12-04T15:50:31Z"
+    },
+    {
+      "key": "jobmcp-snapshot",
+      "requested": "snapshot",
+      "state": "RenderVerified",
+      "provider": "project-generic",
+      "sourceUrl": "",
+      "localPath": "assets/glyphs/snapshot.svg",
+      "sha256": "229606a7d57f83f61b4894819bde5210db0bb052b92b070b223b91416db342ab",
+      "license": "Original project glyph, not a vendor logo",
+      "updatedAt": "2026-12-04T15:50:31Z"
+    }
+  ]
+}

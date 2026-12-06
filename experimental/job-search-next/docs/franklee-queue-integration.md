@@ -4,7 +4,7 @@ This note explains how the experimental job-search front door now uses the Frank
 
 ## What the 15:00 job actually does
 
-The Franklee 15:00 Europe/Berlin student job is validator-first and currently runs through a systemd timer/service on the Franklee host, not through the old OpenClaw cron/agentTurn path.
+The Franklee 15:00 Europe/Berlin job is validator-first and runs through a systemd timer/service on Franklee, not through the old OpenClaw cron/agentTurn path. A constrained GPT-6 Luna (`medium`) relevance-comparison stage is deployed in `shadow` mode; Python continues to control eligibility and the posted order remains unchanged while shadow evidence is collected.
 
 Current production surfaces:
 
@@ -22,6 +22,10 @@ It runs the validator directly:
 ```bash
 python3 /root/clawdFrankLee/dist/job_search_prefilter.py --combined-1500 --max-age-days 20
 ```
+
+The production Slack runner invokes the same Python validator in debug-JSON mode, renders the regular report with the existing Python renderer, and may pass only the final visible 7 student and 9 full-time candidates to `franklee-job-ranker`. The ranker has no tools, skills, workspace context, subagents, or channel binding. It receives public role/company/location/language fields and a bounded job-text excerpt, but no candidate profile or URL. In `shadow` mode, the AI output is saved to a permission-restricted `.ai-shadow.json` file and the Slack post remains deterministic. Model or schema failures use the deterministic report and do not block delivery.
+
+The model step is not part of `experimental/job-search-next` and does not affect that prototype's filtering or promotion decisions. Never trigger the production Slack runner as an AI test; use synthetic input and the dedicated no-delivery canary.
 
 The runner saves the report Markdown, validates the visible output contract, posts visible chunks to Slack, and writes a delivery manifest. Do not infer success from scheduler state alone; verify scheduler, report artifact, delivery manifest, and Slack timestamps separately.
 
@@ -203,3 +207,7 @@ What does not exist:
 - direct apply automation into Workday, Greenhouse, Lever, or similar systems
 
 So the current implementation is a discovery and filtering workflow, not an auto-apply bot.
+
+## Franklee job-language classification
+
+The live Python validator classifies English and German separately from bounded sentence-level evidence, preferring structured job-description/qualification fields and falling back to rendered page text only when those fields are absent. Each language is classified as `required`, `preferred`, `optional`, `not_required`, `not_mentioned`, `unclear`, or `conflicting`. It extracts explicitly stated CEFR A1–C2 levels, including `+` variants, without converting vague phrases such as “good German” into a numeric level. Short evidence snippets are retained for audit. German-required roles and unclear/conflicting language cases remain outside the main English-first shortlist; uncertain/conflicting cases are for manual review. Other hard gates are unaffected. Regression tests: `operations/franklee-job-search-bot/tests/test_language_classification.py`.

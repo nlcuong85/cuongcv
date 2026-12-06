@@ -1,0 +1,213 @@
+{
+  "schemaVersion": "2.0",
+  "status": "confirmed",
+  "sources": [
+    {
+      "id": "conversation-1",
+      "type": "conversation",
+      "location": "Current user request",
+      "snapshot": "2026-12-04T13:48:36Z"
+    },
+    {
+      "id": "repo-1",
+      "type": "repository",
+      "location": "/Users/pmlecuong/Documents/CuongProjects/CuongCV",
+      "snapshot": "2b859c2a664d6d343d25f69ab854a52b69b60aba",
+      "repository": {
+        "remote": "https://github.com/nlcuong85/cuongcv.git",
+        "revision": "2b859c2a664d6d343d25f69ab854a52b69b60aba",
+        "dirty": true,
+        "capturedAt": "2026-12-04T13:48:36Z"
+      }
+    },
+    {
+      "id": "kit-repo",
+      "type": "repository",
+      "location": "/Users/pmlecuong/Documents/CuongProjects/CuongCV",
+      "snapshot": "3fe3e80bb66d0f92feef321a3acf9bb159f9496d",
+      "repository": {
+        "remote": "https://github.com/nlcuong85/cuongcv.git",
+        "revision": "3fe3e80bb66d0f92feef321a3acf9bb159f9496d",
+        "dirty": true,
+        "capturedAt": "2026-12-04T15:04:12+01:00"
+      }
+    }
+  ],
+  "facts": [
+    {
+      "id": "client",
+      "claim": "Candidate onboarding is agent-led in a dedicated local folder.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo-1",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 136,
+          "endLine": 140
+        }
+      ]
+    },
+    {
+      "id": "payload",
+      "claim": "Candidate files stay local; selected writing and extracted CV/JD are processed transiently.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo-1",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 21,
+          "endLine": 35
+        }
+      ]
+    },
+    {
+      "id": "checks",
+      "claim": "Current ATS and writing reviews are distinct; CV, cover, interview and general writing have separate loop counts.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo-1",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 74,
+          "endLine": 78
+        }
+      ]
+    },
+    {
+      "id": "bootstrap",
+      "claim": "Bootstrap uses a full verified archive, and a current manifest audit plus mandatory job-type confirmation precede drafting.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo-1",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 78,
+          "endLine": 80
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "claim": "The production source exposes twelve named tools.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo-1",
+          "path": "experimental/application-package-mcp/src/index.ts",
+          "startLine": 147,
+          "endLine": 162
+        }
+      ]
+    },
+    {
+      "id": "http",
+      "claim": "Public domain exposes human pages and Streamable HTTP MCP; modern and legacy negotiation are supported.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo-1",
+          "path": "experimental/application-package-mcp/README.md",
+          "startLine": 7,
+          "endLine": 19
+        }
+      ]
+    },
+    {
+      "id": "sop",
+      "claim": "Finalization uses matching artifact review and current ATS; CV uses latest loop 1.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "repo-1",
+          "path": "experimental/application-package-mcp/resources/application-kit/scripts/application_sop.py",
+          "startLine": 528,
+          "endLine": 587
+        }
+      ]
+    },
+    {
+      "id": "intake",
+      "claim": "Bootstrap, approved folder, strict boot and CV or confirmed profile notes.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "kit-repo",
+          "path": "experimental/application-package-mcp/resources/workspace-template/AGENTS.md",
+          "startLine": 9,
+          "endLine": 15
+        }
+      ]
+    },
+    {
+      "id": "voice",
+      "claim": "Optional voice samples, stored locally; enough or declined suppresses unsolicited reminders.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "kit-repo",
+          "path": "experimental/application-package-mcp/resources/workspace-template/AGENTS.md",
+          "startLine": 46,
+          "endLine": 60
+        }
+      ]
+    },
+    {
+      "id": "enclosures",
+      "claim": "CV required; only confirmed evidence may be listed; warn and continue if CV is the only enclosure.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "kit-repo",
+          "path": "experimental/application-package-mcp/resources/workspace-template/AGENTS.md",
+          "startLine": 148,
+          "endLine": 158
+        }
+      ]
+    },
+    {
+      "id": "layout",
+      "claim": "Match an existing visual reference or use the kit's English/German HTML template.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "kit-repo",
+          "path": "experimental/application-package-mcp/resources/workspace-template/AGENTS.md",
+          "startLine": 182,
+          "endLine": 192
+        }
+      ]
+    },
+    {
+      "id": "ats-refresh",
+      "claim": "ATS suggestions need confirmation and edited CVs need a new matching check.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "kit-repo",
+          "path": "experimental/application-package-mcp/resources/workspace-template/AGENTS.md",
+          "startLine": 193,
+          "endLine": 199
+        }
+      ]
+    },
+    {
+      "id": "interview",
+      "claim": "Opt-in interview prep, real incidents only, two writing reviews.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "sourceId": "kit-repo",
+          "path": "experimental/application-package-mcp/resources/workspace-template/AGENTS.md",
+          "startLine": 203,
+          "endLine": 222
+        }
+      ]
+    }
+  ],
+  "assumptions": [
+    "The public ingress is shown logically; origin routing internals are not asserted."
+  ],
+  "exclusions": [
+    "Hosting and telemetry topology; see the infrastructure diagram."
+  ]
+}

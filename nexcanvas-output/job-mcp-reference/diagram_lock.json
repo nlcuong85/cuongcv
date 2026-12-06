@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "2.0",
+  "status": "confirmed",
+  "viewIntent": "architecture",
+  "route": {
+    "family": "software",
+    "profile": "c4-container"
+  },
+  "theme": "microsoft-reference",
+  "visualArchetype": "provider-neutral-reference",
+  "canvas": {
+    "width": 1800,
+    "height": 1310,
+    "background": "#FFFFFF"
+  },
+  "sourceHash": "810170fd33efc121e01b7954f390714fdab3633a6bb64b9150fd8349f5313fc4",
+  "decisions": {
+    "audience": "Engineering and operations",
+    "viewIntent": "architecture",
+    "deliveryTarget": "engineering-doc",
+    "notation": "c4",
+    "layout": "reference",
+    "visualArchetype": "provider-neutral-reference",
+    "assetPolicy": "verified-exact-or-generic",
+    "layoutStrategy": "hybrid-grid",
+    "layoutRationale": "Icon-led phase columns establish ownership and parallel work. The bottom foundation band explains privacy and readiness without adding crossings to the network topology."
+  }
+}

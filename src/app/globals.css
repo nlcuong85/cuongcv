@@ -2,6 +2,27 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: "Latin Modern Roman";
+  src: url("/cuongcv/fonts/lmroman10-regular.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Latin Modern Roman";
+  src: url("/cuongcv/fonts/lmroman10-bold.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+.application-document,
+.application-document * {
+  font-family: "Latin Modern Roman", "Computer Modern", Georgia, serif !important;
+}
+
 @layer base {
   :root {
     --background: 0 0% 100%;

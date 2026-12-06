@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "2.0",
+  "status": "confirmed",
+  "viewIntent": "architecture",
+  "route": {
+    "family": "software",
+    "profile": "c4-container"
+  },
+  "theme": "technical-editorial",
+  "visualArchetype": "technical-editorial",
+  "canvas": {
+    "width": 1800,
+    "height": 1050
+  },
+  "sourceHash": "810170fd33efc121e01b7954f390714fdab3633a6bb64b9150fd8349f5313fc4",
+  "decisions": {
+    "audience": "Engineering and operations",
+    "viewIntent": "architecture",
+    "deliveryTarget": "engineering-doc",
+    "notation": "c4",
+    "layout": "nested",
+    "visualArchetype": "technical-editorial",
+    "assetPolicy": "verified-exact-or-generic",
+    "layoutStrategy": "nested-topology",
+    "layoutRationale": "Ownership and trust zones dominate. A hub-and-spoke alternative obscures the local workflow and conflates the private analytics path with the public service."
+  }
+}

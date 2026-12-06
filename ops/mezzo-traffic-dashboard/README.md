@@ -184,7 +184,7 @@ After rebuild:
 
 City-attributed tool counts start only after deploying the updated MCP telemetry and running the collector. Historical MCP operations are not assigned to cities based on same-minute visitor records.
 
-The dashboard defaults to the rolling last 1 day and offers quick ranges for
+The dashboard defaults to the rolling last 7 days and offers quick ranges for
 1 day, 7 days, rolling 30 days, 1, 3, 6, or 9 months, 1 year, custom inclusive local dates, and
 all time. Month and year presets subtract calendar months from the current
 date, clamping to the last valid day when needed. The server receives Unix

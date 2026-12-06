@@ -1,0 +1,144 @@
+// Vector silhouettes keep the folk tale readable at phone widths. Monospace
+// glyph patterns give the river and cliff faces their ASCII texture.
+export function renderDragonGate(): string {
+  return `<figure class="dragon-gate">
+  <svg viewBox="0 0 720 510" role="img" aria-labelledby="gate-art-title gate-art-desc">
+    <title id="gate-art-title">Cá chép vượt Vũ Môn</title>
+    <desc id="gate-art-desc">A golden carp swims upstream, leaps through the stone gate at the top of a waterfall, and becomes a dragon above the upper river.</desc>
+    <defs>
+      <linearGradient id="gate-water" x2="0" y2="1">
+        <stop stop-color="#7bdcf7" stop-opacity=".85"/><stop offset="1" stop-color="#36abf8" stop-opacity=".04"/>
+      </linearGradient>
+      <linearGradient id="gate-fall" x2="1" y2=".55">
+        <stop stop-color="#90dfff"/><stop offset=".47" stop-color="#efffff"/><stop offset="1" stop-color="#4ca9ff" stop-opacity=".24"/>
+      </linearGradient>
+      <linearGradient id="gate-rock" x2=".85" y2="1">
+        <stop stop-color="#a0abff" stop-opacity=".72"/><stop offset="1" stop-color="#101c79" stop-opacity=".07"/>
+      </linearGradient>
+      <linearGradient id="gate-gold" x2=".2" y2="1">
+        <stop stop-color="#fff5c8"/><stop offset=".57" stop-color="#ffcd75"/><stop offset="1" stop-color="#ec785a"/>
+      </linearGradient>
+      <linearGradient id="gate-jade" x2="1" y2=".4">
+        <stop stop-color="#71d5ed"/><stop offset="1" stop-color="#edffad"/>
+      </linearGradient>
+      <pattern id="gate-type" width="56" height="25" patternUnits="userSpaceOnUse">
+        <text x="0" y="12" fill="#ecffff" opacity=".58" font-family="monospace" font-size="12">~   ≈</text>
+        <text x="18" y="24" fill="#b9f4ff" opacity=".42" font-family="monospace" font-size="9">· ~</text>
+      </pattern>
+      <pattern id="gate-shade" width="32" height="22" patternUnits="userSpaceOnUse">
+        <text x="0" y="15" fill="#d2e5ff" opacity=".28" font-family="monospace" font-size="11">/ ·</text>
+      </pattern>
+      <path id="gate-river-shape" d="M37 398Q104 374 217 376T350 348Q410 351 468 376T684 413Q640 472 441 485T54 457Q9 433 37 398Z"/>
+    </defs>
+    <g aria-hidden="true">
+      <circle cx="181" cy="93" r="32" fill="#ffddab" opacity=".19"/>
+      <circle cx="181" cy="93" r="25" fill="#ffe2b2" opacity=".84"/>
+      <path d="m18 209 83-67 21 7 59-57 46 52 31-22 60 69-124 22zM486 156l47-62 25 21 55-55 79 74v44z" fill="#5277cc"/>
+      <path d="m151 125 30-33 25 29-19-11-8 9 2-14zm433-32 29-33 29 28-23-12-9 10 3-13z" fill="#bfd6fa" opacity=".85"/>
+      <path d="M37 190q64-8 118-4t105-2m252-41q45-5 75-1t87-2" fill="none" stroke="#c6dfff" stroke-width="2" opacity=".4"/>
+    </g>
+    <g fill="none" stroke="#a9c5ff" stroke-width="1.5" opacity=".38">
+      <path d="M22 208 101 142 122 149 181 92 227 144 258 122 299 166"/>
+      <path d="m18 229 90-52 37 14 41-47 81 51m215-41 51-60 25 21 55-55 79 74M529 164l37-19 31 16 24-33 69 47"/>
+      <circle cx="181" cy="92" r="2"/><circle cx="613" cy="60" r="2"/>
+    </g>
+    <path d="M130 213Q263 171 356 174T618 184L683 212Q553 238 463 226L384 237Q280 215 130 226Z" fill="url(#gate-water)" opacity=".63"/>
+    <path d="M130 213Q263 171 356 174T618 184L683 212Q553 238 463 226L384 237Q280 215 130 226Z" fill="url(#gate-type)"/>
+    <path d="M102 233 187 205l101 11 62-23-21 98-39 72-159 38-42-34 25-63zM423 198l71-4 137 30-28 33 16 68-53 67-128-39-45-49z" fill="url(#gate-rock)"/>
+    <path d="M102 233 187 205l101 11 62-23-21 98-39 72-159 38-42-34 25-63zM423 198l71-4 137 30-28 33 16 68-53 67-128-39-45-49z" fill="url(#gate-shade)"/>
+    <path d="m114 302 76-36 103 2 34-25m-188 112 74-35 93 1m140-77 78 1 77 17m-143 30 88 20 57 4" fill="none" stroke="#a8bcff" stroke-opacity=".53"/>
+    <use href="#gate-river-shape" fill="url(#gate-water)" opacity=".54"/>
+    <use href="#gate-river-shape" fill="url(#gate-type)"/>
+    <path d="M339 204Q385 194 431 202C402 256 437 321 394 376Q371 403 300 389C367 338 327 264 339 204Z" fill="url(#gate-fall)" opacity=".76"/>
+    <g class="dragon-gate__current" fill="none" stroke="#e5ffff" stroke-linecap="round">
+      <path d="M349 217c-5 60 17 111-26 160m53-158c-4 76 9 119-35 171m61-174c-18 83 11 126-44 172" stroke-width="2.5" stroke-dasharray="14 12"/>
+      <path d="M258 400q84 23 164-12m-189 27q95 35 218-9m-336 39q73 14 127 4m185-15q75-14 145 0" opacity=".67" stroke-width="1.5" stroke-dasharray="23 9"/>
+    </g>
+    <g fill="none" stroke="#d0f9ff" stroke-linecap="round">
+      <path d="M279 392q7-7 15-3 7-12 21-6 7-12 24-5m25 11q9-9 21-6 13-9 28-3m-121 17q38 9 82 0" opacity=".8" stroke-width="2"/>
+      <path d="M51 440q18-4 34 0m435 19q30-6 62-2m-147 11q22-4 42-2" opacity=".6"/>
+    </g>
+    <g fill="#eaffff">
+      <circle cx="312" cy="387" r="2.5"/><circle cx="324" cy="375" r="2"/><circle cx="411" cy="382" r="2.4"/><circle cx="425" cy="367" r="1.6"/>
+      <circle cx="285" cy="393" r="1.5"/><circle cx="296" cy="379" r="1.6"/><circle cx="436" cy="386" r="2"/>
+    </g>
+    <g stroke="#c6d6ff" stroke-width="1.7" stroke-linejoin="round">
+      <path d="M309 205v-53h17v53m99 0v-53h17v53" fill="#334797"/>
+      <path d="m292 154 18-7 11-16 99-2 15 13 23 8-20 8H311z" fill="#839ce6"/>
+      <path d="M300 147q22-4 29-20h81q18 17 39 15" fill="none" stroke="#e4edff" stroke-width="3"/>
+      <path d="M333 162h84v25h-84z" fill="#173482"/>
+    </g>
+    <text x="375" y="179" fill="#f3fbff" text-anchor="middle" font-family="monospace" font-size="13" letter-spacing="2">VŨ MÔN</text>
+    <g class="dragon-gate__carp" stroke-linecap="round" stroke-linejoin="round">
+      <g class="dragon-gate__tail">
+        <path d="M124 422C102 424 99 405 78 398Q79 414 93 425Q80 431 77 449C98 444 106 431 124 429Z" fill="#e67650" stroke="#ffdfa1" stroke-width="2"/>
+        <path d="m83 403 25 21-24-15m-2 34 25-15-20 8" fill="none" stroke="#ffcc84"/>
+      </g>
+      <path d="M137 410q10-20 19-25l-1 8 9-9 1 7 11-4 12 20m-37 26q6 11 19 14l-2-12" fill="#ec8457" stroke="#ffdf94" stroke-width="1.5"/>
+      <path d="M112 425C127 418 140 399 165 398C186 397 200 401 211 408Q221 412 224 418L218 421l4 2Q214 433 196 435C166 446 143 437 128 430L114 429Z" fill="url(#gate-gold)" stroke="#fff1bc" stroke-width="2"/>
+      <path d="M126 421q12-9 18-16 9-3 10 2t-5 10q-8 0-11 7zM159 400q16-3 25 1 4 6-5 8t-9 8q-8 6-13 0t3-10zM195 404q9 1 16 6l-4 6-7-1-6-4z" fill="#c44938"/>
+      <path d="M134 425q21 9 44 5m10-26q-14 15 1 28m-51-13q2 6 6 3m1-8q3 7 7 3m-7 6q3 7 7 3m2-8q3 7 8 3m2-9q3 7 7 3m-7 9q3 7 8 3" fill="none" stroke="#934c40" stroke-width="1.3"/>
+      <path d="M183 423q-8 8-20 23 14 2 24-10l4-9m-8 3-13 12" fill="#ef9961" stroke="#ffe0a2" stroke-width="1.5"/>
+      <circle cx="207" cy="414" r="4" fill="#ffe6aa"/><circle cx="207" cy="414" r="2.8" fill="#252641"/><circle cx="208" cy="413" r=".9" fill="white"/>
+      <path d="M218 422q10 8 15 1m-15 2q6 10 12 8" fill="none" stroke="#ffe7b0" stroke-width="1.6"/>
+    </g>
+    <g class="dragon-gate__dragon" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M393 97q22 9 35-13c17-30 37-41 58-19 18 19 22 47 45 49 23 1 25-33 42-49l15-11 11 15c-20 9-22 33-38 51-20 23-45 18-60-3-15-20-20-51-38-51-24 0-30 48-70 31Z" fill="url(#gate-jade)" stroke="#ccffe2" stroke-width="1.8"/>
+      <path d="m425 87 5-18 2 9 8-17 1 7 10-17 1 8 12-10-2 8 12-6-3 7 13-1-4 5m21 41 2-13 6 17 2-9 8 14 2-8 8 10m28-16-2-13 6 4 1-15 5 5 4-17 4 7" fill="#ffce80" stroke="#ffe3a2"/>
+      <path d="M405 98q20 3 35-21c17-27 35-20 48 7s28 55 54 46q19-7 32-37" fill="none" stroke="#246878" stroke-width="2.4"/>
+      <path d="m451 69 5 3m4-8 4 5m13 1-4 4m13 10-6 3m13 8-6 4m15 6-6 5m15 6-5 4m15 2-3 6m14-5 1 5m12-11 4 4m5-13 5 3m2-14 5 3" stroke="#417b76" fill="none" stroke-width="2"/>
+      <path d="m485 84-10 14-13 1-8 8 3-10-7 3 9-8 12-1 5-13m82 20 8 13 14-1 10 6-4-8 8 2-9-7-14 1-5-13" fill="#8ad4c3" stroke="#d3ffcb" stroke-width="1.3"/>
+      <path d="M403 99q-16 3-27-7l15 2-17-16 20 10-5-12q12 10 19 18" fill="#ffc16b"/>
+      <g fill="none" stroke="#ffe8b0" stroke-width="3">
+        <path d="M591 54q-13-9-19-28m8 15-13-6m9 0 1-11m30 25q-1-13 9-27m-8 15 11-5m-8-2-2-9"/>
+      </g>
+      <path d="m599 47-18-6 4 9-20-3 12 10-19 2 16 6-13 9 15-2-7 14 18-10 1 8 13-18" fill="#f3a965" stroke="#ffdb88" stroke-width="1.5"/>
+      <path d="M579 66q4-16 17-20l12 1 12 10 18-1 7 5-3 7-20 1-10-4-8 9-17 6 5-11Z" fill="url(#gate-jade)" stroke="#e8ffd2" stroke-width="2"/>
+      <path d="m608 69 14 4 14-3-5 7-16 2-12-5m13-8 4 6 2-5" fill="#ffd88b" stroke="#d4f8be"/>
+      <path d="m598 54 10-2 7 5-11 1z" fill="#1e4e63"/><circle cx="608" cy="56" r="1.6" fill="#ffe789"/>
+      <path d="m634 60 5 1" stroke="#204956" stroke-width="2.4"/>
+      <path d="M629 66c19 6 24 12 36 4s16-9 20-5m-62 4c18 11 21 24 36 17m-73-12-9 11 13-6" fill="none" stroke="#ffdb8d" stroke-width="1.8"/>
+    </g>
+    <g fill="#c6f7ff" font-family="monospace" font-size="13" letter-spacing="1.4">
+      <text x="285" y="45">+ ·</text><text x="660" y="108">+</text><text x="457" y="33">· +</text>
+    </g>
+  </svg>
+  <figcaption><span>01 <b>Lower river</b></span><span>02 <b>Cross the gate</b></span><span>03 <b>Rise as a dragon</b></span></figcaption>
+</figure>`;
+}
+
+export const dragonGateStyles = `
+.dragon-gate { min-width:0; margin:0; }
+.dragon-gate svg { display:block; width:100%; height:auto; overflow:hidden; }
+.dragon-gate figcaption { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 18px; margin:2px 6% 0; padding-top:11px; border-top:1px solid #b5c9ff55; color:#b8d7ff; font:clamp(10px,1vw,12px)/1.4 ui-monospace,monospace; }
+.dragon-gate figcaption b { margin-left:.25em; color:#fff9e8; font-weight:600; }
+@media (max-width:560px) {
+  .dragon-gate figcaption { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-inline:4%; }
+  .dragon-gate figcaption b { display:block; margin:3px 0 0; }
+}
+.dragon-gate__carp { transform-origin:166px 420px; }
+.dragon-gate__tail { transform-origin:120px 425px; }
+.dragon-gate__dragon { transform-origin:395px 97px; }
+@keyframes gate-tail { from { transform:rotate(-8deg) scaleX(.91); } to { transform:rotate(8deg); } }
+@keyframes gate-current { to { stroke-dashoffset:-104; } }
+@keyframes gate-carp {
+  0%,10% { transform:translate(0,0); opacity:1; }
+  31% { transform:translate(133px,-5px) rotate(-17deg); opacity:1; }
+  43% { transform:translate(178px,-110px) rotate(-69deg) scale(.93); opacity:1; }
+  55% { transform:translate(207px,-234px) rotate(-55deg) scale(.74); opacity:1; }
+  62%,94% { transform:translate(223px,-270px) rotate(-24deg) scale(.48); opacity:0; }
+  100% { transform:translate(0,0); opacity:1; }
+}
+@keyframes gate-dragon {
+  0%,55%,100% { transform:translate(-17px,57px) rotate(-8deg) scale(.38); opacity:0; }
+  66% { transform:translate(-10px,21px) rotate(-5deg) scale(.84); opacity:1; }
+  81% { transform:translate(0,0); opacity:1; }
+  94% { transform:translate(7px,-5px) rotate(1deg); opacity:1; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .dragon-gate__current { animation:gate-current 5s linear infinite; }
+  .dragon-gate__carp { animation:gate-carp 11s ease-in-out infinite; }
+  .dragon-gate__tail { animation:gate-tail .55s ease-in-out infinite alternate; }
+  .dragon-gate__dragon { animation:gate-dragon 11s ease-in-out infinite; }
+}
+`;

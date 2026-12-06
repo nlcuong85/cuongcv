@@ -15,7 +15,7 @@ export function Awards({ awards }: AwardsProps) {
         Awards & Certifications
       </h2>
       <ul
-        className="list-inside list-disc space-y-1 font-mono text-xs print:text-[10px]"
+        className="list-inside list-disc space-y-1 font-sans text-xs print:text-[10px]"
         aria-labelledby="awards-section"
       >
         {awards.map((item) => (

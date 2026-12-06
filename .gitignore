@@ -47,6 +47,7 @@ application-system/outputs/*
 public/generated-cv-data/*
 !public/generated-cv-data/.gitkeep
 output/playwright/
+/output/residence-renewal-november-2026/submission-pack/
 
 # SOP runtime artifacts; durable state and its Markdown mirror remain tracked
 governance/.sop/state.lock

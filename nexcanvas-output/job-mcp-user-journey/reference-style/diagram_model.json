@@ -1,0 +1,882 @@
+{
+  "schemaVersion": "3.0",
+  "metadata": {
+    "title": "Job MCP | Application journey",
+    "viewIntent": "workflow",
+    "route": {
+      "family": "product-ui",
+      "profile": "user-flow"
+    },
+    "audience": "Candidates and maintainers",
+    "deliveryTarget": "engineering-doc",
+    "language": "en",
+    "assumptions": [],
+    "evidenceModel": "source_model.json",
+    "subtitle": "From an empty folder to the first application, then job 2, job 3 and beyond"
+  },
+  "semantics": {
+    "groups": [
+      {
+        "id": "device",
+        "label": "01 · Set up once",
+        "kind": "boundary",
+        "provenance": [
+          {
+            "factId": "client",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "public",
+        "label": "02 · Prepare and check each job",
+        "kind": "boundary",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "checks",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "ops",
+        "label": "03 · Review, save and repeat",
+        "kind": "boundary",
+        "provenance": [
+          {
+            "factId": "sop",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "checks",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "guardrails",
+        "label": "Privacy and release rules",
+        "kind": "foundation",
+        "provenance": [
+          {
+            "factId": "payload",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "sop",
+            "confidence": "confirmed"
+          }
+        ]
+      }
+    ],
+    "entities": [
+      {
+        "id": "folder",
+        "label": "Candidate · open an empty folder",
+        "caption": "Choose a dedicated workspace. Ask the local AI to connect to Job MCP.",
+        "kind": "person",
+        "provenance": [
+          {
+            "factId": "client",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "connect",
+        "label": "Local AI · fetch complete bootstrap",
+        "caption": "POST /mcp · get_complete_bootstrap\nFetch installer details and archive checksum.",
+        "kind": "container",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "http",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "install",
+        "label": "Local kit · verify and install",
+        "caption": "Verify SHA-256 and install the full kit. Run audit_workspace_manifest and require workspace_current.",
+        "kind": "container",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "profile",
+        "label": "Candidate · build a private profile",
+        "caption": "Provide a CV and real examples. Discuss voice samples, photo, signature and enclosures. Keep originals local.",
+        "kind": "datastore",
+        "provenance": [
+          {
+            "factId": "payload",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "client",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "job",
+        "label": "Candidate · confirm this job’s type",
+        "caption": "Paste the job description (JD). The agent reads it, but must ask: full-time, part-time, working student or internship?",
+        "kind": "decision",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "draft",
+        "label": "Local AI · draft against real evidence",
+        "caption": "Record the answer for this JD. Tailor the CV and cover letter locally. Offer interview prep and ask for real stories if needed.",
+        "kind": "container",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "checks",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "ats",
+        "label": "Job MCP · ATS fit check",
+        "caption": "POST /mcp · current manifest + CV text + JD. Return advisory fit and keyword findings. Recheck after CV edits.",
+        "kind": "service",
+        "provenance": [
+          {
+            "factId": "checks",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "payload",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "http",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "writing",
+        "label": "Job MCP · selected-text review",
+        "caption": "POST /mcp · current manifest + selected text. CV ×1; cover letter ×3; optional interview prep ×2; other writing ×1–3.",
+        "kind": "service",
+        "provenance": [
+          {
+            "factId": "checks",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "payload",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "http",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "revise",
+        "label": "Candidate + AI · review and revise",
+        "caption": "Only add skills, keywords or stories the candidate can confirm. Run the required checks again on revised text.",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "checks",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "sop",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "render",
+        "label": "Local kit · render and inspect",
+        "caption": "Open the CV and cover letter renders. Check layout, page count, typography and attachments before release.",
+        "kind": "document",
+        "provenance": [
+          {
+            "factId": "sop",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "save",
+        "label": "Local SOP · save package and receipt",
+        "caption": "Keep final files and the review evidence tied to the exact artifact. An ATS score is advice, not a pass mark.",
+        "kind": "document",
+        "provenance": [
+          {
+            "factId": "sop",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "checks",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "repeat",
+        "label": "Candidate · start job 2, job 3 and beyond",
+        "caption": "Reuse the private profile, keep previous packages and start a fresh job record. Confirm the new job type again.",
+        "kind": "datastore",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "payload",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "privacy",
+        "label": "Only approved text and metadata leave the device",
+        "caption": "Safe manifest for audit; CV text + JD for ATS; selected text for writing feedback. Source files and job history stay local.",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "payload",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "checks",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "recovery",
+        "label": "Stale kit or missing evidence? Pause and fix it",
+        "caption": "Back up and update managed kit files only, then re-audit. Never invent a claim or delete a candidate file.",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "sop",
+            "confidence": "confirmed"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "id": "folder-to-connect",
+        "source": "folder",
+        "target": "connect",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "client",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "connect-to-install",
+        "source": "connect",
+        "target": "install",
+        "kind": "data",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "install-to-profile",
+        "source": "install",
+        "target": "profile",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "profile-to-job",
+        "source": "profile",
+        "target": "job",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "job-to-draft",
+        "source": "job",
+        "target": "draft",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "draft-to-ats",
+        "source": "draft",
+        "target": "ats",
+        "kind": "data",
+        "provenance": [
+          {
+            "factId": "checks",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "ats-to-writing",
+        "source": "ats",
+        "target": "writing",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "checks",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "writing-to-revise",
+        "source": "writing",
+        "target": "revise",
+        "kind": "data",
+        "provenance": [
+          {
+            "factId": "checks",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "revise-to-render",
+        "source": "revise",
+        "target": "render",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "sop",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "render-to-save",
+        "source": "render",
+        "target": "save",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "sop",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "save-to-repeat",
+        "source": "save",
+        "target": "repeat",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "repeat-to-job",
+        "source": "repeat",
+        "target": "job",
+        "kind": "dependency",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ]
+      }
+    ]
+  },
+  "presentation": {
+    "theme": "microsoft-reference",
+    "visualArchetype": "provider-neutral-reference",
+    "showTitle": true,
+    "direction": "LR",
+    "canvas": {
+      "width": 1800,
+      "height": 1310,
+      "background": "#FFFFFF"
+    },
+    "legend": [],
+    "groups": [
+      {
+        "semanticId": "device",
+        "presentation": "phase-column",
+        "order": 0,
+        "weight": 1
+      },
+      {
+        "semanticId": "public",
+        "presentation": "phase-column",
+        "order": 1,
+        "weight": 1
+      },
+      {
+        "semanticId": "ops",
+        "presentation": "phase-column",
+        "order": 2,
+        "weight": 1
+      },
+      {
+        "semanticId": "guardrails",
+        "presentation": "foundation-band",
+        "order": 9
+      }
+    ],
+    "entities": [
+      {
+        "semanticId": "folder",
+        "boundary": "device",
+        "presentation": "service-icon",
+        "importance": "primary",
+        "layout": {
+          "x": 175,
+          "y": 200,
+          "width": 310,
+          "height": 126
+        },
+        "assetRef": "jobmcp-candidate"
+      },
+      {
+        "semanticId": "connect",
+        "boundary": "device",
+        "presentation": "service-icon",
+        "importance": "primary",
+        "layout": {
+          "x": 175,
+          "y": 395,
+          "width": 310,
+          "height": 126
+        },
+        "assetRef": "jobmcp-agent"
+      },
+      {
+        "semanticId": "install",
+        "boundary": "device",
+        "presentation": "service-icon",
+        "importance": "primary",
+        "layout": {
+          "x": 175,
+          "y": 590,
+          "width": 310,
+          "height": 126
+        },
+        "assetRef": "jobmcp-kit"
+      },
+      {
+        "semanticId": "profile",
+        "boundary": "device",
+        "presentation": "service-icon",
+        "importance": "primary",
+        "layout": {
+          "x": 175,
+          "y": 785,
+          "width": 310,
+          "height": 126
+        },
+        "assetRef": "jobmcp-files"
+      },
+      {
+        "semanticId": "job",
+        "boundary": "public",
+        "presentation": "service-icon",
+        "importance": "primary",
+        "layout": {
+          "x": 745,
+          "y": 200,
+          "width": 310,
+          "height": 126
+        },
+        "assetRef": "jobmcp-candidate"
+      },
+      {
+        "semanticId": "draft",
+        "boundary": "public",
+        "presentation": "service-icon",
+        "importance": "primary",
+        "layout": {
+          "x": 745,
+          "y": 395,
+          "width": 310,
+          "height": 126
+        },
+        "assetRef": "jobmcp-agent"
+      },
+      {
+        "semanticId": "ats",
+        "boundary": "public",
+        "presentation": "service-icon",
+        "importance": "primary",
+        "layout": {
+          "x": 745,
+          "y": 590,
+          "width": 310,
+          "height": 126
+        },
+        "assetRef": "jobmcp-mcp"
+      },
+      {
+        "semanticId": "writing",
+        "boundary": "public",
+        "presentation": "service-icon",
+        "importance": "primary",
+        "layout": {
+          "x": 745,
+          "y": 785,
+          "width": 310,
+          "height": 126
+        },
+        "assetRef": "jobmcp-mcp"
+      },
+      {
+        "semanticId": "revise",
+        "boundary": "ops",
+        "presentation": "service-icon",
+        "importance": "primary",
+        "layout": {
+          "x": 1315,
+          "y": 200,
+          "width": 310,
+          "height": 126
+        },
+        "assetRef": "jobmcp-gates"
+      },
+      {
+        "semanticId": "render",
+        "boundary": "ops",
+        "presentation": "service-icon",
+        "importance": "primary",
+        "layout": {
+          "x": 1315,
+          "y": 395,
+          "width": 310,
+          "height": 126
+        },
+        "assetRef": "jobmcp-snapshot"
+      },
+      {
+        "semanticId": "save",
+        "boundary": "ops",
+        "presentation": "service-icon",
+        "importance": "primary",
+        "layout": {
+          "x": 1315,
+          "y": 590,
+          "width": 310,
+          "height": 126
+        },
+        "assetRef": "jobmcp-receipt"
+      },
+      {
+        "semanticId": "repeat",
+        "boundary": "ops",
+        "presentation": "service-icon",
+        "importance": "primary",
+        "layout": {
+          "x": 1315,
+          "y": 785,
+          "width": 310,
+          "height": 126
+        },
+        "assetRef": "jobmcp-files"
+      },
+      {
+        "semanticId": "privacy",
+        "boundary": "guardrails",
+        "presentation": "note",
+        "importance": "support",
+        "layout": {
+          "width": 416,
+          "order": 1
+        }
+      },
+      {
+        "semanticId": "recovery",
+        "boundary": "guardrails",
+        "presentation": "note",
+        "importance": "support",
+        "layout": {
+          "width": 416,
+          "order": 2
+        }
+      }
+    ],
+    "relationships": [
+      {
+        "semanticId": "folder-to-connect",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 1
+      },
+      {
+        "semanticId": "connect-to-install",
+        "lineClass": "data",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 2
+      },
+      {
+        "semanticId": "install-to-profile",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 3
+      },
+      {
+        "semanticId": "profile-to-job",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.53
+          ],
+          "targetPort": [
+            0,
+            0.35
+          ],
+          "midX": 617
+        },
+        "step": 4
+      },
+      {
+        "semanticId": "job-to-draft",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 5
+      },
+      {
+        "semanticId": "draft-to-ats",
+        "lineClass": "data",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 6
+      },
+      {
+        "semanticId": "ats-to-writing",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 7
+      },
+      {
+        "semanticId": "writing-to-revise",
+        "lineClass": "data",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.53
+          ],
+          "targetPort": [
+            0,
+            0.35
+          ],
+          "midX": 1185
+        },
+        "step": 8
+      },
+      {
+        "semanticId": "revise-to-render",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 9
+      },
+      {
+        "semanticId": "render-to-save",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 10
+      },
+      {
+        "semanticId": "save-to-repeat",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 11
+      },
+      {
+        "semanticId": "repeat-to-job",
+        "lineClass": "dependency",
+        "labelMode": "none",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.46
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ],
+          "waypoints": [
+            [
+              1708,
+              843
+            ],
+            [
+              1708,
+              165
+            ],
+            [
+              900,
+              165
+            ]
+          ]
+        }
+      }
+    ],
+    "layoutStrategy": "hybrid-grid"
+  }
+}

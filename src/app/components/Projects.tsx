@@ -41,7 +41,7 @@ function ProjectLink({ title, link }: ProjectLinkProps) {
         />
       </a>
       <div
-        className="hidden font-mono text-xs underline print:visible"
+        className="hidden font-sans text-xs underline print:visible"
         aria-hidden="true"
       >
         {link.replace("https://", "").replace("www.", "").replace("/", "")}
@@ -98,7 +98,7 @@ function ProjectCard({ title, description, tags, link }: ProjectCardProps) {
             <ProjectLink title={title} link={link} />
           </CardTitle>
           <CardDescription
-            className="text-pretty font-mono text-xs print:text-[9px]"
+            className="text-pretty font-sans text-xs print:text-[9px]"
             aria-label="Project description"
           >
             {description}

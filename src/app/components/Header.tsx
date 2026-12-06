@@ -26,7 +26,7 @@ interface LocationLinkProps {
 
 function LocationLink({ location, locationLink }: LocationLinkProps) {
   return (
-    <p className="max-w-md items-center text-pretty font-mono text-xs text-foreground">
+    <p className="max-w-md items-center text-pretty font-sans text-xs text-foreground">
       <a
         className="inline-flex gap-x-1.5 align-baseline leading-none hover:underline"
         href={locationLink}
@@ -72,7 +72,7 @@ interface ContactButtonsProps {
 function ContactButtons({ contact, personalWebsiteUrl }: ContactButtonsProps) {
   return (
     <ul
-      className="flex list-none gap-x-1 pt-1 font-mono text-sm text-foreground/80 print:hidden"
+      className="flex list-none gap-x-1 pt-1 font-sans text-sm text-foreground/80 print:hidden"
       aria-label="Contact links"
     >
       {personalWebsiteUrl && (
@@ -122,7 +122,7 @@ interface PrintContactProps {
 
 function PrintContact({ contact, personalWebsiteUrl }: PrintContactProps) {
   return (
-    <div className="hidden gap-x-2 font-mono text-sm text-foreground/80 print:flex print:text-[11px]">
+    <div className="hidden gap-x-2 font-sans text-sm text-foreground/80 print:flex print:text-[11px]">
       {personalWebsiteUrl && (
         <>
           <a
@@ -164,7 +164,7 @@ export function Header({ data }: { data: ResumeData }) {
         <h1 className="text-2xl font-bold" id="resume-name">
           {data.name}
         </h1>
-        <p className="max-w-md text-pretty font-mono text-sm text-foreground/80 print:text-[11px]">
+        <p className="max-w-md text-pretty font-sans text-sm text-foreground/80 print:text-[11px]">
           {data.about}
         </p>
 

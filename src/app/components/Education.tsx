@@ -54,7 +54,7 @@ function EducationItem({ education }: EducationItemProps) {
       >
         <div>{degree}</div>
         {location ? (
-          <div className="font-mono text-xs text-muted-foreground print:text-[10px]">
+          <div className="font-sans text-xs text-muted-foreground print:text-[10px]">
             {location}
           </div>
         ) : null}

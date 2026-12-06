@@ -41,7 +41,7 @@ export function ResumeDocument({
 }: ResumeDocumentProps) {
   return (
     <main
-      className="container relative mx-auto scroll-my-12 overflow-auto p-4 print:overflow-visible print:p-4 md:p-16"
+      className="application-document container relative mx-auto scroll-my-12 overflow-auto p-4 print:overflow-visible print:p-4 md:p-16"
       id="main-content"
     >
       <div className="sr-only">

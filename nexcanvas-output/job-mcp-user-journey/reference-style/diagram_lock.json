@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "2.0",
+  "status": "confirmed",
+  "viewIntent": "workflow",
+  "route": {
+    "family": "product-ui",
+    "profile": "user-flow"
+  },
+  "theme": "microsoft-reference",
+  "visualArchetype": "provider-neutral-reference",
+  "canvas": {
+    "width": 1800,
+    "height": 1310,
+    "background": "#FFFFFF"
+  },
+  "sourceHash": "2ecd2bca6dba74d8e10585b64f05a242788b5d8c555db2bf17726035aec2ee68",
+  "decisions": {
+    "audience": "Candidates and maintainers",
+    "viewIntent": "workflow",
+    "deliveryTarget": "engineering-doc",
+    "notation": "user-flow",
+    "layout": "layered",
+    "visualArchetype": "provider-neutral-reference",
+    "assetPolicy": "verified-exact-or-generic",
+    "layoutStrategy": "hybrid-grid",
+    "layoutRationale": "Three reference-style phase panels keep the reading order. The hybrid grid reserves two handoff gutters and one separate repeat rail; a single row needs too much width and obscures the repeat path."
+  }
+}

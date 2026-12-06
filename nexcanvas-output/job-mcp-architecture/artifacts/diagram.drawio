@@ -1,0 +1,183 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="NexCanvas Draw.io" agent="nexcanvas-drawio/2.0" version="2.0" type="device" modified="2026-12-04T13:51:16Z" nc-model-hash="21398612a1f3bf224c9ac7943f396b7de139412900ba6481900fccde350069ea" nc-model-schema-version="3.0" nc-route="software/c4-container" nc-view-intent="architecture" nc-visual-archetype="technical-editorial" nc-layout-strategy="nested-topology" pageWidth="1800" pageHeight="1050" nc-semantic-hash="d46afe4d8e49a98a70d499bca8f9b3b5e16c14e56746bc6a5fce7ab305cef7fc">
+  <diagram id="nexcanvas-page-1" name="Architecture">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="1050" math="0" shadow="0" background="#F8FAFC">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="nc-background" value="" style="fillColor=#F8FAFC;strokeColor=none;pointerEvents=0;locked=1;" vertex="1" parent="1" nc-kind="background" tags="qa-background">
+          <mxGeometry x="0.0" y="0.0" width="1800.0" height="1050.0" as="geometry" />
+        </mxCell>
+        <mxCell id="nc-title" value="&lt;b&gt;Job MCP | Infrastructure and user workflows&lt;/b&gt;&lt;br&gt;&lt;font size='3' color='#475569'&gt;Production 0.2.31 • Local-first application kit • 04 Dec 2026&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=28;" vertex="1" parent="1" nc-kind="title" tags="qa-illustrative">
+          <mxGeometry x="58.0" y="28.0" width="1684.0" height="66.0" as="geometry" />
+        </mxCell>
+        <mxCell id="boundary-device" value="01 · Candidate device" style="swimlane;html=1;whiteSpace=wrap;horizontal=1;startSize=34;rounded=1;arcSize=16;fillColor=#EFF6FF;swimlaneFillColor=#FFFFFF;strokeColor=#94A3B8;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontStyle=1;fontSize=13;dashed=0;shadow=0;collapsible=0;" vertex="1" parent="1" nc-kind="boundary" nc-boundary-kind="boundary" nc-model-id="device" qa-container="true" tags="qa-container">
+          <mxGeometry x="58.0" y="118.0" width="542.7" height="842.0" as="geometry" />
+        </mxCell>
+        <mxCell id="boundary-ops" value="03 · Private operations &amp; telemetry" style="swimlane;html=1;whiteSpace=wrap;horizontal=1;startSize=34;rounded=1;arcSize=16;fillColor=#EFF6FF;swimlaneFillColor=#FFFFFF;strokeColor=#94A3B8;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontStyle=1;fontSize=13;dashed=0;shadow=0;collapsible=0;" vertex="1" parent="1" nc-kind="boundary" nc-boundary-kind="boundary" nc-model-id="ops" qa-container="true" tags="qa-container">
+          <mxGeometry x="1199.3" y="118.0" width="542.7" height="842.0" as="geometry" />
+        </mxCell>
+        <mxCell id="boundary-public" value="02 · Public access &amp; Franklee runtime" style="swimlane;html=1;whiteSpace=wrap;horizontal=1;startSize=34;rounded=1;arcSize=16;fillColor=#EFF6FF;swimlaneFillColor=#FFFFFF;strokeColor=#94A3B8;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontStyle=1;fontSize=13;dashed=0;shadow=0;collapsible=0;" vertex="1" parent="1" nc-kind="boundary" nc-boundary-kind="boundary" nc-model-id="public" qa-container="true" tags="qa-container">
+          <mxGeometry x="628.7" y="118.0" width="542.7" height="842.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-candidate" value="&lt;b&gt;Candidate&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;PERSON&lt;/font&gt;&lt;br&gt;&lt;font size='2'&gt;Approves workspace and confirms employment type for each new JD.&lt;/font&gt;" style="shape=mxgraph.basic.user;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;" vertex="1" parent="boundary-device" nc-kind="node" nc-node-kind="person" nc-model-id="candidate" nc-boundary="device" nc-asset-ref="" qa-primary="false" tags="">
+          <mxGeometry x="152.0" y="70.0" width="230.3" height="104.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-agent" value="&lt;b&gt;Local AI client&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;CONTAINER · MCP client&lt;/font&gt;&lt;br&gt;&lt;font size='2'&gt;Configures MCP, checks managed policy and works only in the approved folder.&lt;/font&gt;" style="shape=roundRect;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;" vertex="1" parent="boundary-device" nc-kind="node" nc-node-kind="container" nc-model-id="agent" nc-boundary="device" nc-asset-ref="" qa-primary="true" tags="qa-primary">
+          <mxGeometry x="152.0" y="206.0" width="230.3" height="100.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-kit" value="&lt;b&gt;Workspace kit + SOP&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;CONTAINER · Python + local renderers&lt;/font&gt;&lt;br&gt;&lt;font size='2'&gt;Verify archive SHA-256 → audit workspace_current → strict boot → draft and render locally.&lt;/font&gt;" style="shape=roundRect;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;" vertex="1" parent="boundary-device" nc-kind="node" nc-node-kind="container" nc-model-id="kit" nc-boundary="device" nc-asset-ref="" qa-primary="false" tags="">
+          <mxGeometry x="152.0" y="372.0" width="230.3" height="112.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-files" value="&lt;b&gt;Private workspace&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;DATASTORE · Filesystem&lt;/font&gt;&lt;br&gt;&lt;font size='2'&gt;Original CV, profile, voice, photos, signatures, drafts and outputs stay local.&lt;/font&gt;" style="shape=cylinder3;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#059669;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;size=12;" vertex="1" parent="boundary-device" nc-kind="node" nc-node-kind="datastore" nc-model-id="files" nc-boundary="device" nc-asset-ref="" qa-primary="false" tags="">
+          <mxGeometry x="40.0" y="547.0" width="210.0" height="120.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-receipt" value="&lt;b&gt;Artifact receipt&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;DOCUMENT · JSON&lt;/font&gt;&lt;br&gt;&lt;font size='2'&gt;Latest review + required decisions and current ATS evidence. Ready is not an ATS-fit endorsement.&lt;/font&gt;" style="shape=document;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;" vertex="1" parent="boundary-device" nc-kind="node" nc-node-kind="document" nc-model-id="receipt" nc-boundary="device" nc-asset-ref="" qa-primary="false" tags="">
+          <mxGeometry x="292.0" y="547.0" width="210.0" height="120.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-edge" value="&lt;b&gt;Cloudflare HTTPS&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;SERVICE · HTTPS edge&lt;/font&gt;&lt;br&gt;&lt;font size='2'&gt;jobmcp.pmlecuong.com · browser and compatible AI clients.&lt;/font&gt;" style="shape=roundRect;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;" vertex="1" parent="boundary-public" nc-kind="node" nc-node-kind="service" nc-model-id="edge" nc-boundary="public" nc-asset-ref="" qa-primary="false" tags="">
+          <mxGeometry x="151.3" y="70.0" width="230.3" height="92.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-mcp" value="&lt;b&gt;Job MCP · Franklee&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;CONTAINER · Node.js / TypeScript&lt;/font&gt;&lt;br&gt;&lt;font size='2'&gt;Compose workload: GET / and /health; POST /mcp. Supports modern server/discover and legacy initialize.&lt;/font&gt;" style="shape=roundRect;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;" vertex="1" parent="boundary-public" nc-kind="node" nc-node-kind="container" nc-model-id="mcp" nc-boundary="public" nc-asset-ref="" qa-primary="true" tags="qa-primary">
+          <mxGeometry x="151.3" y="206.0" width="230.3" height="100.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-setup" value="&lt;b&gt;Setup, kit and audit&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;SERVICE · MCP public tools&lt;/font&gt;&lt;br&gt;&lt;font size='2'&gt;Complete archive, safe manifest, client guidance and reference bundles.&lt;/font&gt;&lt;br&gt;&lt;div align='left'&gt;&lt;font face='monospace' size='2'&gt;health&lt;br&gt;get_onboarding_instructions&lt;br&gt;get_client_skill&lt;br&gt;get_workspace_template&lt;br&gt;get_complete_bootstrap&lt;br&gt;get_application_kit_manifest&lt;br&gt;get_application_kit_bundle&lt;br&gt;audit_workspace_manifest&lt;br&gt;get_sample_prompts&lt;/font&gt;&lt;/div&gt;" style="shape=roundRect;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;" vertex="1" parent="boundary-public" nc-kind="node" nc-node-kind="service" nc-model-id="setup" nc-boundary="public" nc-asset-ref="" qa-primary="false" tags="">
+          <mxGeometry x="37.3" y="397.0" width="230.3" height="195.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-review" value="&lt;b&gt;ATS and writing checks&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;SERVICE · MCP public tools&lt;/font&gt;&lt;br&gt;&lt;font size='2'&gt;CV ×1 · cover ×3 · optional interview ×2 · other writing ×1–3. Extracted CV + JD or selected writing only.&lt;/font&gt;&lt;br&gt;&lt;div align='left'&gt;&lt;font face='monospace' size='2'&gt;check_ats_resume_fit&lt;br&gt;check_writing_human_fit&lt;br&gt;suggest_writing_revision&lt;/font&gt;&lt;/div&gt;" style="shape=roundRect;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;" vertex="1" parent="boundary-public" nc-kind="node" nc-node-kind="service" nc-model-id="review" nc-boundary="public" nc-asset-ref="" qa-primary="false" tags="">
+          <mxGeometry x="290.3" y="397.0" width="230.3" height="195.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-release" value="&lt;b&gt;Git-backed release&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;SERVICE · Git + Compose&lt;/font&gt;&lt;br&gt;&lt;font size='2'&gt;GitHub main → rollback tag → Franklee checkout / Compose rebuild → verify health, tools and fresh onboarding.&lt;/font&gt;" style="shape=roundRect;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;" vertex="1" parent="boundary-ops" nc-kind="node" nc-node-kind="service" nc-model-id="release" nc-boundary="ops" nc-asset-ref="" qa-primary="false" tags="">
+          <mxGeometry x="155.7" y="70.0" width="230.3" height="92.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-collector" value="&lt;b&gt;Traffic collector · Franklee&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;CONTAINER · systemd / Python&lt;/font&gt;&lt;br&gt;&lt;font size='2'&gt;Every minute: MCP_VISIT / MCP_METRIC; no raw IP, body or document text.&lt;/font&gt;" style="shape=roundRect;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;" vertex="1" parent="boundary-ops" nc-kind="node" nc-node-kind="container" nc-model-id="collector" nc-boundary="ops" nc-asset-ref="" qa-primary="true" tags="qa-primary">
+          <mxGeometry x="155.7" y="206.0" width="230.3" height="100.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-sqlite" value="&lt;b&gt;Traffic SQLite · Franklee&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;DATASTORE · SQLite&lt;/font&gt;&lt;br&gt;&lt;font size='2'&gt;Private tool/operation counts, estimated visitors and coarse location.&lt;/font&gt;" style="shape=cylinder3;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#059669;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;size=12;" vertex="1" parent="boundary-ops" nc-kind="node" nc-node-kind="datastore" nc-model-id="sqlite" nc-boundary="ops" nc-asset-ref="" qa-primary="false" tags="">
+          <mxGeometry x="40.7" y="372.0" width="220.0" height="105.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-snapshot" value="&lt;b&gt;Homepage snapshot&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;DOCUMENT · JSON · read-only mount&lt;/font&gt;&lt;br&gt;&lt;font size='2'&gt;30-day aggregates, coarse rounded counts; mounted read-only. No public analytics API.&lt;/font&gt;" style="shape=document;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;" vertex="1" parent="boundary-ops" nc-kind="node" nc-node-kind="document" nc-model-id="snapshot" nc-boundary="ops" nc-asset-ref="" qa-primary="false" tags="">
+          <mxGeometry x="280.7" y="372.0" width="222.0" height="105.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-dash" value="&lt;b&gt;Dashboard · Franklee&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;CONTAINER · Python HTTP service&lt;/font&gt;&lt;br&gt;&lt;font size='2'&gt;Queries SQLite; serves the private dashboard API/HTML.&lt;/font&gt;" style="shape=roundRect;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;" vertex="1" parent="boundary-ops" nc-kind="node" nc-node-kind="container" nc-model-id="dash" nc-boundary="ops" nc-asset-ref="" qa-primary="false" tags="">
+          <mxGeometry x="40.7" y="537.0" width="220.0" height="100.0" as="geometry" />
+        </mxCell>
+        <mxCell id="node-mezzo" value="&lt;b&gt;Mezzo · tailnet only&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B' size='2'&gt;CONTAINER · Tailscale Serve&lt;/font&gt;&lt;br&gt;&lt;font size='2'&gt;Owner accesses /traffic via Tailscale Serve; HTTP uses the local relay.&lt;/font&gt;" style="shape=roundRect;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;rounded=1;arcSize=16;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=2;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=13;shadow=0;spacing=8;" vertex="1" parent="boundary-ops" nc-kind="node" nc-node-kind="container" nc-model-id="mezzo" nc-boundary="ops" nc-asset-ref="" qa-primary="false" tags="">
+          <mxGeometry x="40.7" y="697.0" width="220.0" height="100.0" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-approves" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;strokeWidth=2;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="control" nc-model-id="approves" nc-label-mode="none" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="" source="node-candidate" target="node-agent">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325.2" y="308.0" />
+              <mxPoint x="325.2" y="308.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-boot" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;strokeWidth=2;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="control" nc-model-id="boot" nc-label-mode="none" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="" source="node-agent" target="node-kit">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325.2" y="457.0" />
+              <mxPoint x="325.2" y="457.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-local" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=0.24;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="data" nc-model-id="local" nc-label-mode="none" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="qa-data-flow" source="node-kit" target="node-files">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="265.3" y="633.5" />
+              <mxPoint x="203.0" y="633.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-finalize" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;strokeWidth=2;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=0.77;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="control" nc-model-id="finalize" nc-label-mode="none" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="" source="node-kit" target="node-receipt">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="387.4" y="633.5" />
+              <mxPoint x="455.0" y="633.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-connect" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;strokeWidth=2;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=1.0;exitY=0.3;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.0;entryY=0.66;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="sync" nc-model-id="connect" nc-label-mode="none" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="" source="node-agent" target="node-edge">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="622.0" y="354.0" />
+              <mxPoint x="622.0" y="248.7" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-origin" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;strokeWidth=2;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="sync" nc-model-id="origin" nc-label-mode="none" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="" source="node-edge" target="node-mcp">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="895.2" y="302.0" />
+              <mxPoint x="895.2" y="302.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-catalog" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;strokeWidth=2;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=0.23;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.23;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="control" nc-model-id="catalog" nc-label-mode="none" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="" source="node-mcp" target="node-setup">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="833.0" y="469.5" />
+              <mxPoint x="719.0" y="469.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-validation" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=0.76;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.54;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="data" nc-model-id="validation" nc-label-mode="none" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="qa-data-flow" source="node-mcp" target="node-review">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="955.1" y="469.5" />
+              <mxPoint x="1043.4" y="469.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-deploy" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;strokeWidth=2;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=0.0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=1.0;entryY=0.24;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="dependency" nc-model-id="deploy" nc-label-mode="none" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="" source="node-release" target="node-mcp">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1180.0" y="234.0" />
+              <mxPoint x="1180.0" y="348.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-emit" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=1.0;exitY=0.68;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.0;entryY=0.68;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="data" nc-model-id="emit" nc-label-mode="none" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="qa-data-flow" source="node-mcp" target="node-collector">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1182.7" y="392.0" />
+              <mxPoint x="1182.7" y="392.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-persist" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=0.24;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="data" nc-model-id="persist" nc-label-mode="none" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="qa-data-flow" source="node-collector" target="node-sqlite">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1410.3" y="457.0" />
+              <mxPoint x="1350.0" y="457.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-publish" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=0.76;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="data" nc-model-id="publish" nc-label-mode="none" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="qa-data-flow" source="node-collector" target="node-snapshot">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1530.1" y="457.0" />
+              <mxPoint x="1591.0" y="457.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-query" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="data" nc-model-id="query" nc-label-mode="none" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="qa-data-flow" source="node-sqlite" target="node-dash">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1350.0" y="625.0" />
+              <mxPoint x="1350.0" y="625.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-serve" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;strokeWidth=2;dashed=0;endArrow=block;endFill=1;fontColor=#0F172A;fontFamily=Aptos,Arial,sans-serif;fontSize=11;labelBackgroundColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=1;sourcePerimeterSpacing=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=1;targetPerimeterSpacing=0;" edge="1" parent="1" nc-kind="edge" nc-edge-kind="sync" nc-model-id="serve" nc-label-mode="none" nc-bus-id="" nc-lane-id="" nc-allow-crossing="false" nc-trust-crossing="false" qa-edge="true" tags="" source="node-dash" target="node-mezzo">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1350.0" y="785.0" />
+              <mxPoint x="1350.0" y="785.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

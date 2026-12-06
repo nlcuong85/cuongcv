@@ -1,0 +1,2191 @@
+{
+  "schemaVersion": "3.0",
+  "metadata": {
+    "title": "Job MCP | Complete application journey",
+    "viewIntent": "workflow",
+    "route": {
+      "family": "product-ui",
+      "profile": "user-flow"
+    },
+    "audience": "Candidates and maintainers",
+    "deliveryTarget": "engineering-doc",
+    "language": "en",
+    "assumptions": [],
+    "evidenceModel": "source_model.json",
+    "subtitle": "One-time setup, decisions for each job, and the paths back when something is missing"
+  },
+  "semantics": {
+    "groups": [
+      {
+        "id": "device",
+        "label": "01 · Set up once",
+        "kind": "boundary",
+        "provenance": [
+          {
+            "factId": "client",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "public",
+        "label": "02 · Job intake, draft and checks",
+        "kind": "boundary",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "checks",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "ops",
+        "label": "03 · Release and later jobs",
+        "kind": "boundary",
+        "provenance": [
+          {
+            "factId": "sop",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "checks",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "guardrails",
+        "label": "Privacy and release rules",
+        "kind": "foundation",
+        "provenance": [
+          {
+            "factId": "payload",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "sop",
+            "confidence": "confirmed"
+          }
+        ]
+      }
+    ],
+    "entities": [
+      {
+        "id": "open",
+        "label": "Candidate approves workspace",
+        "caption": "Create a dedicated empty folder. The agent introduces Job MCP and explains what stays local.",
+        "description": "Create a dedicated empty folder. The agent introduces Job MCP and explains what stays local.",
+        "provenance": [
+          {
+            "factId": "intake",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "person"
+      },
+      {
+        "id": "bootstrap",
+        "label": "Fetch, install and audit the kit",
+        "caption": "POST /mcp · get_complete_bootstrap. Verify SHA-256, install the full kit and submit the safe manifest.",
+        "description": "POST /mcp · get_complete_bootstrap. Verify SHA-256, install the full kit and submit the safe manifest.",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "task"
+      },
+      {
+        "id": "current",
+        "label": "Workspace current?",
+        "caption": "",
+        "description": "",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "decision"
+      },
+      {
+        "id": "repair",
+        "label": "Repair managed kit only",
+        "caption": "Explain the issue, back up changes, install managed files, then re-audit. Keep all candidate files.",
+        "description": "Explain the issue, back up changes, install managed files, then re-audit. Keep all candidate files.",
+        "provenance": [
+          {
+            "factId": "intake",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "task"
+      },
+      {
+        "id": "strict",
+        "label": "Start the local SOP",
+        "caption": "After audit_workspace_manifest returns workspace_current, run the local SOP in strict mode.",
+        "description": "After audit_workspace_manifest returns workspace_current, run the local SOP in strict mode.",
+        "provenance": [
+          {
+            "factId": "intake",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "task"
+      },
+      {
+        "id": "profile",
+        "label": "Build the private profile",
+        "caption": "Ask for the CV or confirmed history; clarify education, roles and CV language.",
+        "description": "Ask for the CV or confirmed history; clarify education, roles and CV language.",
+        "provenance": [
+          {
+            "factId": "intake",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "task"
+      },
+      {
+        "id": "voice",
+        "label": "Enough voice evidence?",
+        "caption": "",
+        "description": "",
+        "provenance": [
+          {
+            "factId": "voice",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "decision"
+      },
+      {
+        "id": "samples",
+        "label": "Offer optional writing samples",
+        "caption": "Ask for user-written emails, stories or IELTS writing. If declined, stop reminders; use an agreed fallback.",
+        "description": "Ask for user-written emails, stories or IELTS writing. If declined, stop reminders; use an agreed fallback.",
+        "provenance": [
+          {
+            "factId": "voice",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "task"
+      },
+      {
+        "id": "format",
+        "label": "Agree document preferences",
+        "caption": "Match a supplied CV layout in editable HTML, or use the English/German starter template.",
+        "description": "Match a supplied CV layout in editable HTML, or use the English/German starter template.",
+        "provenance": [
+          {
+            "factId": "layout",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "task"
+      },
+      {
+        "id": "ready",
+        "label": "Reuse profile for future jobs",
+        "caption": "Keep evidence and voice files on-device. Ask about photo/signature and allow the candidate to skip.",
+        "description": "Keep evidence and voice files on-device. Ask about photo/signature and allow the candidate to skip.",
+        "provenance": [
+          {
+            "factId": "intake",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "task"
+      },
+      {
+        "id": "jd",
+        "label": "Open a fresh job record",
+        "caption": "Read the JD and identify signals for role, language and employment type.",
+        "description": "Read the JD and identify signals for role, language and employment type.",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "task"
+      },
+      {
+        "id": "type",
+        "label": "Job type confirmed?",
+        "caption": "",
+        "description": "",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "decision"
+      },
+      {
+        "id": "ask",
+        "label": "Ask and wait for an answer",
+        "caption": "Full-time, part-time, working student or internship? Ask even if the posting seems clear.",
+        "description": "Full-time, part-time, working student or internship? Ask even if the posting seems clear.",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "task"
+      },
+      {
+        "id": "enclosures",
+        "label": "Confirm enclosures",
+        "caption": "CV is required. Ask for diploma and reference; list only supplied documents. If CV-only, warn and continue.",
+        "description": "CV is required. Ask for diploma and reference; list only supplied documents. If CV-only, warn and continue.",
+        "provenance": [
+          {
+            "factId": "enclosures",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "task"
+      },
+      {
+        "id": "draft",
+        "label": "Draft CV and cover letter locally",
+        "caption": "Choose role-relevant evidence, keep claims factual and use the confirmed job type.",
+        "description": "Choose role-relevant evidence, keep claims factual and use the confirmed job type.",
+        "provenance": [
+          {
+            "factId": "layout",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "task"
+      },
+      {
+        "id": "audit",
+        "label": "Manifest current for checks?",
+        "caption": "",
+        "description": "",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "decision"
+      },
+      {
+        "id": "update",
+        "label": "Pause remote checks",
+        "caption": "Refresh managed kit files and audit again. No score from a stale or missing manifest.",
+        "description": "Refresh managed kit files and audit again. No score from a stale or missing manifest.",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "task"
+      },
+      {
+        "id": "ats",
+        "label": "ATS: extracted CV + JD",
+        "caption": "Return advisory fit, matched terms and suggestions. Add only confirmed skills; rerun ATS if CV changes.",
+        "description": "Return advisory fit, matched terms and suggestions. Add only confirmed skills; rerun ATS if CV changes.",
+        "provenance": [
+          {
+            "factId": "ats-refresh",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "task"
+      },
+      {
+        "id": "writing",
+        "label": "Writing checks: selected text",
+        "caption": "CV ×1, cover letter ×3. Revise locally; record each required review for the relevant artifact.",
+        "description": "CV ×1, cover letter ×3. Revise locally; record each required review for the relevant artifact.",
+        "provenance": [
+          {
+            "factId": "checks",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "task"
+      },
+      {
+        "id": "prep",
+        "label": "Interview prep requested?",
+        "caption": "",
+        "description": "",
+        "provenance": [
+          {
+            "factId": "interview",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "decision"
+      },
+      {
+        "id": "stories",
+        "label": "Optional interview prep",
+        "caption": "Ask for real STAR incidents and role context. Missing evidence → questions only. Review selected prep text ×2.",
+        "description": "Ask for real STAR incidents and role context. Missing evidence → questions only. Review selected prep text ×2.",
+        "provenance": [
+          {
+            "factId": "interview",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "task"
+      },
+      {
+        "id": "render",
+        "label": "Render candidate documents",
+        "caption": "Open the PDF/HTML. Inspect font, layout, page count, signature, photo and enclosures as applicable.",
+        "description": "Open the PDF/HTML. Inspect font, layout, page count, signature, photo and enclosures as applicable.",
+        "provenance": [
+          {
+            "factId": "layout",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "task"
+      },
+      {
+        "id": "visual",
+        "label": "Visual review passed?",
+        "caption": "",
+        "description": "",
+        "provenance": [
+          {
+            "factId": "layout",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "decision"
+      },
+      {
+        "id": "fix",
+        "label": "Fix the render locally",
+        "caption": "Missing fonts, clipping or bad layout? Correct the source and render again.",
+        "description": "Missing fonts, clipping or bad layout? Correct the source and render again.",
+        "provenance": [
+          {
+            "factId": "layout",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "task"
+      },
+      {
+        "id": "match",
+        "label": "Current receipts match?",
+        "caption": "",
+        "description": "",
+        "provenance": [
+          {
+            "factId": "sop",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "decision"
+      },
+      {
+        "id": "refresh",
+        "label": "Refresh affected checks",
+        "caption": "Match the final artifact hash. A changed CV needs fresh ATS; rerun stale required writing reviews.",
+        "description": "Match the final artifact hash. A changed CV needs fresh ATS; rerun stale required writing reviews.",
+        "provenance": [
+          {
+            "factId": "ats-refresh",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "task"
+      },
+      {
+        "id": "save",
+        "label": "Save the package and receipt",
+        "caption": "Keep final CV, cover letter, ATS report and any interview prep in the job’s folder.",
+        "description": "Keep final CV, cover letter, ATS report and any interview prep in the job’s folder.",
+        "provenance": [
+          {
+            "factId": "sop",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "task"
+      },
+      {
+        "id": "again",
+        "label": "Another application?",
+        "caption": "",
+        "description": "",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "decision"
+      },
+      {
+        "id": "stop",
+        "label": "Keep this package",
+        "caption": "Finish here; the files and private profile remain on-device.",
+        "description": "Finish here; the files and private profile remain on-device.",
+        "provenance": [
+          {
+            "factId": "payload",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "task"
+      },
+      {
+        "id": "reuse",
+        "label": "Job 2, Job 3 and beyond",
+        "caption": "Reuse the profile, not the last job’s decisions or receipts. Keep prior packages unchanged.",
+        "description": "Reuse the profile, not the last job’s decisions or receipts. Keep prior packages unchanged.",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ],
+        "kind": "task"
+      },
+      {
+        "id": "privacy",
+        "label": "Only approved text and metadata leave the device",
+        "caption": "Safe manifest for audit; CV text + JD for ATS; selected text for writing feedback. Source files and job history stay local.",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "payload",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "checks",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "recovery",
+        "label": "Stale kit or missing evidence? Pause and fix it",
+        "caption": "Back up and update managed kit files only, then re-audit. Never invent a claim or delete a candidate file.",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          },
+          {
+            "factId": "sop",
+            "confidence": "confirmed"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "id": "open-to-bootstrap",
+        "source": "open",
+        "target": "bootstrap",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "intake",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "bootstrap-to-current",
+        "source": "bootstrap",
+        "target": "current",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "current-to-repair",
+        "source": "current",
+        "target": "repair",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ],
+        "label": "No · update"
+      },
+      {
+        "id": "repair-to-current",
+        "source": "repair",
+        "target": "current",
+        "kind": "dependency",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "current-to-strict",
+        "source": "current",
+        "target": "strict",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "intake",
+            "confidence": "confirmed"
+          }
+        ],
+        "label": "Yes"
+      },
+      {
+        "id": "strict-to-profile",
+        "source": "strict",
+        "target": "profile",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "intake",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "profile-to-voice",
+        "source": "profile",
+        "target": "voice",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "voice",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "voice-to-samples",
+        "source": "voice",
+        "target": "samples",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "voice",
+            "confidence": "confirmed"
+          }
+        ],
+        "label": "Not yet"
+      },
+      {
+        "id": "samples-to-voice",
+        "source": "samples",
+        "target": "voice",
+        "kind": "dependency",
+        "provenance": [
+          {
+            "factId": "voice",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "voice-to-format",
+        "source": "voice",
+        "target": "format",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "voice",
+            "confidence": "confirmed"
+          }
+        ],
+        "label": "Enough / declined"
+      },
+      {
+        "id": "format-to-ready",
+        "source": "format",
+        "target": "ready",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "layout",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "ready-to-jd",
+        "source": "ready",
+        "target": "jd",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "jd-to-type",
+        "source": "jd",
+        "target": "type",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "type-to-ask",
+        "source": "type",
+        "target": "ask",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ],
+        "label": "No · wait"
+      },
+      {
+        "id": "ask-to-type",
+        "source": "ask",
+        "target": "type",
+        "kind": "dependency",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "type-to-enclosures",
+        "source": "type",
+        "target": "enclosures",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ],
+        "label": "Yes · record"
+      },
+      {
+        "id": "enclosures-to-draft",
+        "source": "enclosures",
+        "target": "draft",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "enclosures",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "draft-to-audit",
+        "source": "draft",
+        "target": "audit",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "audit-to-update",
+        "source": "audit",
+        "target": "update",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ],
+        "label": "No · repair"
+      },
+      {
+        "id": "update-to-audit",
+        "source": "update",
+        "target": "audit",
+        "kind": "dependency",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "audit-to-ats",
+        "source": "audit",
+        "target": "ats",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "checks",
+            "confidence": "confirmed"
+          }
+        ],
+        "label": "Yes"
+      },
+      {
+        "id": "ats-to-writing",
+        "source": "ats",
+        "target": "writing",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "checks",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "writing-to-prep",
+        "source": "writing",
+        "target": "prep",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "interview",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "prep-to-stories",
+        "source": "prep",
+        "target": "stories",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "interview",
+            "confidence": "confirmed"
+          }
+        ],
+        "label": "Yes"
+      },
+      {
+        "id": "prep-to-render",
+        "source": "prep",
+        "target": "render",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "interview",
+            "confidence": "confirmed"
+          }
+        ],
+        "label": "Skip"
+      },
+      {
+        "id": "stories-to-render",
+        "source": "stories",
+        "target": "render",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "interview",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "render-to-visual",
+        "source": "render",
+        "target": "visual",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "layout",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "visual-to-fix",
+        "source": "visual",
+        "target": "fix",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "layout",
+            "confidence": "confirmed"
+          }
+        ],
+        "label": "No · fix"
+      },
+      {
+        "id": "fix-to-visual",
+        "source": "fix",
+        "target": "visual",
+        "kind": "dependency",
+        "provenance": [
+          {
+            "factId": "layout",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "visual-to-match",
+        "source": "visual",
+        "target": "match",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "sop",
+            "confidence": "confirmed"
+          }
+        ],
+        "label": "Yes"
+      },
+      {
+        "id": "match-to-refresh",
+        "source": "match",
+        "target": "refresh",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "sop",
+            "confidence": "confirmed"
+          }
+        ],
+        "label": "No · recheck"
+      },
+      {
+        "id": "refresh-to-match",
+        "source": "refresh",
+        "target": "match",
+        "kind": "dependency",
+        "provenance": [
+          {
+            "factId": "sop",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "match-to-save",
+        "source": "match",
+        "target": "save",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "sop",
+            "confidence": "confirmed"
+          }
+        ],
+        "label": "Yes"
+      },
+      {
+        "id": "save-to-again",
+        "source": "save",
+        "target": "again",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      {
+        "id": "again-to-stop",
+        "source": "again",
+        "target": "stop",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "payload",
+            "confidence": "confirmed"
+          }
+        ],
+        "label": "No"
+      },
+      {
+        "id": "again-to-reuse",
+        "source": "again",
+        "target": "reuse",
+        "kind": "control",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ],
+        "label": "Yes"
+      },
+      {
+        "id": "reuse-to-jd",
+        "source": "reuse",
+        "target": "jd",
+        "kind": "dependency",
+        "provenance": [
+          {
+            "factId": "bootstrap",
+            "confidence": "confirmed"
+          }
+        ]
+      }
+    ]
+  },
+  "presentation": {
+    "theme": "microsoft-reference",
+    "visualArchetype": "provider-neutral-reference",
+    "showTitle": true,
+    "direction": "LR",
+    "canvas": {
+      "width": 2400,
+      "height": 2060,
+      "background": "#FFFFFF"
+    },
+    "legend": [],
+    "groups": [
+      {
+        "semanticId": "device",
+        "presentation": "phase-column",
+        "order": 0,
+        "weight": 1
+      },
+      {
+        "semanticId": "public",
+        "presentation": "phase-column",
+        "order": 1,
+        "weight": 1
+      },
+      {
+        "semanticId": "ops",
+        "presentation": "phase-column",
+        "order": 2,
+        "weight": 1
+      },
+      {
+        "semanticId": "guardrails",
+        "presentation": "foundation-band",
+        "order": 9
+      }
+    ],
+    "entities": [
+      {
+        "semanticId": "open",
+        "boundary": "device",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 100,
+          "y": 185,
+          "width": 246,
+          "height": 134
+        },
+        "assetRef": "jobmcp-candidate"
+      },
+      {
+        "semanticId": "bootstrap",
+        "boundary": "device",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 100,
+          "y": 370,
+          "width": 246,
+          "height": 134
+        },
+        "assetRef": "jobmcp-kit"
+      },
+      {
+        "semanticId": "current",
+        "boundary": "device",
+        "importance": "primary",
+        "presentation": "shape",
+        "layout": {
+          "x": 100,
+          "y": 555,
+          "width": 246,
+          "height": 94
+        }
+      },
+      {
+        "semanticId": "repair",
+        "boundary": "device",
+        "importance": "secondary",
+        "presentation": "semantic-card",
+        "layout": {
+          "x": 450,
+          "y": 555,
+          "width": 246,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "strict",
+        "boundary": "device",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 100,
+          "y": 740,
+          "width": 246,
+          "height": 134
+        },
+        "assetRef": "jobmcp-agent"
+      },
+      {
+        "semanticId": "profile",
+        "boundary": "device",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 100,
+          "y": 925,
+          "width": 246,
+          "height": 134
+        },
+        "assetRef": "jobmcp-files"
+      },
+      {
+        "semanticId": "voice",
+        "boundary": "device",
+        "importance": "primary",
+        "presentation": "shape",
+        "layout": {
+          "x": 100,
+          "y": 1110,
+          "width": 246,
+          "height": 94
+        }
+      },
+      {
+        "semanticId": "samples",
+        "boundary": "device",
+        "importance": "secondary",
+        "presentation": "semantic-card",
+        "layout": {
+          "x": 450,
+          "y": 1110,
+          "width": 246,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "format",
+        "boundary": "device",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 100,
+          "y": 1295,
+          "width": 246,
+          "height": 134
+        },
+        "assetRef": "jobmcp-snapshot"
+      },
+      {
+        "semanticId": "ready",
+        "boundary": "device",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 100,
+          "y": 1480,
+          "width": 246,
+          "height": 134
+        },
+        "assetRef": "jobmcp-files"
+      },
+      {
+        "semanticId": "jd",
+        "boundary": "public",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 880,
+          "y": 185,
+          "width": 246,
+          "height": 134
+        },
+        "assetRef": "jobmcp-agent"
+      },
+      {
+        "semanticId": "type",
+        "boundary": "public",
+        "importance": "primary",
+        "presentation": "shape",
+        "layout": {
+          "x": 880,
+          "y": 370,
+          "width": 246,
+          "height": 94
+        }
+      },
+      {
+        "semanticId": "ask",
+        "boundary": "public",
+        "importance": "secondary",
+        "presentation": "semantic-card",
+        "layout": {
+          "x": 1230,
+          "y": 370,
+          "width": 246,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "enclosures",
+        "boundary": "public",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 880,
+          "y": 555,
+          "width": 246,
+          "height": 134
+        },
+        "assetRef": "jobmcp-snapshot"
+      },
+      {
+        "semanticId": "draft",
+        "boundary": "public",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 880,
+          "y": 740,
+          "width": 246,
+          "height": 134
+        },
+        "assetRef": "jobmcp-agent"
+      },
+      {
+        "semanticId": "audit",
+        "boundary": "public",
+        "importance": "primary",
+        "presentation": "shape",
+        "layout": {
+          "x": 880,
+          "y": 925,
+          "width": 246,
+          "height": 94
+        }
+      },
+      {
+        "semanticId": "update",
+        "boundary": "public",
+        "importance": "secondary",
+        "presentation": "semantic-card",
+        "layout": {
+          "x": 1230,
+          "y": 925,
+          "width": 246,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "ats",
+        "boundary": "public",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 880,
+          "y": 1110,
+          "width": 246,
+          "height": 134
+        },
+        "assetRef": "jobmcp-mcp"
+      },
+      {
+        "semanticId": "writing",
+        "boundary": "public",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 880,
+          "y": 1295,
+          "width": 246,
+          "height": 134
+        },
+        "assetRef": "jobmcp-mcp"
+      },
+      {
+        "semanticId": "prep",
+        "boundary": "public",
+        "importance": "primary",
+        "presentation": "shape",
+        "layout": {
+          "x": 880,
+          "y": 1480,
+          "width": 246,
+          "height": 94
+        }
+      },
+      {
+        "semanticId": "stories",
+        "boundary": "public",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 880,
+          "y": 1665,
+          "width": 246,
+          "height": 134
+        },
+        "assetRef": "jobmcp-agent"
+      },
+      {
+        "semanticId": "render",
+        "boundary": "ops",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 1660,
+          "y": 185,
+          "width": 246,
+          "height": 134
+        },
+        "assetRef": "jobmcp-snapshot"
+      },
+      {
+        "semanticId": "visual",
+        "boundary": "ops",
+        "importance": "primary",
+        "presentation": "shape",
+        "layout": {
+          "x": 1660,
+          "y": 370,
+          "width": 246,
+          "height": 94
+        }
+      },
+      {
+        "semanticId": "fix",
+        "boundary": "ops",
+        "importance": "secondary",
+        "presentation": "semantic-card",
+        "layout": {
+          "x": 2010,
+          "y": 370,
+          "width": 246,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "match",
+        "boundary": "ops",
+        "importance": "primary",
+        "presentation": "shape",
+        "layout": {
+          "x": 1660,
+          "y": 555,
+          "width": 246,
+          "height": 94
+        }
+      },
+      {
+        "semanticId": "refresh",
+        "boundary": "ops",
+        "importance": "secondary",
+        "presentation": "semantic-card",
+        "layout": {
+          "x": 2010,
+          "y": 555,
+          "width": 246,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "save",
+        "boundary": "ops",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 1660,
+          "y": 740,
+          "width": 246,
+          "height": 134
+        },
+        "assetRef": "jobmcp-receipt"
+      },
+      {
+        "semanticId": "again",
+        "boundary": "ops",
+        "importance": "primary",
+        "presentation": "shape",
+        "layout": {
+          "x": 1660,
+          "y": 925,
+          "width": 246,
+          "height": 94
+        }
+      },
+      {
+        "semanticId": "stop",
+        "boundary": "ops",
+        "importance": "secondary",
+        "presentation": "semantic-card",
+        "layout": {
+          "x": 2010,
+          "y": 925,
+          "width": 246,
+          "height": 120
+        }
+      },
+      {
+        "semanticId": "reuse",
+        "boundary": "ops",
+        "importance": "primary",
+        "presentation": "service-icon",
+        "layout": {
+          "x": 1660,
+          "y": 1110,
+          "width": 246,
+          "height": 134
+        },
+        "assetRef": "jobmcp-files"
+      },
+      {
+        "semanticId": "privacy",
+        "boundary": "guardrails",
+        "presentation": "note",
+        "importance": "support",
+        "layout": {
+          "width": 416,
+          "order": 1
+        }
+      },
+      {
+        "semanticId": "recovery",
+        "boundary": "guardrails",
+        "presentation": "note",
+        "importance": "support",
+        "layout": {
+          "width": 416,
+          "order": 2
+        }
+      }
+    ],
+    "relationships": [
+      {
+        "semanticId": "open-to-bootstrap",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 1
+      },
+      {
+        "semanticId": "bootstrap-to-current",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 2
+      },
+      {
+        "semanticId": "current-to-repair",
+        "lineClass": "control",
+        "labelMode": "offset",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.5
+          ],
+          "targetPort": [
+            0,
+            0.39166666666666666
+          ]
+        },
+        "labelPlacement": {
+          "side": "above",
+          "offset": 15,
+          "dx": 14
+        }
+      },
+      {
+        "semanticId": "repair-to-current",
+        "lineClass": "dependency",
+        "labelMode": "none",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            1,
+            0.76
+          ],
+          "waypoints": [
+            [
+              573.0,
+              699
+            ],
+            [
+              378,
+              699
+            ],
+            [
+              378,
+              626.44
+            ]
+          ]
+        }
+      },
+      {
+        "semanticId": "current-to-strict",
+        "lineClass": "control",
+        "labelMode": "offset",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "labelPlacement": {
+          "side": "right",
+          "offset": 15,
+          "dx": 0
+        }
+      },
+      {
+        "semanticId": "strict-to-profile",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 3
+      },
+      {
+        "semanticId": "profile-to-voice",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 4
+      },
+      {
+        "semanticId": "voice-to-samples",
+        "lineClass": "control",
+        "labelMode": "offset",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.5
+          ],
+          "targetPort": [
+            0,
+            0.39166666666666666
+          ]
+        },
+        "labelPlacement": {
+          "side": "above",
+          "offset": 15,
+          "dx": 14
+        }
+      },
+      {
+        "semanticId": "samples-to-voice",
+        "lineClass": "dependency",
+        "labelMode": "none",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            1,
+            0.76
+          ],
+          "waypoints": [
+            [
+              573.0,
+              1254
+            ],
+            [
+              378,
+              1254
+            ],
+            [
+              378,
+              1181.44
+            ]
+          ]
+        }
+      },
+      {
+        "semanticId": "voice-to-format",
+        "lineClass": "control",
+        "labelMode": "offset",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "labelPlacement": {
+          "side": "right",
+          "offset": 15,
+          "dx": 0
+        }
+      },
+      {
+        "semanticId": "format-to-ready",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 5
+      },
+      {
+        "semanticId": "ready-to-jd",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.4
+          ],
+          "targetPort": [
+            0,
+            0.35
+          ],
+          "midX": 811
+        },
+        "step": 6
+      },
+      {
+        "semanticId": "jd-to-type",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 7
+      },
+      {
+        "semanticId": "type-to-ask",
+        "lineClass": "control",
+        "labelMode": "offset",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.5
+          ],
+          "targetPort": [
+            0,
+            0.39166666666666666
+          ]
+        },
+        "labelPlacement": {
+          "side": "above",
+          "offset": 15,
+          "dx": 14
+        }
+      },
+      {
+        "semanticId": "ask-to-type",
+        "lineClass": "dependency",
+        "labelMode": "none",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            1,
+            0.76
+          ],
+          "waypoints": [
+            [
+              1353.0,
+              514
+            ],
+            [
+              1158,
+              514
+            ],
+            [
+              1158,
+              441.44
+            ]
+          ]
+        }
+      },
+      {
+        "semanticId": "type-to-enclosures",
+        "lineClass": "control",
+        "labelMode": "offset",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "labelPlacement": {
+          "side": "right",
+          "offset": 15,
+          "dx": 0
+        }
+      },
+      {
+        "semanticId": "enclosures-to-draft",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 8
+      },
+      {
+        "semanticId": "draft-to-audit",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 9
+      },
+      {
+        "semanticId": "audit-to-update",
+        "lineClass": "control",
+        "labelMode": "offset",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.5
+          ],
+          "targetPort": [
+            0,
+            0.39166666666666666
+          ]
+        },
+        "labelPlacement": {
+          "side": "above",
+          "offset": 15,
+          "dx": 14
+        }
+      },
+      {
+        "semanticId": "update-to-audit",
+        "lineClass": "dependency",
+        "labelMode": "none",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            1,
+            0.76
+          ],
+          "waypoints": [
+            [
+              1353.0,
+              1069
+            ],
+            [
+              1158,
+              1069
+            ],
+            [
+              1158,
+              996.44
+            ]
+          ]
+        }
+      },
+      {
+        "semanticId": "audit-to-ats",
+        "lineClass": "control",
+        "labelMode": "offset",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "labelPlacement": {
+          "side": "right",
+          "offset": 15,
+          "dx": 0
+        }
+      },
+      {
+        "semanticId": "ats-to-writing",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 10
+      },
+      {
+        "semanticId": "writing-to-prep",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 11
+      },
+      {
+        "semanticId": "prep-to-stories",
+        "lineClass": "control",
+        "labelMode": "offset",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "labelPlacement": {
+          "side": "right",
+          "offset": 15,
+          "dx": 0
+        }
+      },
+      {
+        "semanticId": "prep-to-render",
+        "lineClass": "control",
+        "labelMode": "offset",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.5
+          ],
+          "targetPort": [
+            0,
+            0.32
+          ],
+          "midX": 1584
+        },
+        "labelPlacement": {
+          "side": "above",
+          "offset": 15,
+          "dx": 14
+        }
+      },
+      {
+        "semanticId": "stories-to-render",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.5
+          ],
+          "targetPort": [
+            0,
+            0.58
+          ],
+          "midX": 1615
+        },
+        "step": 12
+      },
+      {
+        "semanticId": "render-to-visual",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 13
+      },
+      {
+        "semanticId": "visual-to-fix",
+        "lineClass": "control",
+        "labelMode": "offset",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.5
+          ],
+          "targetPort": [
+            0,
+            0.39166666666666666
+          ]
+        },
+        "labelPlacement": {
+          "side": "above",
+          "offset": 15,
+          "dx": 14
+        }
+      },
+      {
+        "semanticId": "fix-to-visual",
+        "lineClass": "dependency",
+        "labelMode": "none",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            1,
+            0.76
+          ],
+          "waypoints": [
+            [
+              2133.0,
+              514
+            ],
+            [
+              1938,
+              514
+            ],
+            [
+              1938,
+              441.44
+            ]
+          ]
+        }
+      },
+      {
+        "semanticId": "visual-to-match",
+        "lineClass": "control",
+        "labelMode": "offset",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "labelPlacement": {
+          "side": "right",
+          "offset": 15,
+          "dx": 0
+        }
+      },
+      {
+        "semanticId": "match-to-refresh",
+        "lineClass": "control",
+        "labelMode": "offset",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.5
+          ],
+          "targetPort": [
+            0,
+            0.39166666666666666
+          ]
+        },
+        "labelPlacement": {
+          "side": "above",
+          "offset": 15,
+          "dx": 14
+        }
+      },
+      {
+        "semanticId": "refresh-to-match",
+        "lineClass": "dependency",
+        "labelMode": "none",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            1,
+            0.76
+          ],
+          "waypoints": [
+            [
+              2133.0,
+              699
+            ],
+            [
+              1938,
+              699
+            ],
+            [
+              1938,
+              626.44
+            ]
+          ]
+        }
+      },
+      {
+        "semanticId": "match-to-save",
+        "lineClass": "control",
+        "labelMode": "offset",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "labelPlacement": {
+          "side": "right",
+          "offset": 15,
+          "dx": 0
+        }
+      },
+      {
+        "semanticId": "save-to-again",
+        "lineClass": "control",
+        "labelMode": "none",
+        "importance": "primary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "step": 14
+      },
+      {
+        "semanticId": "again-to-stop",
+        "lineClass": "control",
+        "labelMode": "offset",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.5
+          ],
+          "targetPort": [
+            0,
+            0.39166666666666666
+          ]
+        },
+        "labelPlacement": {
+          "side": "above",
+          "offset": 15,
+          "dx": 14
+        }
+      },
+      {
+        "semanticId": "again-to-reuse",
+        "lineClass": "control",
+        "labelMode": "offset",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            0.5,
+            1
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ]
+        },
+        "labelPlacement": {
+          "side": "right",
+          "offset": 15,
+          "dx": 0
+        }
+      },
+      {
+        "semanticId": "reuse-to-jd",
+        "lineClass": "dependency",
+        "labelMode": "none",
+        "importance": "secondary",
+        "layout": {
+          "sourcePort": [
+            1,
+            0.4
+          ],
+          "targetPort": [
+            0.5,
+            0
+          ],
+          "waypoints": [
+            [
+              2310,
+              1163.6
+            ],
+            [
+              2310,
+              158
+            ],
+            [
+              1003,
+              158
+            ]
+          ]
+        }
+      }
+    ],
+    "layoutStrategy": "hybrid-grid"
+  }
+}
