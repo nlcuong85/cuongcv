@@ -108,15 +108,15 @@ const proof = { schema_version: manifest.schema_version, kit_version: manifest.k
 let input;
 if (command === "audit") input = proof;
 else if (command === "ats") {
-  input = { document_kind: "cv", resume_text: minimizedText(source.resume_text, 24000),
-    job_description: minimizedText(source.job_description, 24000), workspace_manifest: proof };
+  input = { document_kind: "cv", resume_text: minimizedText(source.resume_text, 262144),
+    job_description: minimizedText(source.job_description, 262144), workspace_manifest: proof };
 } else {
-  input = { text: minimizedText(source.text, 12000), mode: source.mode ?? "general",
+  input = { text: minimizedText(source.text, 262144), mode: source.mode ?? "general",
     document_kind: source.document_kind, workspace_manifest: proof };
 }
 const packet = JSON.stringify({jsonrpc: "2.0", id: 1, method: "tools/call", params: {name: tool, arguments: input}});
-if (Buffer.byteLength(packet) > 65536) {
-  console.error("Not sent: the packet is too large. Choose a smaller excerpt.");
+if (Buffer.byteLength(packet) > 256 * 1024) {
+  console.error("Not sent: the complete JSON packet exceeds 256 KiB (262144 bytes). Choose a smaller excerpt or split the document.");
   process.exit(2);
 }
 // Conservative reminder for clearly labelled sensitive sections. This cannot

@@ -25,7 +25,7 @@ import {
   samplePromptsDocument
 } from "./resources.js";
 
-const VERSION = "0.2.39";
+const VERSION = "0.2.40";
 const PORT = Number(process.env.PORT ?? "5920");
 const HOST = process.env.HOST ?? "127.0.0.1";
 const TOKEN = process.env.APPLICATION_MCP_TOKEN;
@@ -34,7 +34,7 @@ const TRUST_EDGE_GEO = process.env.APPLICATION_MCP_TRUST_EDGE_GEO === "1";
 const DISABLE_USAGE = process.env.APPLICATION_MCP_DISABLE_USAGE === "1";
 const PUBLIC_SITE_URL = "https://jobmcp.pmlecuong.com/";
 const PUBLIC_MCP_ENDPOINT = "https://jobmcp.pmlecuong.com/mcp";
-const MAX_HTTP_BODY_BYTES = 64 * 1024;
+const MAX_HTTP_BODY_BYTES = 256 * 1024;
 let completeKitArchive: Buffer | undefined;
 function getCompleteKitArchive(): Buffer {
   if (!completeKitArchive) {
@@ -120,7 +120,7 @@ const PUBLIC_TOOLS = [
   "suggest_writing_revision"
 ];
 
-const WORKSPACE_KIT_VERSION = "2026.12.06-privacy-preview.1";
+const WORKSPACE_KIT_VERSION = "2026.12.07-payload-256.1";
 const REQUIRED_WORKSPACE_PATHS = [
   "AGENTS.md",
   "CLAUDE.md",
@@ -632,9 +632,9 @@ async function createServer(): Promise<McpServer> {
         role_family: z.string().max(120).optional(),
         company_name: z.string().max(200).optional(),
         job_title: z.string().max(220).optional(),
-        job_description: z.string().min(1).max(24000).describe("Current job description text. Do not send unrelated private files."),
-        resume_text: z.string().min(1).max(24000).describe("Current extracted CV/resume text."),
-        resume_sections: z.record(z.string().max(80), z.string().max(8000)).optional(),
+        job_description: z.string().min(1).max(MAX_HTTP_BODY_BYTES).describe("Current job description text. Do not send unrelated private files."),
+        resume_text: z.string().min(1).max(MAX_HTTP_BODY_BYTES).describe("Current extracted CV/resume text."),
+        resume_sections: z.record(z.string().max(80), z.string().max(MAX_HTTP_BODY_BYTES)).optional(),
         known_evidence_terms: z.array(z.string().min(1).max(120)).max(200).optional(),
         protected_facts: z.array(z.string().min(1).max(160)).max(100).optional(),
         target_score: z.number().int().min(40).max(95).default(70).optional(),
@@ -661,7 +661,7 @@ async function createServer(): Promise<McpServer> {
       description:
         "Privately check selected writing for reader fit, evidence risk, academic/application conventions, and AI-like patterns. Submitted text is processed transiently and not stored.",
       inputSchema: {
-        text: z.string().min(1).max(12000).describe("The selected writing text to check. Send only the section that needs feedback."),
+        text: z.string().min(1).max(MAX_HTTP_BODY_BYTES).describe("The selected writing text to check. Send only the section that needs feedback."),
         mode: z
           .enum(["application", "academic", "blog", "work", "social", "general"])
           .default("general")
@@ -691,7 +691,7 @@ async function createServer(): Promise<McpServer> {
       description:
         "Return a practical revision plan for selected writing. This does not store raw text and does not expose private checker rules.",
       inputSchema: {
-        text: z.string().min(1).max(12000).describe("The selected writing text to improve."),
+        text: z.string().min(1).max(MAX_HTTP_BODY_BYTES).describe("The selected writing text to improve."),
         mode: z
           .enum(["application", "academic", "blog", "work", "social", "general"])
           .default("general")
@@ -1807,7 +1807,7 @@ function renderTechnicalFlowPage(): string {
         <div class="method"><code>tools/call</code></div><div>For writing review, it calls <code>check_writing_human_fit</code> with selected final reader-facing text and a writing mode.</div>
         <div class="method"><code>GET /health</code></div><div>Service health and public-tool inventory. It is not a candidate-data API.</div>
         <div class="method"><code>GET /assets/nexcanvas/…</code></div><div>NexCanvas previews and editable Draw.io sources for Docs and the detailed technical sequences.</div>
-      </div><p class="protocol-note">The public request body limit is 64 KiB. The endpoint is unauthenticated in this release, stateless, and does not persist candidate profiles or workspace files.</p>
+      </div><p class="protocol-note">The public request body limit is 256 KiB (262,144 bytes), including the JSON envelope and workspace manifest. Individual tool text limits still apply. The endpoint is unauthenticated in this release, stateless, and does not persist candidate profiles or workspace files.</p>
       </section>`,
     "blue-page"
   );

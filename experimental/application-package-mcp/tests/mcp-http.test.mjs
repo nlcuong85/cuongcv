@@ -85,7 +85,7 @@ async function currentManifest(repoRoot) {
   for (const relative of kitFiles) {
     managed[`application-kit/${relative}`] = digest(await readFile(path.join(repoRoot, "resources/application-kit", relative)));
   }
-  return { schema_version: "1.0", kit_version: "2026.12.06-privacy-preview.1", paths, managed_file_hashes: managed };
+  return { schema_version: "1.0", kit_version: "2026.12.07-payload-256.1", paths, managed_file_hashes: managed };
 }
 
 async function withClient(port, fn, mode = "legacy") {
@@ -137,6 +137,18 @@ test("analytics-off fallback retains health and MCP while emitting no usage even
   const closed = new Promise(resolve => proc.once("close", resolve));
   try {
     await waitForHealth(port);
+    // Measure UTF-8 bytes for the whole envelope, not selected-text characters.
+    for (const [bytes, rejected] of [[65537,false],[262144,false],[262145,true]]) {
+      const base = JSON.stringify({jsonrpc:"2.0",id:99,method:"initialize",params:{
+        protocolVersion:"2025-03-26",capabilities:{},clientInfo:{name:"payload-test",version:"1"}}});
+      const body = base + " ".repeat(bytes-Buffer.byteLength(base));
+      const response = await fetch(`http://127.0.0.1:${port}/mcp`, {
+        method:"POST",headers:{"content-type":"application/json","accept":"application/json, text/event-stream"},body
+      });
+      assert.equal(response.status === 413,rejected,`payload ${bytes} bytes`);
+      if(rejected) assert.match(await response.text(),/262144/);
+      else { assert.equal(response.status,200); await response.text(); }
+    }
     const response = await fetch(`http://127.0.0.1:${port}/mcp`, {
       method:"POST", headers:{"content-type":"application/json","accept":"application/json, text/event-stream"},
       body: JSON.stringify({jsonrpc:"2.0",id:1,method:"initialize",params:{
@@ -191,6 +203,16 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
     const health = await fetch(`http://127.0.0.1:${port}/health`).then((response) => response.json());
     assert.equal(health.service, "student-application-ai-helper");
     assert.equal(health.mode, "local-kit-plus-private-writing-checker");
+    await withClient(port, async client => {
+      for (const [name,args] of [
+        ['check_writing_human_fit',{text:'A useful sentence. '.repeat(2000)}],
+        ['suggest_writing_revision',{text:'A useful sentence. '.repeat(2000)}],
+        ['check_ats_resume_fit',{resume_text:'SQL analysis. '.repeat(3000),job_description:'SQL reporting. '.repeat(3000)}]
+      ]) {
+        const result=await client.callTool({name,arguments:args});
+        assert.ok(!result.isError, name+' accepts increased text length');
+      }
+    });
     assert.equal(health.persistentProfiles, false);
     assert.equal(health.workspace_update_required.automatic_for_local_agents, true);
     assert.equal(health.workspace_update_required.required_before_application_work, true);
@@ -318,7 +340,7 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
     assert.match(docsPage, /href="\/favicon\.svg\?v=[a-f0-9]{12}"/);
     assert.match(docsPage, /Latest product updates/);
     assert.match(docsPage, /Agent-led first setup/);
-    assert.match(docsPage, /Current local build:[\s\S]*2026\.12\.06-privacy-preview\.1/);
+    assert.match(docsPage, /Current local build:[\s\S]*2026\.12\.07-payload-256\.1/);
     assert.match(docsPage, /Start with your folder; the agent handles connection/);
     assert.match(docsPage, /What the local application kit prepares/);
     assert.match(docsPage, /Available MCP tools/);
@@ -715,7 +737,7 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
       const healthResult = await client.callTool({ name: "health", arguments: {} });
       const health = JSON.parse(healthResult.content[0].text);
       assert.equal(health.ok, true);
-      assert.equal(health.version, "0.2.39");
+      assert.equal(health.version, "0.2.40");
     }, "auto");
 
     const promptsPage = await fetch(`http://127.0.0.1:${port}/sample-prompts`, { redirect: "manual" });
