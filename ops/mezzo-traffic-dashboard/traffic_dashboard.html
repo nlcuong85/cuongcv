@@ -34,7 +34,7 @@ section,.filter-card{background:var(--surface);border:1px solid var(--line);bord
 <nav class="dashboard-nav" aria-label="Job MCP report sections"><a href="#usage-heading">Tool usage</a><a href="#analytics-heading">MCP analytics</a><a href="#website-heading">Website traffic</a><a href="#origin-heading">Request origin</a></nav>
 <form class="filter-card" id="filters">
 <div class="filter-row">
-<div class="field mode"><label for="rangeMode">Date range</label><select id="rangeMode"><option value="1d">Last 1 day</option><option value="7d" selected>Last 7 days</option><option value="30d">Last 30 days</option><option value="1m">Last 1 month</option><option value="3m">Last 3 months</option><option value="6m">Last 6 months</option><option value="9m">Last 9 months</option><option value="1y">Last 1 year</option><option value="custom">Custom dates</option><option value="all">All time</option></select></div>
+<div class="field mode"><label for="rangeMode">Date range</label><select id="rangeMode"><option value="1d">Last 1 day</option><option value="7d" selected>Last 7 days</option><option value="30d">Last 30 days</option><option value="1m">Last 1 month</option><option value="3m">Rolling quarter (last 3 months)</option><option value="6m">Last 6 months</option><option value="9m">Last 9 months</option><option value="1y">Last 1 year</option><option value="custom">Custom dates</option><option value="all">All time</option></select></div>
 <div class="field date-field" hidden><label for="fromDate">From (inclusive)</label><input id="fromDate" type="date" disabled></div>
 <div class="field date-field" hidden><label for="toDate">To (inclusive)</label><input id="toDate" type="date" disabled></div>
 <button class="button" id="applyDates" type="submit" hidden>Apply dates</button><button class="button secondary" type="button" id="reset" hidden>Reset to 7 days</button>
@@ -201,7 +201,15 @@ function render(data){
  }).join(''):'<p>No verified check tracking in this date range.</p>';
  $('coverChecks').textContent=observed?'Cover-letter checks: '+c.coverLetterChecks+' (already included in writing checks and revision suggestions).':'';
  stats('websiteStats',[['Page views',w.pageViews]]);
- stats('originStats',[['Endpoint requests',o.requests]]);
+ stats('originStats',[['Endpoint requests (new tracking)',o.requests],['Historical endpoint requests', (o.historicalCities||[]).reduce((sum,row)=>sum+row.visits,0)]]);
+ const history=document.createElement('details');
+ history.id='historicalOrigin';
+ const header=document.createElement('summary');header.textContent='Historical requests by city';history.append(header);
+ const detail=document.createElement('p');detail.textContent='Historical and current tracking are shown separately. '+(o.coverageStartedAt?'Current tracking began '+new Date(o.coverageStartedAt).toLocaleString()+'. ':'')+'Unknown locations cannot be recovered from current counts.';history.append(detail);
+ const rows=document.createElement('ul');
+ for(const row of o.historicalCities||[]){const li=document.createElement('li');li.textContent=(row.city||'Unknown')+', '+(row.country||'Unknown')+' — '+row.visits.toLocaleString()+' requests';rows.append(li);}
+ if(!rows.children.length){const li=document.createElement('li');li.textContent='No historical requests in this range.';rows.append(li);}
+ history.append(rows);const prior=$('historicalOrigin');if(prior){history.open=prior.open;prior.replaceWith(history);}else $('originStats').after(history);
  const counts=[['Requests',x=>x.visits]];
  renderRows($('countries'),o.countries,[['Country',x=>x.country],...counts],'No country data in this range.');
  renderRows($('cities'),o.cities,[['City',x=>x.city==='unknown'?'Unknown location':x.city],['Country / region',x=>[x.country,x.region].filter(v=>v&&v!=='unknown').join(' / ')],...counts],'No city data in this range.');

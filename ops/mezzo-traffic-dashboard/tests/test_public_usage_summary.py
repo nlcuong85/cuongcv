@@ -163,7 +163,17 @@ class AnalyticsTests(unittest.TestCase):
             retention.plan(self.root / "traffic.sqlite", datetime(2001, 1, 1))
 
     def test_unconfigured_public_policy_never_shows_a_city(self):
+        self.connection.execute("create table mcp_visits(bucket, city, country, hits, route_group, client, visitor_hash)")
+        self.connection.executemany("insert into mcp_visits values (?,?,?,?,?,?,?)", [
+            (60, "Old City", "DE", 3, "mcp", "browser", "fixture-secret"),
+            (120, "Old City", "DE", 99, "mcp", "browser", "fixture-secret"),
+        ])
         self.connection.execute("insert into mcp_traffic_v2 values (120,'DE','BW','Fixture','browser','mcp','POST',200,2000000000)")
+        self.connection.commit()
+        with patch.object(dashboard, "mcp_healthy", return_value=True):
+            origin = dashboard.payload(0, 200)["requestOrigin"]
+            self.assertEqual(origin["historicalCities"], [{"city": "Old City", "country": "DE", "visits": 3}])
+            self.assertNotIn("fixture-secret", json.dumps(origin))
         for invalid in ("", "²", "dont-show"):
             with patch.dict(dashboard.os.environ, {"MEZZO_PUBLIC_CITY_MIN_REQUESTS": invalid}):
                 summary = dashboard.public_usage_summary(self.connection, now=200)

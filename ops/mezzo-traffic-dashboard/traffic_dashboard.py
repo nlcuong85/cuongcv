@@ -376,6 +376,19 @@ def payload(start=None, end=None):
         f'select coalesce(sum(hits),0) from mcp_traffic_v2{visit_where}',
         bounds,
     ).fetchone()
+    origin_since = c.execute('select min(bucket) from mcp_traffic_v2 where ' + ORIGIN_FILTER).fetchone()[0]
+    historical_cities = []
+    if c.execute("select 1 from sqlite_master where type='table' and name='mcp_visits'").fetchone():
+        # Aggregate the legacy source in place; never select hashes or import
+        # historical rows into the count-only store or public snapshot.
+        historical_cities = [
+            {'city': city, 'country': country, 'visits': hits}
+            for city, country, hits in c.execute(
+                f'select city,country,sum(hits) from mcp_visits{visit_where}'
+                + (' and bucket < ?' if origin_since is not None else '')
+                + ' group by city,country order by sum(hits) desc,city',
+                [*bounds, *([origin_since] if origin_since is not None else [])])
+        ]
     page_totals = c.execute(
         'select coalesce(sum(hits),0) from mcp_traffic_v2' + page_where,
         [*PAGE_ROUTES, *bounds],
@@ -435,7 +448,9 @@ def payload(start=None, end=None):
         'updatedAt': datetime.now(timezone.utc).isoformat(),
         'range': {'from': start, 'to': end}, 'sites': sites, 'invidious': invidious,
         'website': {'pageViews': page_totals[0], 'routes': routes},
-        'requestOrigin': {'requests': visit_totals[0], 'countries': countries, 'cities': cities, 'clients': clients},
+        'requestOrigin': {'requests': visit_totals[0], 'countries': countries, 'cities': cities, 'clients': clients,
+                          'coverageStartedAt': datetime.fromtimestamp(origin_since, timezone.utc).isoformat() if origin_since is not None else None,
+                          'historicalCities': historical_cities},
         'cityUsage': {
             'coverageStartedAt': datetime.fromtimestamp(city_usage_coverage, timezone.utc).isoformat()
             if city_usage_coverage is not None else None,
