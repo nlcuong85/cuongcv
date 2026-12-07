@@ -43,6 +43,8 @@ export function renderDragonGate(): string {
       </pattern>
       <path id="gate-river-shape" d="M37 398Q104 374 217 376T350 348Q410 351 468 376T684 413Q640 472 441 485T54 457Q9 433 37 398Z"/>
     </defs>
+    <g class="dragon-gate__orbit">
+    <g class="dragon-gate__ridge">
     <g aria-hidden="true">
       <circle cx="181" cy="93" r="32" fill="#ffddab" opacity=".19"/>
       <circle cx="181" cy="93" r="25" fill="#ffe2b2" opacity=".84"/>
@@ -54,6 +56,7 @@ export function renderDragonGate(): string {
       <path d="M22 208 101 142 122 149 181 92 227 144 258 122 299 166"/>
       <path d="m18 229 90-52 37 14 41-47 81 51m215-41 51-60 25 21 55-55 79 74M529 164l37-19 31 16 24-33 69 47"/>
       <circle cx="181" cy="92" r="2"/><circle cx="613" cy="60" r="2"/>
+    </g>
     </g>
     <path d="M130 213Q263 171 356 174T618 184L683 212Q553 238 463 226L384 237Q280 215 130 226Z" fill="url(#gate-water)" opacity=".63"/>
     <path d="M130 213Q263 171 356 174T618 184L683 212Q553 238 463 226L384 237Q280 215 130 226Z" fill="url(#gate-type)"/>
@@ -95,6 +98,28 @@ export function renderDragonGate(): string {
       </g>
       <path class="dragon-gate__retry-splash" d="M-12 -1l-9 -11m15 8 -3 -12m17 12 7 -13m0 16 10 -6" fill="none" stroke="#baf4ff" stroke-width="2"/>
     </g>
+    <g aria-hidden="true" pointer-events="none">
+      <radialGradient id="gate-ember"><stop stop-color="#fff4c4" stop-opacity=".85"/><stop offset=".24" stop-color="#ffbb65" stop-opacity=".53"/><stop offset="1" stop-color="#ff9b60" stop-opacity="0"/></radialGradient>
+      <ellipse class="gate-ember" cx="372" cy="177" rx="118" ry="104" fill="url(#gate-ember)"/>
+      <g class="gate-wake" fill="none" stroke="#cbffff" stroke-linecap="round">
+        <path d="M259 416q28-16 67-8m18 4q26 3 35 12m-12 5q-40 12-81 4" stroke-width="2.4"/>
+        <path d="M297 408q-11-11-28-15m41 12q-4-18-15-26m28 28q8-11 20-16"/>
+      </g>
+      <g class="gate-streak" fill="none" stroke-linecap="round">
+        <path pathLength="1" d="M292 415C352 395 326 296 369 215" stroke="#fff4bb" stroke-width="3"/>
+        <path pathLength="1" d="M279 422C346 405 320 311 350 255" stroke="#89ffff" stroke-width="1.6"/>
+      </g>
+      <g class="gate-release" fill="none" stroke-linecap="round">
+        <path d="M333 190q-24 13-38 11m36 1-19 15m74-56 12-23m4 34 32-19m-24 37 37-1m-83-33-6-21m-16 32-18-15" stroke="#ffe199" stroke-width="2.4"/>
+        <path d="M315 179l-11-2m110-15 13-10m-40 55 5 10m-47-13-9 13" stroke="#c6ffff" stroke-width="2"/>
+      </g>
+    </g>
+    <g class="dragon-gate__spray" fill="#dbffff" aria-hidden="true">
+      <ellipse cx="344" cy="188" rx="1.8" ry="3.3" transform="rotate(-32 344 188)"/>
+      <circle cx="353" cy="168" r="2"/><circle cx="402" cy="181" r="2.5"/>
+      <ellipse cx="413" cy="194" rx="1.6" ry="3.1" transform="rotate(35 413 194)"/>
+      <circle cx="396" cy="202" r="1.5"/>
+    </g>
     <g class="dragon-gate__carp" stroke-linecap="round" stroke-linejoin="round">
       <g class="dragon-gate__tail">
         <path d="M124 422C102 424 99 405 78 398Q79 414 93 425Q80 431 77 449C98 444 106 431 124 429Z" fill="#e67650" stroke="#ffdfa1" stroke-width="2"/>
@@ -128,6 +153,7 @@ export function renderDragonGate(): string {
     <g fill="#c6f7ff" font-family="monospace" font-size="13" letter-spacing="1.4">
       <text x="285" y="45">+ ·</text><text x="660" y="108">+</text><text x="457" y="33">· +</text>
     </g>
+    </g>
   </svg>
   <figcaption><span>01 <b>Swim upstream</b></span><span>02 <b>Fall and try again</b></span><span>03 <b>Cross the gate</b></span></figcaption>
   <label class="dragon-gate__pause"><input type="checkbox"> Pause animation</label>
@@ -146,23 +172,50 @@ export const dragonGateStyles = `
 .dragon-gate__carp { transform-origin:166px 420px; }
 .dragon-gate__tail { transform-origin:120px 425px; }
 .dragon-gate__dragon { transform-origin:395px 97px; }
+.dragon-gate__orbit { transform-origin:375px 186px; }
+.dragon-gate__spray { opacity:0; transform-origin:375px 186px; }
+@keyframes gate-orbit {
+  0%,48%,93%,100% { transform:perspective(850px) rotateY(0deg) rotateZ(0deg) scale(1); }
+  54% { transform:perspective(820px) rotateY(8deg) rotateZ(2deg) scale(1.08); }
+  71% { transform:perspective(820px) rotateY(-24deg) rotateZ(-4deg) scale(1.26); }
+  78% { transform:perspective(820px) rotateY(-8deg) rotateZ(-1deg) scale(1.06); }
+}
+@keyframes gate-parallax { 0%,48%,93%,100% { transform:translateX(0); opacity:1; } 70%,73% { transform:translateX(42px); opacity:.52; } }
+.gate-wake,.gate-streak,.gate-ember,.gate-release { opacity:0; }
+.gate-wake { transform-origin:316px 414px; }
+.gate-release,.gate-ember { transform-origin:372px 177px; }
+.gate-streak path { stroke-dasharray:1; }
+@keyframes gate-wake { 0%,37% {opacity:0;transform:scale(.35);} 40% {opacity:1;} 51%,100% {opacity:0;transform:scale(1.8);} }
+@keyframes gate-streak { 0%,37% {opacity:0;stroke-dashoffset:1;} 46% {opacity:.9;stroke-dashoffset:.52;} 53% {opacity:.8;stroke-dashoffset:0;} 59%,100% {opacity:0;stroke-dashoffset:-1;} }
+@keyframes gate-ember { 0%,52%,85%,100% {opacity:0;transform:scale(.45);} 66% {opacity:.72;transform:scale(.85);} 72% {opacity:.96;transform:scale(1.28);} }
+@keyframes gate-release { 0%,69% {opacity:0;transform:scale(.32);} 73% {opacity:.95;} 83%,100% {opacity:0;transform:scale(1.85);} }
+@keyframes gate-droplets { 0%,51%,75%,100% { opacity:0; transform:scale(.7); } 56%,70% { opacity:.9; transform:scale(1); } }
 @keyframes gate-tail { from { transform:rotate(-8deg) scaleX(.91); } to { transform:rotate(8deg); } }
 @keyframes gate-current { to { stroke-dashoffset:-104; } }
 @keyframes gate-carp {
   0%,10% { transform:translate(0,0); opacity:1; }
-  31% { transform:translate(133px,-5px) rotate(-17deg); opacity:1; }
-  43% { transform:translate(178px,-110px) rotate(-69deg) scale(.93); opacity:1; }
-  55% { transform:translate(207px,-234px) rotate(-55deg) scale(.74); opacity:1; }
-  62%,94% { transform:translate(223px,-270px) rotate(-24deg) scale(.48); opacity:0; }
+  31% { transform:translate(144px,-6px) rotate(-12deg); opacity:1; }
+  38% { transform:translate(137px,4px) rotate(-28deg) scale(.93,1.04); opacity:1; }
+  48% { transform:translate(181px,-151px) rotate(-72deg) scale(.94,1.04); opacity:1; }
+  55%,69% { transform:translate(207px,-234px) rotate(-55deg) scale(.74); opacity:1; }
+  75%,98% { transform:translate(214px,-248px) rotate(-32deg) scale(.58); opacity:0; }
+  99% { transform:translate(0,0); opacity:0; }
   100% { transform:translate(0,0); opacity:1; }
 }
 @keyframes gate-dragon {
-  0%,55%,100% { transform:translate(-17px,57px) rotate(-8deg) scale(.38); opacity:0; }
-  66% { transform:translate(-10px,21px) rotate(-5deg) scale(.84); opacity:1; }
-  81% { transform:translate(0,0); opacity:1; }
+  0%,69%,100% { transform:translate(-58px,110px) rotate(-24deg) scale(.22); opacity:0; }
+  78% { transform:translate(-36px,44px) rotate(-7deg) scale(.94); opacity:1; }
+  86% { transform:translate(0,0); opacity:1; }
   94% { transform:translate(7px,-5px) rotate(1deg); opacity:1; }
 }
 @media (prefers-reduced-motion:no-preference) {
+  .gate-wake { animation:gate-wake 11s ease-out infinite; }
+  .gate-streak { animation:gate-streak 11s linear infinite; }
+  .gate-ember { animation:gate-ember 11s ease-in-out infinite; }
+  .gate-release { animation:gate-release 11s ease-out infinite; }
+  .dragon-gate__orbit { animation:gate-orbit 11s ease-in-out infinite; }
+  .dragon-gate__ridge { animation:gate-parallax 11s ease-in-out infinite; }
+  .dragon-gate__spray { animation:gate-droplets 11s ease-in-out infinite; }
   .dragon-gate__swimmer { animation:gate-swim 8s ease-in-out infinite alternate; }
   .dragon-gate__retry { animation:gate-retry 9s ease-in-out -2s infinite; }
   .dragon-gate__retry-splash { animation:gate-splash 9s linear -2s infinite; }
