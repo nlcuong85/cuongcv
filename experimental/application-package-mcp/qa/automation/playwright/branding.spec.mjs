@@ -5,9 +5,9 @@ test('original carp-to-dragon favicon is linked and served on site routes', asyn
     await page.goto(route);
     const icon = page.locator('link[rel="icon"]');
     await expect(icon).toHaveAttribute('type', 'image/svg+xml');
-    await expect(icon).toHaveAttribute('href', '/favicon.svg');
+    await expect(icon).toHaveAttribute('href', /^\/favicon\.svg\?v=[a-f0-9]{12}$/);
 
-    const response = await request.get(new URL('/favicon.svg', page.url()).toString());
+    const response = await request.get(new URL(await icon.getAttribute('href'), page.url()).toString());
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('image/svg+xml');
     const svg = await response.text();

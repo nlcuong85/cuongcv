@@ -45,6 +45,7 @@ function getCompleteKitArchive(): Buffer {
 }
 const PUBLIC_USAGE_SNAPSHOT_PATH = process.env.PUBLIC_USAGE_SNAPSHOT_PATH ?? "/app/public-data/jobmcp-usage.json";
 const BRAND_FAVICON_SVG = faviconSvg;
+const BRAND_FAVICON_PATH = `/favicon.svg?v=${createHash("sha256").update(BRAND_FAVICON_SVG).digest("hex").slice(0, 12)}`;
 
 type PublicUsageSnapshot = {
   snapshotVersion: 2;
@@ -781,7 +782,7 @@ async function renderMarkdownAsHtml(markdown: string, title: string): Promise<st
     '<meta charset="utf-8">',
     `<title>${escapeHtml(title)}</title>`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    '<link rel="icon" type="image/svg+xml" href="/favicon.svg">',
+    `<link rel="icon" type="image/svg+xml" href="${BRAND_FAVICON_PATH}">`,
     "<style>",
     ":root { color-scheme: light; --ink:#171717; --muted:#5f6368; --line:#dedbd2; --paper:#fffaf0; --accent:#1f7a68; --accent2:#b74b35; }",
     "body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 0; background: #fffaf0; color: var(--ink); }",
@@ -833,7 +834,7 @@ function renderLandingPage(): string {
 <meta charset="utf-8">
 <title>Student Application AI Helper</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/svg+xml" href="${BRAND_FAVICON_PATH}">
 <style>
 :root {
   --paper: #fff8ea;
@@ -1321,7 +1322,7 @@ function renderSiteChrome(title: string, active: string, body: string, bodyClass
 <title>${title}</title>
 <link rel="help" type="text/markdown" href="/agent-setup.md">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/svg+xml" href="${BRAND_FAVICON_PATH}">
 <style>
 :root { --blue:#071dff; --blue-soft:#1737ff; --paper:#f6f2e8; --white:#fffdf6; --ink:#090b10; --muted:#5e6470; --line:rgba(9,11,16,.16); --yellow:#edff45; --green:#0a4c3f; --mint:#dcf5e6; --dark:#04050d; }
 * { box-sizing:border-box; } html { scroll-behavior:smooth; overflow-x:hidden; } body { margin:0; overflow-x:hidden; color:var(--ink); background:var(--paper); font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
