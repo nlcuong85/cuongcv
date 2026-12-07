@@ -11,6 +11,9 @@ from pathlib import Path
 def assess(data):
     r = data.get('reliability', {})
     failures = [name for name, valid in r.get('reconciliation', {}).items() if not valid]
+    required = {'requests_vs_clients', 'requests_vs_trend', 'requests_vs_heatmap',
+                'pages_vs_routes', 'operation_totals', 'outcomes_bounded', 'aligned_city_outcomes'}
+    if not required.issubset(r.get('reconciliation', {})): failures.append('reconciliation_contract_missing')
     if r.get('collectorState') != 'current':
         failures.append('collector_' + r.get('collectorState', 'unknown'))
     if r.get('publisherAgeSeconds') is None or r['publisherAgeSeconds'] > 180:

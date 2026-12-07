@@ -31,7 +31,7 @@ systemctl daemon-reload
 systemctl enable traffic-dashboard.service
 systemctl restart traffic-dashboard.service
 systemctl enable --now traffic-collect.timer
-systemctl start traffic-collect.service || true
+systemctl start traffic-collect.service
 systemctl enable --now traffic-backup.timer traffic-reliability.timer
 sleep 1
 systemctl --no-pager --full status traffic-dashboard.service | sed -n "1,18p"

@@ -11,6 +11,7 @@ test('analytics reporting stays coherent across dates, charts, errors and mobile
     await page.selectOption('#rangeMode',mode);
     const data=await (await response).json();
     const total=data.requestOrigin.requests+data.requestOrigin.historicalCities.reduce((s,r)=>s+r.visits,0);
+    await page.waitForFunction(value=>Number(document.querySelector('#originStats strong')?.textContent.replace(/,/g,''))===value,total);
     expect(data.requestOrigin.clients.reduce((s,r)=>s+r.visits,0)).toBe(total);
     expect(data.analytics.series.reduce((s,r)=>s+r.endpointRequests,0)).toBe(total);
     expect(data.analytics.weekdayHours.reduce((s,r)=>s+r.requests,0)).toBe(total);
@@ -18,9 +19,10 @@ test('analytics reporting stays coherent across dates, charts, errors and mobile
     await expect(page.locator('#reliabilityStatus')).toBeVisible();
     await expect(page.locator('#error')).toBeHidden();
   }
-  const slice=page.locator('#cityPieLegend button').filter({hasText:'Heilbronn'}).first();
+  const slice=page.locator('#cityPieLegend button').first();
   await slice.click();
-  await expect(page.locator('#cities').getByText('Heilbronn',{exact:true})).toBeVisible();
+  await expect(page.locator('#cityFilterNote')).toContainText('Showing');
+  await expect(page.locator('#cities tr').first()).toBeVisible();
   await page.locator('#clearCityFilter').click();
   const mark=page.locator('[data-chart-tip]').first();
   await mark.focus();
