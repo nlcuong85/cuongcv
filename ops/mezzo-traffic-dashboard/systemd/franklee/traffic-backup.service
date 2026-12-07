@@ -1,0 +1,6 @@
+[Unit]
+Description=Consistent private analytics backup and isolated restore rehearsal
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/bin/python3 /usr/local/lib/mezzo-traffic/scripts/operational_backup.py

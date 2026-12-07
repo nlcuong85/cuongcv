@@ -1,0 +1,12 @@
+# Production-only overlay; retain loopback origin so edge geolocation cannot be spoofed.
+services:
+  application-package-mcp:
+    ports: !override
+      - "127.0.0.1:5920:5920"
+      - "[::1]:5920:5920"
+    environment:
+      APPLICATION_MCP_TRUST_EDGE_GEO: "1"
+      APPLICATION_MCP_TELEMETRY_DIR: /app/telemetry
+      APPLICATION_MCP_SYNTHETIC_KEY: ${APPLICATION_MCP_SYNTHETIC_KEY:?Set an operator-only synthetic credential}
+    volumes:
+      - /var/lib/jobmcp-telemetry:/app/telemetry

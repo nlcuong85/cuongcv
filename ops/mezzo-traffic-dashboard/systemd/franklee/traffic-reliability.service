@@ -1,0 +1,8 @@
+[Unit]
+Description=Verify analytics ingestion and report reconciliation
+After=traffic-dashboard.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/mezzo-traffic-release.env
+ExecStart=/usr/bin/python3 /usr/local/lib/mezzo-traffic/scripts/reliability_check.py --state /var/lib/mezzo-traffic/reliability-status.json

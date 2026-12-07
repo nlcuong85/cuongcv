@@ -25,5 +25,14 @@ if __name__ == '__main__':
                 (stamp, 'suggest_writing_revision', 1, 1),
             ])
             db.execute('insert into mcp_cover_check_counts values (?,1)', (stamp,))
+            db.executemany('insert into mcp_tools values (?,?,?,0)', [
+                (stamp, 'check_ats_resume_fit', 4), (stamp, 'check_writing_human_fit', 3),
+                (stamp, 'suggest_writing_revision', 1), (stamp, 'tools/list', 2)])
+            db.execute('insert into mcp values (?,?,0,0,20)', (stamp, 10))
+            for name, calls, success in [('check_ats_resume_fit',4,3),('check_writing_human_fit',3,2),('suggest_writing_revision',1,1)]:
+                db.execute('insert into mcp_city_operations values (?,?,?,?,?,?,?,?,?,?)',
+                    (stamp,'DE','BW','Heilbronn','feature_check',name,calls,0,calls,success))
+            db.execute("insert into analytics_meta values('last_ingest_success',?)", (str(int(time.time())),))
+            db.execute("insert into analytics_meta values('last_publish_success',?)", (str(int(time.time())),))
         dash.mcp_healthy = lambda: True
         dash.ThreadingHTTPServer(('127.0.0.1', int(sys.argv[1])), dash.Handler).serve_forever()

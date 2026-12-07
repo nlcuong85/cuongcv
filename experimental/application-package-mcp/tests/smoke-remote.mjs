@@ -7,6 +7,11 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 
 const mcpUrl = process.env.MCP_URL ?? "http://127.0.0.1:5920/mcp";
 const token = process.env.APPLICATION_MCP_TOKEN;
+const watchdog = setTimeout(() => {
+  console.error("MCP smoke exceeded its 90-second deadline.");
+  process.exit(1);
+}, 90000);
+watchdog.unref();
 
 const expectedTools = [
   "audit_workspace_manifest",
@@ -25,13 +30,13 @@ const expectedTools = [
 
 const client = new Client({ name: "student-application-ai-helper-smoke", version: "0.1.0" });
 const transport = new StreamableHTTPClientTransport(new URL(mcpUrl), {
-  requestInit: token
-    ? {
-        headers: {
-          authorization: `Bearer ${token}`
-        }
-      }
-    : undefined
+  requestInit: {
+    headers: {
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...(process.env.APPLICATION_MCP_SYNTHETIC_KEY
+        ? { "x-jobmcp-synthetic-key": process.env.APPLICATION_MCP_SYNTHETIC_KEY } : {})
+    }
+  }
 });
 
 await client.connect(transport);
@@ -134,13 +139,13 @@ try {
     { versionNegotiation: { mode: "auto" } }
   );
   const modernTransport = new StreamableHTTPClientTransport(new URL(mcpUrl), {
-    requestInit: token
-      ? {
-          headers: {
-            authorization: `Bearer ${token}`
-          }
-        }
-      : undefined
+    requestInit: {
+      headers: {
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+        ...(process.env.APPLICATION_MCP_SYNTHETIC_KEY
+          ? { "x-jobmcp-synthetic-key": process.env.APPLICATION_MCP_SYNTHETIC_KEY } : {})
+      }
+    }
   });
   await modernClient.connect(modernTransport);
   try {

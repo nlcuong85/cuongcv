@@ -18,6 +18,27 @@ def timestamp(value):
 
 
 class AnalyticsChartTests(unittest.TestCase):
+    def test_private_request_projections_agree_across_cutover(self):
+        old, cut = 1796090400, 1796090460
+        self.connection.execute('create table mcp_visits(bucket, visitor_hash, country, region, city, timezone, colo, client, route_group, method, status, hits)')
+        for bucket, route, method, status, hits in ((old, 'mcp', 'POST', 200, 8),
+                (cut, 'mcp', 'POST', 200, 99), (old, 'landing', 'GET', 200, 4),
+                (old, 'landing', 'GET', 404, 5)):
+            self.connection.execute('insert into mcp_visits values(?,?,?,?,?,?,?,?,?,?,?,?)',
+                                    (bucket, 'private', 'DE', '', 'A', '', '', 'browser', route, method, status, hits))
+        self.add_visit(cut, 'ignored', 'B', 3)
+        self.connection.commit()
+        with patch.object(dashboard, 'mcp_healthy', return_value=True):
+            for start, end, expected, pages in ((old, cut, 8, 4), (old, cut + 60, 11, 4), (cut, cut + 60, 3, 0)):
+                data = dashboard.payload(start, end)
+                origin = data['requestOrigin']
+                self.assertEqual(origin['requests'] + sum(x['visits'] for x in origin['historicalCities']), expected)
+                self.assertEqual(sum(x['visits'] for x in origin['clients']), expected)
+                self.assertEqual(sum(x['endpointRequests'] for x in data['analytics']['series']), expected)
+                self.assertEqual(sum(x['requests'] for x in data['analytics']['weekdayHours']), expected)
+                self.assertEqual(data['website']['pageViews'], pages)
+                self.assertNotIn('"private"', json.dumps(data))
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)

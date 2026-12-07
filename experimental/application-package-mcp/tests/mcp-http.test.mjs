@@ -221,7 +221,7 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
     await originProbe.text();
 
     const landing = await fetch(`http://127.0.0.1:${port}/`).then((response) => response.text());
-    assert.match(landing, /<link rel="icon" type="image\/svg\+xml" href="\/favicon\.svg">/);
+    assert.match(landing, /<link rel="icon" type="image\/svg\+xml" href="\/favicon\.svg\?v=[a-f0-9]{12}">/);
     assert.match(landing, /data-testid="public-activity"/);
     assert.match(landing, /Numbers are temporarily unavailable/);
     assert.doesNotMatch(landing, /About 185 visitors/);
@@ -269,7 +269,7 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
     }));
     const populatedLanding = await fetch(`http://127.0.0.1:${port}/`).then((response) => response.text());
     assert.match(populatedLanding, /Total MCP calls<\/dt><dd>3,860<\/dd>/);
-    assert.match(populatedLanding, /Successful MCP checks<\/dt><dd>45<\/dd>/);
+    assert.match(populatedLanding, /Completed MCP checks<\/dt><dd>45<\/dd>/);
     assert.match(populatedLanding, /Tracked since/);
     assert.doesNotMatch(populatedLanding, /MCP requests by city|Heilbronn, DE|DoNotExpose|Website reach|About \d+ people|public-usage\.json/);
     const notice = await fetch(`http://127.0.0.1:${port}/privacy`).then(response => response.text());
@@ -315,7 +315,7 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
     assert.match(await helper.text(), /approval_required/);
 
     const docsPage = await fetch(`http://127.0.0.1:${port}/docs`).then((response) => response.text());
-    assert.match(docsPage, /href="\/favicon\.svg"/);
+    assert.match(docsPage, /href="\/favicon\.svg\?v=[a-f0-9]{12}"/);
     assert.match(docsPage, /Latest product updates/);
     assert.match(docsPage, /Agent-led first setup/);
     assert.match(docsPage, /Current local build:[\s\S]*2026\.12\.06-privacy-preview\.1/);
@@ -715,7 +715,7 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
       const healthResult = await client.callTool({ name: "health", arguments: {} });
       const health = JSON.parse(healthResult.content[0].text);
       assert.equal(health.ok, true);
-      assert.equal(health.version, "0.2.38");
+      assert.equal(health.version, "0.2.39");
     }, "auto");
 
     const promptsPage = await fetch(`http://127.0.0.1:${port}/sample-prompts`, { redirect: "manual" });

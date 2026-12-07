@@ -6,6 +6,7 @@ import { readFile } from "node:fs/promises";
 import { URL } from "node:url";
 import process from "node:process";
 import { brandMarkSvg, faviconSvg, dragonGateStyles, renderDragonGate } from "./dragon-gate.js";
+import { emitTelemetry, isSynthetic, telemetryHealth } from "./telemetry.js";
 import * as z from "zod/v4";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
@@ -24,7 +25,7 @@ import {
   samplePromptsDocument
 } from "./resources.js";
 
-const VERSION = "0.2.38";
+const VERSION = "0.2.39";
 const PORT = Number(process.env.PORT ?? "5920");
 const HOST = process.env.HOST ?? "127.0.0.1";
 const TOKEN = process.env.APPLICATION_MCP_TOKEN;
@@ -97,7 +98,7 @@ function formatPublicActivity(snapshot: PublicUsageSnapshot | null): string {
     <dl class="activity-metrics">
       <div><dt>Total MCP calls</dt><dd>${requests ? number.format(requests.total) : "—"}</dd>
         <dd class="activity-detail">${coverageNote(requests?.coverageStartedAt, "Rounded. Includes checks, setup and connection requests.")}</dd></div>
-      <div><dt>Successful MCP checks</dt><dd>${snapshot.coverageStartedAt ? number.format(snapshot.successfulChecks) : "—"}</dd>
+      <div><dt>Completed MCP checks</dt><dd>${snapshot.coverageStartedAt ? number.format(snapshot.successfulChecks) : "—"}</dd>
         <dd class="activity-detail">${coverageNote(snapshot.coverageStartedAt, "Completed writing, revision and ATS checks.")}</dd></div>
     </dl>
     <p class="activity-footnote">Calls and checks are not people or website visits. “Tracked since” means less than 30 days of data.</p>
@@ -1750,7 +1751,7 @@ function renderPrivacyPage(): string {
     <section class="section"><h2>Who runs Job MCP?</h2><p>Le Cuong Nguyen operates Job MCP and reviews privacy questions. Contact him at <a href="mailto:nlcuong999@gmail.com">nlcuong999@gmail.com</a>.</p>
     <h2>Permission to send</h2><p>Send one request, let your agent handle approved checks in this workspace, or keep it local. Use <code>permission-status</code> to check your choice or <code>revoke</code> to stop future sends.</p>
     <h2>What can be sent</h2><p>ATS compares relevant CV and job-posting text. A writing check uses a selected excerpt. A workspace audit uses managed paths, versions and hashes. The remote service cannot open your folder. Your AI app has its own data policy.</p>
-    <h2>Usage counts</h2><p>This build counts requests and completed checks without persistent visitor hashes. The homepage shows total MCP calls and successful checks, without a city breakdown.</p>
+    <h2>Usage counts</h2><p>This build counts requests and completed checks without persistent visitor hashes. A completed check means the checker returned a result, not a document-quality pass or a submitted application. The homepage shows MCP activity without a city breakdown.</p>
     <h2>What is still being reviewed</h2><p>This is a product overview, not the final privacy notice. The legal basis, hosting and processor details, retention periods and rights information are still being reviewed. No fixed retention period is being promised here.</p></section>`, "blue-page");
 }
 
@@ -1836,6 +1837,7 @@ type McpMetricDimensions = {
   city?: string;
   checkCompleted?: boolean;
   coverLetter?: boolean;
+  synthetic?: boolean;
 };
 
 const checkMetrics = new AsyncLocalStorage<McpMetricDimensions>();
@@ -1869,7 +1871,7 @@ function recordMcpMetric(dimensions: McpMetricDimensions, status: number, starte
   if (DISABLE_USAGE) return;
   // Deliberately omit IP addresses, session IDs, request bodies, and response bodies.
   // This is aggregate operational telemetry only; application material remains transient.
-  console.log(`MCP_METRIC ${JSON.stringify({
+  emitTelemetry("MCP_METRIC", {
     timestamp: new Date().toISOString(),
     rpcMethod: dimensions.rpcMethod,
     tool: dimensions.tool,
@@ -1882,7 +1884,8 @@ function recordMcpMetric(dimensions: McpMetricDimensions, status: number, starte
       : undefined,
     coverLetter: dimensions.coverLetter === true ? true : undefined,
     durationMs: Date.now() - startedAt
-  })}`);
+    ,synthetic: dimensions.synthetic === true
+  });
 }
 
 function firstHeader(req: IncomingMessage, name: string): string {
@@ -1940,10 +1943,11 @@ function routeGroup(pathname: string): string {
 
 function recordVisitMetric(req: IncomingMessage, url: URL, status: number): void {
   if (DISABLE_USAGE) return;
-  console.log(`MCP_TRAFFIC_V2 ${JSON.stringify({
+  emitTelemetry("MCP_TRAFFIC_V2", {
     timestamp: new Date().toISOString(), method: req.method === "GET" ? "GET" : req.method === "POST" ? "POST" : "OTHER",
-    routeGroup: routeGroup(url.pathname), status, ...requestOrigin(req), client: userAgentClass(req)
-  })}`);
+    routeGroup: routeGroup(url.pathname), status, ...requestOrigin(req), client: userAgentClass(req),
+    synthetic: isSynthetic(req)
+  });
 }
 
 async function handleHttp(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -2146,6 +2150,7 @@ async function handleHttp(req: IncomingMessage, res: ServerResponse): Promise<vo
       ok: true,
       service: "student-application-ai-helper",
       version: VERSION,
+      telemetry: telemetryHealth(),
       mode: "local-kit-plus-private-writing-checker",
       workspaceKitVersion: WORKSPACE_KIT_VERSION,
       persistentProfiles: false,
@@ -2233,12 +2238,12 @@ async function handleHttp(req: IncomingMessage, res: ServerResponse): Promise<vo
 
   const startedAt = Date.now();
   const origin = requestOrigin(req);
-  let dimensions: McpMetricDimensions = { rpcMethod: "invalid", ...origin };
+  let dimensions: McpMetricDimensions = { rpcMethod: "invalid", ...origin, synthetic: isSynthetic(req) };
   res.once("finish", () => recordMcpMetric(dimensions, res.statusCode, startedAt));
   const nodeHandler = toNodeHandler({
     fetch: async (request) => {
       try {
-        dimensions = mcpMetricDimensions(await request.clone().json(), origin);
+        dimensions = { ...mcpMetricDimensions(await request.clone().json(), origin), synthetic: isSynthetic(req) };
       } catch {
         // Keep malformed or oversized requests privacy-safe and classify them as invalid.
       }

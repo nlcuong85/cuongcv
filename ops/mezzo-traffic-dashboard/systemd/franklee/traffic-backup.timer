@@ -1,0 +1,7 @@
+[Unit]
+Description=Daily analytics backup and restore rehearsal
+[Timer]
+OnCalendar=*-*-* 04:15:00
+Persistent=true
+[Install]
+WantedBy=timers.target

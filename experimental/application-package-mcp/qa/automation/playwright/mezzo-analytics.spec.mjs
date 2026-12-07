@@ -19,7 +19,7 @@ test('Mezzo separates checks, page traffic and request origin', async ({ page },
   expect(data.mcp.checks.successfulChecks).toBe(6);
   expect(data.website.pageViews).toBe(2);
   expect(data.requestOrigin.requests).toBe(18);
-  await expect(page.getByRole('region', { name: 'Job MCP tool usage' })).toContainText('Successful MCP checks');
+  await expect(page.getByRole('region', { name: 'Job MCP tool usage' })).toContainText('Completed checks');
   await expect(page.getByRole('region', { name: 'Website traffic' })).toContainText('Page views');
   const origin = page.getByRole('region', { name: 'MCP request origin' });
   await page.getByRole('navigation', { name: 'Job MCP report sections' }).getByRole('link', { name: 'Request origin' }).click();
