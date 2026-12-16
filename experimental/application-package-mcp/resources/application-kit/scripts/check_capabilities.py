@@ -14,11 +14,21 @@ from pathlib import Path
 OPERATIONS = {
     "bootstrap": (),
     "native-mcp": (),
+    "managed-check": (),
     "mcp-wrapper": ("node",),
     "pdf-text": ("pdftotext",),
     "pdf-reference": ("pdftoppm",),
     "docx-ats": ("python-docx",),
-    "latex-pdf": ("latexmk", "xelatex", "pdffonts", "pdftotext"),
+    "latex-pdf": ("xelatex", "pdfinfo", "pdffonts", "pdftotext"),
+}
+FALLBACKS = {
+    "bootstrap": "Use your AI client's native MCP connection for text checks while you install Python 3.11+ from python.org or your normal system manager.",
+    "managed-check": "Use the native Job MCP tool for a selected-text check, but keep the managed receipt pending.",
+    "mcp-wrapper": "Use the Python managed runner or your AI client's native MCP tool; Node is not required for either.",
+    "pdf-text": "Ask for a text or Markdown export of the CV. Do not treat unreadable PDF pages as an empty CV.",
+    "pdf-reference": "Send the user the draft and ask them to open the PDF manually. Leave visual verification pending.",
+    "docx-ats": "Ask for a plain text or Markdown export. Do not install Python packages globally.",
+    "latex-pdf": "Keep the HTML, Markdown and TeX drafts. Leave PDF verification pending until TeX Live/MacTeX and Poppler are available.",
 }
 
 
@@ -35,7 +45,9 @@ def check(operation: str) -> dict:
         "status": "blocked" if missing else "available",
         "missing": missing,
         "os": platform.system(),
-        "next_action": "Ask the agent for OS-specific installation help and approve changes first; preserve sources/drafts and retry only this stage." if missing else "Continue this operation under the existing SOP checks.",
+        "next_action": FALLBACKS.get(operation, "Use your client's existing connection method.") if missing else "Continue this operation under the existing SOP checks.",
+        "install_policy": {"automatic_attempts": 0, "reprobe_after_user_confirms": 1,
+                           "message": "Stop on a missing dependency. Do not loop, switch package managers, or start a background installer. Even with full permission, give one next step or use the fallback."},
         "help_url": "https://jobmcp.pmlecuong.com/start#dependencies",
         "boundary": "No installs, file changes or uploads. Available means prerequisites found, not extraction, visual validation or release passed. Native MCP transport is owned by your AI client and may work without local Python or Node.",
     }

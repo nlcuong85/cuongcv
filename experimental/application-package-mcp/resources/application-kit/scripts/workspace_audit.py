@@ -13,7 +13,7 @@ import os
 import time
 from pathlib import Path
 
-KIT_VERSION = "2026.12.07-payload-256.1"
+KIT_VERSION = "2026.12.16-local-runner.2"
 MANAGED = [
     "AGENTS.md", "CLAUDE.md", "COPILOT.md", "GEMINI.md",
     ".github/copilot-instructions.md", ".github/instructions/student-writing.instructions.md",
@@ -50,7 +50,7 @@ REQUIRED_FILE_PATHS = [
     "scripts/workspace_audit.py", "scripts/application_quality_loop.py", "scripts/mcp_check_client.mjs",
     "scripts/ats_text_extract.py"
 ]
-EXCLUDED = {".git", "node_modules", "__pycache__", ".application-sop", ".DS_Store"}
+EXCLUDED = {".git", ".jobmcp", "node_modules", "__pycache__", ".application-sop", ".DS_Store"}
 MANAGED_MARKERS = {
     name: ("<!-- JOB-MCP-MANDATORY-POLICY:START -->", "<!-- JOB-MCP-MANDATORY-POLICY:END -->")
     for name in ("AGENTS.md", "CLAUDE.md", "COPILOT.md", "GEMINI.md", ".github/copilot-instructions.md")
@@ -80,9 +80,9 @@ def managed_digest(path: Path, relative: str) -> str:
     return hashlib.sha256(content[start:end + len(markers[1])].encode("utf-8")).hexdigest()
 
 
-def audit(root: Path) -> tuple[dict, dict]:
+def audit(root: Path, *, detailed: bool = True) -> tuple[dict, dict]:
     started = time.monotonic(); paths, large, duplicate_names = [], [], {}
-    for current, dirs, files in os.walk(root):
+    for current, dirs, files in (os.walk(root) if detailed else ()):
         dirs[:] = [item for item in dirs if item not in EXCLUDED]
         current_rel = Path(current).relative_to(root).as_posix()
         if current_rel != ".":
@@ -92,6 +92,8 @@ def audit(root: Path) -> tuple[dict, dict]:
             relative = path.relative_to(root).as_posix()
             if relative.startswith(".application-sop/"):
                 continue
+            if path.is_symlink() or not path.is_file():
+                continue
             stat = path.stat()
             paths.append(relative)
             duplicate_names[name] = duplicate_names.get(name, 0) + 1
@@ -100,7 +102,7 @@ def audit(root: Path) -> tuple[dict, dict]:
     hashes = {item: managed_digest(root / item, item) for item in MANAGED if (root / item).is_file()}
     decisions = {}
     state_path = root / ".application-sop" / "state.json"
-    if state_path.exists():
+    if detailed and state_path.is_file() and not state_path.is_symlink():
         try:
             decisions = json.loads(state_path.read_text(encoding="utf-8")).get("decisions", {})
         except json.JSONDecodeError:
@@ -114,7 +116,7 @@ def audit(root: Path) -> tuple[dict, dict]:
     manifest_paths.extend([".mcp/workspace-manifest.json", ".mcp/local-workspace-audit.json"])
     ats_findings = []
     applications_root = root / "applications"
-    if applications_root.exists():
+    if detailed and applications_root.exists():
         for cv in sorted(applications_root.glob("*/cv/*")):
             if cv.suffix.lower() not in {".md", ".html", ".pdf", ".txt"}:
                 continue

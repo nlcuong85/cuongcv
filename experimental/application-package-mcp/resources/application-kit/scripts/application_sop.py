@@ -12,6 +12,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -28,6 +29,13 @@ else:
 
 STATE_SCHEMA = 1
 STATE_DIR = ".application-sop"
+KIT_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import workspace_memory
+import managed_check
+SIDECAR = KIT_ROOT.parent.name == "managed" and KIT_ROOT.parent.parent.name == ".jobmcp"
+if SIDECAR:
+    STATE_DIR = ".jobmcp/local/workflow"
 PROTECTED_PREFIXES = ("candidate/", "profile/", "voice/", "jobs/", "applications/")
 ALLOWED_SUFFIXES = {".md", ".html", ".pdf", ".json", ".txt", ".jpg", ".jpeg", ".png", ".docx", ".py", ".mjs", ".tex", ".ttf", ".svg"}
 MANAGED_MARKERS = {
@@ -91,7 +99,7 @@ def default_state(root: Path) -> dict[str, Any]:
 
 
 def paths(root: Path) -> tuple[Path, Path, Path, Path]:
-    directory = root / STATE_DIR
+    directory = workspace_memory.inside(root, STATE_DIR)
     return directory, directory / "state.json", directory / "state.lock", directory / "SOP_STATE.md"
 
 
@@ -99,14 +107,24 @@ def paths(root: Path) -> tuple[Path, Path, Path, Path]:
 def state_lock(lock_path: Path):
     lock_path.parent.mkdir(parents=True, exist_ok=True)
     with lock_path.open("a+") as handle:
-        if os.name == "nt":
-            msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
-        else:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        deadline = time.monotonic() + 3
+        while True:
+            try:
+                if os.name == "nt":
+                    handle.seek(0)
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError:
+                if time.monotonic() >= deadline:
+                    raise ValueError("Another Job MCP step is running. Let it finish, then retry this step once.")
+                time.sleep(0.1)
         try:
             yield
         finally:
             if os.name == "nt":
+                handle.seek(0)
                 handle.seek(0)
                 msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
             else:
@@ -167,7 +185,7 @@ def save(root: Path, state: dict[str, Any]) -> None:
 
 
 def inventory(root: Path) -> dict[str, dict[str, Any]]:
-    excluded = {STATE_DIR, ".git", "node_modules", "__pycache__", ".DS_Store"}
+    excluded = {STATE_DIR, ".jobmcp", ".git", "node_modules", "__pycache__", ".DS_Store"}
     values: dict[str, dict[str, Any]] = {}
     for current, dirs, files in os.walk(root):
         dirs[:] = [item for item in dirs if item not in excluded]
@@ -175,6 +193,8 @@ def inventory(root: Path) -> dict[str, dict[str, Any]]:
             path = Path(current) / name
             rel = path.relative_to(root).as_posix()
             if path.suffix.lower() not in ALLOWED_SUFFIXES or rel.startswith(".mcp/"):
+                continue
+            if path.is_symlink() or not path.is_file():
                 continue
             stat = path.stat()
             values[rel] = {"size": stat.st_size, "sha256": managed_sha256(path, rel)}
@@ -225,7 +245,7 @@ def decision_gate(state: dict[str, Any], document: str, root: Path) -> list[str]
         job_path = Path(state["active"]["job_description"])
         if not job_path.is_absolute():
             source = root / job_path
-            if source.is_file() and sha256(source) != state["active"].get("job_description_sha256"):
+            if not source.is_file() or source.is_symlink() or sha256(source) != state["active"].get("job_description_sha256"):
                 missing.append("job description changed after employment type confirmation")
     if document in {"cv", "cover-letter"} and state.get("decisions", {}).get("photo") not in {"provided", "declined", "not_available"}:
         missing.append("photo question has not been answered")
@@ -233,7 +253,7 @@ def decision_gate(state: dict[str, Any], document: str, root: Path) -> list[str]
         missing.append("signature has not been requested/recorded")
     if document == "cover-letter" and state.get("decisions", {}).get("enclosures") not in {"cv_only_warned", "cv_plus_diploma", "cv_plus_reference", "cv_plus_two_or_more", "custom_confirmed"}:
         missing.append("cover-letter enclosure choices have not been recorded")
-    if not state.get("manifest_audit") or state["manifest_audit"].get("status") != "workspace_current":
+    if not active.get("managed") and (not state.get("manifest_audit") or state["manifest_audit"].get("status") != "workspace_current"):
         missing.append("current workspace audit is missing")
     return missing
 
@@ -251,7 +271,7 @@ def cmd_boot(args: argparse.Namespace) -> int:
     _, _, lock_path, _ = paths(root)
     with state_lock(lock_path):
         state = load(root)
-        current = inventory(root)
+        current = {} if SIDECAR or args.managed else inventory(root)
         baseline = state.get("snapshot") or {}
         if not baseline:
             state["snapshot"] = {"at": now(), "files": current}
@@ -260,7 +280,7 @@ def cmd_boot(args: argparse.Namespace) -> int:
             print("Application SOP initialized local baseline.")
             return 0
         diff = audit_diff(baseline, current)
-        managed_diff = {kind: [path for path in values if managed_path(path)] for kind, values in diff.items()}
+        managed_diff = {} if SIDECAR or args.managed else {kind: [path for path in values if managed_path(path)] for kind, values in diff.items()}
         managed_changed = any(managed_diff.values())
         if args.strict and managed_changed:
             verified = state.get("manifest_audit") or {}
@@ -291,11 +311,79 @@ def cmd_start(args: argparse.Namespace) -> int:
             raise SystemExit("Strict preflight is missing. Run application_sop.py boot --strict first.")
         if state.get("active") and state["active"].get("task_id") != args.task_id:
             raise SystemExit("Another application task is active; handoff/postflight it first.")
-        state["active"] = {"task_id": args.task_id, "job_slug": args.job, "phase": "intake", "started_at": now()}
+        if state.get("active") and state["active"].get("job_slug") != args.job:
+            raise SystemExit("That task ID already belongs to a different job.")
+        if not state.get("active"):
+            state["active"] = {"task_id": args.task_id, "job_slug": args.job, "phase": "intake", "started_at": now(), "managed": SIDECAR or args.managed}
+        active = state["active"]
         state["handoff"] = {"current": "Application task started.", "next_command": "python3 scripts/application_sop.py --root . ask-employment-type --job-description <job-file>", "risk": "Do not generate final documents before decisions and evidence are recorded."}
         receipt(state, "start", [], [], detail=args.goal)
+        if active.get("managed"):
+            value = supply_memory(root, state)
+            print(json.dumps({"status": "started_or_resumed", "memory_brief": value}, ensure_ascii=False))
+        else:
+            print(f"Started {args.task_id} for {args.job}")
         save(root, state)
-        print(f"Started {args.task_id} for {args.job}")
+    return 0
+
+
+def supply_memory(root: Path, state: dict, refresh: bool = False) -> dict:
+    active = require_active(state)
+    query = active["job_slug"]
+    if active.get("job_description"):
+        jd = workspace_memory.inside(root, active["job_description"])
+        if jd.is_file():
+            with jd.open(encoding="utf-8", errors="replace") as handle:
+                query += " " + handle.read(8000)
+    value = workspace_memory.brief(root, state.setdefault("memory", {}), active, query, refresh=refresh)
+    value["pending_confirmations"] = [row for row in state.get("completed_memory_closeouts", [])
+                                       if row["outcome"] == "confirm_later"][-3:]
+    active["memory_brief_sha256"] = hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+    receipt(state, "memory-brief", value["local_sources"], [], detail=active["memory_brief_sha256"])
+    return value
+
+
+def cmd_memory(args: argparse.Namespace) -> int:
+    root = Path(args.root).resolve()
+    with state_lock(paths(root)[2]):
+        state = load(root)
+        memory = state.setdefault("memory", {})
+        if args.command == "memory-register":
+            result = {"source": workspace_memory.register(root, memory, args.source)}
+        else:
+            active = require_active(state)
+            if args.command == "memory-brief":
+                result = supply_memory(root, state, refresh=args.refresh)
+            elif args.command == "memory-save":
+                if not args.key.strip() or len(args.key) > 80 or not args.value.strip() or len(args.value) > 400:
+                    raise ValueError("Use a short preference name and a value of up to 400 characters.")
+                bucket = memory.setdefault("preferences", {}) if args.scope == "lasting" else active.setdefault("job_memory", {})
+                key = args.key.strip().casefold()
+                if key not in bucket and len(bucket) >= (20 if args.scope == "lasting" else 12):
+                    raise ValueError("Memory is full; update an existing preference instead.")
+                bucket[key] = {"key": key, "value": args.value.strip(), "at": now(), "source": "user_confirmed"}
+                active.pop("memory_closeout", None)
+                result = supply_memory(root, state)
+            elif args.command == "memory-closeout":
+                if args.outcome == "confirm_later" and not args.note.strip():
+                    raise ValueError("Record the one question that still needs confirmation.")
+                if args.outcome == "saved" and not any(
+                    item.get("command") == "memory-save" and item.get("detail") == active["task_id"]
+                    for item in state.get("command_receipts", [])
+                ):
+                    raise ValueError("Save the confirmed preference first, or choose nothing_new.")
+                result = {"outcome": args.outcome, "note": args.note[:400], "at": now()}
+                active["memory_closeout"] = result
+            else:
+                if not active.get("memory_closeout"):
+                    raise ValueError("Record the memory closeout first.")
+                result = {"closed": active["task_id"]}
+                state.setdefault("completed_memory_closeouts", []).append({"task_id": active["task_id"], **active["memory_closeout"]})
+                state["completed_memory_closeouts"] = state["completed_memory_closeouts"][-30:]
+                state["active"] = None
+        receipt(state, args.command, [], [], detail=(state.get("active") or {}).get("task_id", ""))
+        save(root, state)
+    print(json.dumps(result, ensure_ascii=False))
     return 0
 
 
@@ -308,11 +396,10 @@ def cmd_ask_employment_type(args: argparse.Namespace) -> int:
     from job_type import classify
     prediction = classify(jd_path.read_text(encoding="utf-8"))
     suggested = prediction["employment_type"]
-    evidence = prediction["evidence"][0]["evidence"] if prediction["evidence"] else "No explicit employment type found."
-    question = (f"I read this posting as {suggested} based on: {evidence} Is that the type of job you want to apply for? "
-                "Please confirm, or choose full-time, working-student, part-time, internship, or other."
-                if suggested else "I could not identify one clear employment type in this posting. "
-                "Are you applying for a full-time, working-student, part-time, internship, or other role?")
+    labels = {"full-time": "a full-time job", "part-time": "a part-time job", "working-student": "a working-student job", "internship": "an internship"}
+    label = labels.get(suggested)
+    question = (f"The ad looks like {label}. Is that the type of job you want to apply for?"
+                if label else "Are you applying for full-time work, part-time work, a working-student job, or an internship?")
     _, _, lock_path, _ = paths(root)
     with state_lock(lock_path):
         state = load(root); active = require_active(state)
@@ -537,6 +624,144 @@ def cmd_record_ats(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_check(args: argparse.Namespace) -> int:
+    root = Path(args.root).resolve()
+    artifact = workspace_memory.inside(root, safe_rel(args.artifact))
+    limits = {"ats": managed_check.LIMIT, "cv": managed_check.LIMIT, "cover-letter": managed_check.LIMIT}
+    if artifact.suffix.lower() not in {".md", ".txt"}:
+        raise ValueError("Use only the selected reader-facing Markdown or text. Do not send a source PDF or memory file.")
+    relative = artifact.relative_to(root).as_posix()
+    if artifact.relative_to(root).parts[0] in {"memory", "voice", "profile", "candidate", ".jobmcp", ".application-sop"}:
+        raise ValueError("Keep private source files local. Choose a reader-facing draft.")
+    doc = "cv" if args.kind == "ats" else args.kind
+    with state_lock(paths(root)[2]):
+        state = load(root)
+        active = require_active(state)
+        if not active.get("managed"):
+            raise ValueError("Start a managed job with start --managed.")
+        if not active.get("memory_brief_sha256"):
+            raise ValueError("Read the memory brief before checking this job.")
+        if missing := decision_gate(state, doc, root):
+            raise ValueError("; ".join(missing))
+        digest, draft = checked_text(artifact, limits[args.kind])
+        if doc == "cover-letter" and draft.startswith("# Cover Letter\n"):
+            body = re.search(r"(?ms)^Dear[^\n]*\n\s*(.*?)^Best regards,", draft)
+            if not body:
+                raise ValueError("Select just the cover-letter body as a text file before checking it.")
+            draft = body.group(1).strip()
+        if doc == "cv":
+            draft = re.split(r"(?im)^## (?:Evidence Alignment|Review Notes)\s*$", draft, maxsplit=1)[0].strip()
+        request = {"text": draft, "mode": "application", "document_kind": "cover_letter" if doc == "cover-letter" else "cv"}
+        tool = "check_writing_human_fit"
+        jd_digest = active.get("job_description_sha256")
+        jd = workspace_memory.inside(root, active["job_description"])
+        if args.kind == "ats":
+            actual, description = checked_text(jd, limits["ats"])
+            if actual != jd_digest:
+                raise ValueError("The job description changed. Confirm it again before checking.")
+            request = {"job_description": description, "resume_text": draft}
+            tool = "check_ats_resume_fit"
+        scope = {"task_id": active["task_id"], "job_description_sha256": jd_digest,
+                 "artifact": relative, "document": doc, "managed": True}
+        key = "ats_records" if args.kind == "ats" else "review_records"
+        records = [row for row in state.get(key, []) if all(row.get(k) == v for k, v in scope.items())]
+        same = [row for row in records if row.get("artifact_sha256") == digest and row.get("loop") == args.loop]
+        if same:
+            print(json.dumps({"status": "completed", "cached": True, "result": same[-1]["result"]}))
+            return 0
+        if doc == "cover-letter":
+            if args.loop > 1:
+                prior = [row for row in records if row["loop"] == args.loop - 1]
+                if not prior or prior[-1]["result"]["riskLevel"] != "low":
+                    raise ValueError(f"Finish cover-letter round {args.loop - 1} first.")
+            if any(row["loop"] != args.loop and row["artifact_sha256"] == digest for row in records):
+                raise ValueError("Review and revise the draft before starting another cover-letter round. If no honest edit is needed, leave the remaining review pending.")
+        elif args.loop != 1:
+            raise ValueError("CV writing and ATS each use one check per version.")
+        if not args.approve_selected_text:
+            raise ValueError("Confirm that the user wants this draft checked before sending the selected text.")
+        if managed_check.loopback_endpoint() and (KIT_ROOT / "application-kit/manifest.json").is_file():
+            from workspace_audit import audit
+            request["workspace_manifest"] = audit(KIT_ROOT, detailed=False)[0]
+        try:
+            result = controlled_check(root, tool, request)
+        except PermissionError as exc:
+            print(json.dumps({"status": "pending", "message": str(exc)}))
+            return 3
+        if not result:
+            print(json.dumps({"status": "pending", "message": "Your draft is saved. I couldn't finish the check just now. You can use the draft or ask me to try again later."}))
+            return 3
+        if sha256(artifact) != digest or sha256(jd) != jd_digest:
+            raise ValueError("The draft or job changed during the check. Check the latest version again.")
+        if args.kind == "ats":
+            if type(result.get("score")) is not int or not isinstance(result.get("matched_keywords"), list) or not isinstance(result.get("missing_keywords"), list):
+                raise ValueError("Job MCP did not return a valid ATS result.")
+        elif result.get("riskLevel") not in {"low", "medium", "high"}:
+            raise ValueError("Job MCP did not return a valid writing result.")
+        compact = {key: result[key] for key in ("score", "matched_keywords", "missing_keywords", "must_ask_user", "riskLevel", "issues", "summary", "revisionPlan", "workspace_gate") if key in result}
+        if doc == "cover-letter":
+            # Replacing an earlier round invalidates later rounds in this chain.
+            state[key] = [row for row in state.get(key, []) if row not in records or row["loop"] <= args.loop]
+        state.setdefault(key, []).append({**scope, "artifact_sha256": digest, "at": now(), "loop": args.loop,
+                                         "result": compact, "score": compact.get("score")})
+        state[key] = state[key][-100:]
+        receipt(state, "managed-" + args.kind, [relative], [], detail=digest)
+        save(root, state)
+    print(json.dumps({"status": "completed", "cached": False, "result": compact}))
+    return 0
+
+
+def checked_text(path: Path, limit: int) -> tuple[str, str]:
+    if not path.is_file():
+        raise ValueError("Choose a regular text file.")
+    with path.open("rb") as handle:
+        raw = handle.read(4 * limit + 1)
+    value = raw.decode("utf-8")
+    if not value.strip() or len(raw) > 4 * limit or len(value.encode("utf-16-le")) // 2 > limit:
+        raise ValueError("Choose a non-empty, shorter reader-facing draft.")
+    return hashlib.sha256(raw).hexdigest(), value
+
+
+def controlled_check(root: Path, tool: str, request: dict) -> dict | None:
+    # A supervisor timeout is a wall-clock bound even for a slow response stream.
+    import subprocess
+    if not managed_check.loopback_endpoint():
+        node = shutil.which("node")
+        if not node:
+            raise PermissionError("Your draft is saved. The online check needs Node.js for the send approval. Keep the draft, or set up Node.js once and try again.")
+        if os.environ.get("APPLICATION_MCP_URL", managed_check.PUBLIC_ENDPOINT) != managed_check.PUBLIC_ENDPOINT:
+            raise PermissionError("Your draft is saved. This check can only use the official Job MCP address.")
+        # Reuse the deployed terminal preview, minimization, and revocable
+        # workspace grant. A flag supplied by an AI is not a public send grant.
+        with tempfile.TemporaryDirectory(prefix="jobmcp-selected-") as directory:
+            source = Path(directory) / "in.json"
+            target = Path(directory) / "out.json"
+            source.write_text(json.dumps(request), encoding="utf-8")
+            env = {**os.environ, "APPLICATION_MCP_WORKSPACE": str(root), "APPLICATION_MCP_KIT_ROOT": str(KIT_ROOT)}
+            interactive = sys.stdin.isatty() and sys.stderr.isatty()
+            try:
+                status = subprocess.run(
+                    [node, str(Path(__file__).with_name("mcp_check_client.mjs")),
+                     "ats" if tool == "check_ats_resume_fit" else "review", str(source), str(target)],
+                    env=env, stdin=None if interactive else subprocess.DEVNULL,
+                    stderr=None if interactive else subprocess.DEVNULL, timeout=90 if interactive else 25,
+                )
+                if status.returncode in {2, 4}:
+                    raise PermissionError("Nothing was sent. Your draft is saved. To check online, open this check in your own terminal and review what will be shared.")
+                value = json.loads(target.read_text(encoding="utf-8")) if status.returncode == 0 else None
+                return value if isinstance(value, dict) and value.get("privacy", {}).get("stored") is False else None
+            except PermissionError:
+                raise
+            except (OSError, ValueError, subprocess.TimeoutExpired):
+                return None
+    try:
+        proc = subprocess.run([sys.executable, "-I", str(Path(managed_check.__file__))], input=json.dumps([tool, request]),
+                              capture_output=True, encoding="utf-8", timeout=22)
+        return json.loads(proc.stdout) if not proc.returncode else None
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+
+
 def cmd_finalize(args: argparse.Namespace) -> int:
     root = Path(args.root).resolve(); artifact_rel = safe_rel(args.artifact); artifact = root / artifact_rel
     if not artifact.exists(): raise SystemExit(f"Artifact not found: {artifact_rel}")
@@ -544,6 +769,17 @@ def cmd_finalize(args: argparse.Namespace) -> int:
     with state_lock(lock_path):
         state = load(root); active = require_active(state); missing = decision_gate(state, args.document, root)
         reviews = current_reviews(state, artifact_rel); digest = sha256(artifact)
+        ats_candidates = current_ats_records(state, artifact_rel)
+        if active.get("managed") and args.document in {"cv", "cover-letter"}:
+            if not active.get("memory_brief_sha256") or not active.get("memory_closeout"):
+                missing.append("read the memory brief and record the memory closeout")
+            def managed_current(row):
+                return (row.get("managed") is True and row.get("task_id") == active["task_id"]
+                        and row.get("job_description_sha256") == active.get("job_description_sha256"))
+            reviews = [row for row in reviews if managed_current(row) and row["document"] == args.document]
+            ats_candidates = [row for row in ats_candidates if managed_current(row)]
+        ats_current = [row for row in ats_candidates if row.get("artifact_sha256") == digest and
+                       (not row.get("job_description_sha256") or row["job_description_sha256"] == active.get("job_description_sha256"))]
         if args.document == "cover-letter" and active.get("employment_type"):
             letter = artifact.read_text(encoding="utf-8", errors="replace").lower()
             role = active["employment_type"]
@@ -559,8 +795,7 @@ def cmd_finalize(args: argparse.Namespace) -> int:
             current_cv_reviews = [item for item in matching if item.get("document") == "cv" and item.get("loop") == 1]
             required_reviews = current_cv_reviews[-1:]
             if not required_reviews: missing.append("1 current CV review record required")
-            ats_records = [item for item in current_ats_records(state, artifact_rel) if item.get("artifact_sha256") == digest]
-            if not ats_records:
+            if not ats_current:
                 missing.append("current ATS CV/JD report required; run MCP ATS check and record-ats-cv after the latest CV edit")
         elif args.document == "cover-letter":
             by_loop = {item.get("loop"): item for item in reviews if item.get("loop") in {1, 2, 3}}
@@ -582,10 +817,12 @@ def cmd_finalize(args: argparse.Namespace) -> int:
             if item.get("result", {}).get("riskLevel") != "low":
                 missing.append(f"unresolved {item.get('document')} review risk in loop {item.get('loop')}")
         if missing:
-            print(json.dumps({"status": "NOT READY", "artifact": artifact_rel, "missing": missing}, indent=2)); return 1
+            print(json.dumps({"status": "NOT READY", "artifact": artifact_rel, "missing": missing,
+                              "delivery": "Draft saved. You can share it as unchecked, but do not label it fully checked."}, indent=2)); return 1
         receipt_dir = root / STATE_DIR / "receipts"; receipt_dir.mkdir(parents=True, exist_ok=True)
-        payload = {"receipt_schema": 1, "status": "ready", "artifact": artifact_rel, "artifact_sha256": digest, "document": args.document, "task_id": active["task_id"], "created_at": now(), "reviews": required_reviews, "ats_records": [item for item in current_ats_records(state, artifact_rel) if item.get("artifact_sha256") == digest] if args.document == "cv" else [], "decisions": state.get("decisions", {}), "manifest_audit": state.get("manifest_audit")}
-        target = receipt_dir / f"{args.document}-{digest[:12]}.json"; target.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        payload = {"receipt_schema": 1, "status": "ready", "artifact": artifact_rel, "artifact_sha256": digest, "document": args.document, "task_id": active["task_id"], "created_at": now(), "reviews": required_reviews, "ats_records": ats_current if args.document == "cv" else [], "decisions": state.get("decisions", {}), "manifest_audit": state.get("manifest_audit")}
+        task_tag = "-" + hashlib.sha256((active["task_id"] + ":" + str(active.get("job_description_sha256"))).encode()).hexdigest()[:10] if active.get("managed") else ""
+        target = receipt_dir / f"{args.document}-{digest[:12]}{task_tag}.json"; target.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
         receipt(state, f"finalize-{args.document}", [artifact_rel], [target.relative_to(root).as_posix()])
         save(root, state)
     print(target.relative_to(root))
@@ -626,8 +863,25 @@ def parser() -> argparse.ArgumentParser:
     value = argparse.ArgumentParser(description="Local Application SOP hard gate")
     value.add_argument("--root", default=".")
     commands = value.add_subparsers(dest="command", required=True)
-    boot = commands.add_parser("boot"); boot.add_argument("--strict", action="store_true"); boot.set_defaults(func=cmd_boot)
-    start = commands.add_parser("start"); start.add_argument("--task-id", required=True); start.add_argument("--job", required=True); start.add_argument("--goal", required=True); start.set_defaults(func=cmd_start)
+    boot = commands.add_parser("boot"); boot.add_argument("--strict", action="store_true"); boot.add_argument("--managed", action="store_true"); boot.set_defaults(func=cmd_boot)
+    start = commands.add_parser("start"); start.add_argument("--task-id", required=True); start.add_argument("--job", required=True); start.add_argument("--goal", required=True); start.add_argument("--managed", action="store_true"); start.set_defaults(func=cmd_start)
+    commands.add_parser("memory-register").add_argument("--source", required=True)
+    commands.add_parser("memory-brief").add_argument("--refresh", action="store_true")
+    memory_save = commands.add_parser("memory-save")
+    memory_save.add_argument("--scope", choices=["lasting", "job"], required=True)
+    memory_save.add_argument("--key", required=True); memory_save.add_argument("--value", required=True)
+    closeout = commands.add_parser("memory-closeout")
+    closeout.add_argument("--outcome", choices=["saved", "nothing_new", "confirm_later"], required=True)
+    closeout.add_argument("--note", default="")
+    commands.add_parser("close-job")
+    for name in ("memory-register", "memory-brief", "memory-save", "memory-closeout", "close-job"):
+        commands.choices[name].set_defaults(func=cmd_memory)
+    check = commands.add_parser("check-draft")
+    check.add_argument("--kind", choices=["ats", "cv", "cover-letter"], required=True)
+    check.add_argument("--artifact", required=True)
+    check.add_argument("--loop", choices=[1, 2, 3], type=int, default=1)
+    check.add_argument("--approve-selected-text", action="store_true")
+    check.set_defaults(func=cmd_check)
     question = commands.add_parser("ask-employment-type"); question.add_argument("--job-description", required=True); question.set_defaults(func=cmd_ask_employment_type)
     decision = commands.add_parser("record-decision"); decision.add_argument("--name", choices=["photo", "signature", "voice", "enclosures", "employment_type"], required=True); decision.add_argument("--value", required=True); decision.add_argument("--job-description"); decision.add_argument("--user-answer"); decision.set_defaults(func=cmd_decision)
     voice_status = commands.add_parser("voice-intake-status"); voice_status.set_defaults(func=cmd_voice_intake_status)
@@ -645,4 +899,7 @@ def parser() -> argparse.ArgumentParser:
 
 if __name__ == "__main__":
     args = parser().parse_args()
-    raise SystemExit(args.func(args))
+    try:
+        raise SystemExit(args.func(args))
+    except (ValueError, OSError) as exc:
+        raise SystemExit(str(exc))

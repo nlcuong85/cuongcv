@@ -9,6 +9,11 @@ import { createInterface } from "node:readline/promises";
 const endpoint = process.env.APPLICATION_MCP_URL ?? "https://jobmcp.pmlecuong.com/mcp";
 const [command, inputPath, outputPath] = process.argv.slice(2);
 const workspaceRoot = await fs.realpath(path.resolve(process.env.APPLICATION_MCP_WORKSPACE ?? process.cwd()));
+const kitRoot = await fs.realpath(path.resolve(process.env.APPLICATION_MCP_KIT_ROOT ?? workspaceRoot));
+if (kitRoot !== workspaceRoot &&
+    !/^\.jobmcp[\\/]managed[\\/][a-f0-9]{64}$/.test(path.relative(workspaceRoot, kitRoot))) {
+  throw new Error("The managed kit must stay inside the selected workspace.");
+}
 const grantDirectory = path.join(workspaceRoot, ".mcp");
 const grantPath = path.join(grantDirectory, "remote-check-permission.json");
 const grantPolicy = "managed-send-2026-12-06.1";
@@ -80,16 +85,16 @@ if (!interactive && grant?.endpoint !== target.href) {
 }
 
 async function currentWorkspaceManifest() {
-  const manifestPath = path.join(workspaceRoot, ".mcp", "workspace-manifest.json");
+  const manifestPath = path.join(kitRoot, ".mcp", "workspace-manifest.json");
   const auditScriptCandidates = [
-    path.join(workspaceRoot, "scripts", "workspace_audit.py"),
-    path.join(workspaceRoot, "application-kit", "scripts", "workspace_audit.py")
+    path.join(kitRoot, "scripts", "workspace_audit.py"),
+    path.join(kitRoot, "application-kit", "scripts", "workspace_audit.py")
   ];
   const auditScript = auditScriptCandidates.find((candidate) => existsSync(candidate));
   if (!auditScript) throw new Error("Workspace audit script is missing. Install the current Job MCP kit first.");
   // Rebuild the manifest for every checker call so a managed-file edit cannot
   // hide behind an old receipt. The script only writes .mcp audit files.
-  execFileSync("python3", [auditScript, "--root", workspaceRoot], { stdio: "pipe" });
+  execFileSync("python3", [auditScript, "--root", kitRoot], { stdio: "pipe", timeout: 15_000 });
   return JSON.parse(await fs.readFile(manifestPath, "utf8"));
 }
 

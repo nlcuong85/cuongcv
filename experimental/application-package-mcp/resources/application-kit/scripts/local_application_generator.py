@@ -397,20 +397,18 @@ def validate_draft(draft: dict[str, Any]) -> Validation:
 
 def compile_pdf(tex_path: Path, output_dir: Path, draft: dict[str, Any]) -> tuple[Path | None, list[str]]:
     warnings: list[str] = []
-    compiler = shutil.which("latexmk")
-    if not compiler:
-        warnings.append("latexmk not found; install a TeX Live distribution to compile the LaTeX cover letter.")
-        return None, warnings
-    cmd = [
-        compiler,
-        "-xelatex",
-        "-interaction=nonstopmode",
-        "-halt-on-error",
-        tex_path.name,
-    ]
-    proc = subprocess.run(cmd, cwd=output_dir, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
+    # Invoke XeLaTeX directly. Avoid an unbounded latexmk child/retry tree or
+    # loading a user's latexmkrc from an existing workspace.
+    engine = shutil.which("xelatex")
+    if not engine:
+        return None, ["XeLaTeX is missing. Your editable draft is saved; PDF verification is pending."]
+    cmd = [engine, "-no-shell-escape", "-interaction=nonstopmode", "-halt-on-error", tex_path.name]
+    try:
+        proc = subprocess.run(cmd, cwd=output_dir, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False, timeout=45)
+    except subprocess.TimeoutExpired:
+        return None, ["PDF generation stopped after 45 seconds. Your editable draft is saved. Check XeLaTeX once, then retry PDF generation."]
     if proc.returncode != 0:
-        warnings.append("latexmk failed:\n" + proc.stdout[-2500:])
+        warnings.append("XeLaTeX failed:\n" + proc.stdout[-2500:])
         return None, warnings
     compiled_pdf = output_dir / f"{tex_path.stem}.pdf"
     if not compiled_pdf.exists():
@@ -423,7 +421,10 @@ def compile_pdf(tex_path: Path, output_dir: Path, draft: dict[str, Any]) -> tupl
 def pdf_page_count(pdf_path: Path) -> int | None:
     pdfinfo = shutil.which("pdfinfo")
     if pdfinfo:
-        proc = subprocess.run([pdfinfo, str(pdf_path)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        try:
+            proc = subprocess.run([pdfinfo, str(pdf_path)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=10)
+        except subprocess.TimeoutExpired:
+            return None
         match = re.search(r"^Pages:\s+(\d+)$", proc.stdout, re.MULTILINE)
         if match:
             return int(match.group(1))
@@ -442,13 +443,13 @@ def render_pdf_preview(pdf_path: Path) -> Path | None:
     preview_dir = pdf_path.parent / "render"
     preview_dir.mkdir(parents=True, exist_ok=True)
     prefix = preview_dir / pdf_path.stem
-    proc = subprocess.run(
-        [renderer, "-png", "-singlefile", str(pdf_path), str(prefix)],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-        text=True,
-        check=False,
-    )
+    try:
+        proc = subprocess.run(
+            [renderer, "-png", "-singlefile", str(pdf_path), str(prefix)],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=False, timeout=15,
+        )
+    except subprocess.TimeoutExpired:
+        return None
     preview_path = prefix.with_suffix(".png")
     if proc.returncode != 0 or not preview_path.exists() or preview_path.stat().st_size == 0:
         return None
@@ -463,14 +464,17 @@ def validate_pdf(pdf_path: Path | None, draft: dict[str, Any] | None = None) -> 
         return Validation(errors, warnings)
     pages = pdf_page_count(pdf_path)
     if pages is None:
-        warnings.append("Could not determine PDF page count.")
+        errors.append("Could not determine PDF page count. PDF verification is pending.")
     elif pages != 1:
         errors.append(f"PDF must be exactly 1 page, got {pages}.")
     pdffonts = shutil.which("pdffonts")
     if not pdffonts:
         errors.append("Hard typography gate cannot run: install Poppler pdffonts to verify Latin Modern Roman is embedded.")
     else:
-        output = subprocess.run([pdffonts, str(pdf_path)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=False).stdout
+        try:
+            output = subprocess.run([pdffonts, str(pdf_path)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=False, timeout=10).stdout
+        except subprocess.TimeoutExpired:
+            return Validation(errors + ["Font inspection timed out; PDF verification is pending."], warnings)
         font_rows = [line.split()[0] for line in output.splitlines()[2:] if line.strip()]
         allowed = {"LMRoman10-Regular", "LMRoman10-Bold"}
         actual = {re.sub(r"-Identity-H$", "", re.sub(r"^[A-Z]{6}\+", "", name)) for name in font_rows}
@@ -485,7 +489,10 @@ def validate_pdf(pdf_path: Path | None, draft: dict[str, Any] | None = None) -> 
             errors.append(f"PDF contains active-content marker: {token.decode()}")
     pdftotext = shutil.which("pdftotext")
     if pdftotext:
-        proc = subprocess.run([pdftotext, str(pdf_path), "-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        try:
+            proc = subprocess.run([pdftotext, str(pdf_path), "-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=10)
+        except subprocess.TimeoutExpired:
+            return Validation(errors + ["PDF text inspection timed out; PDF verification is pending."], warnings)
         visible_text = proc.stdout
         if draft and str(draft.get("signature_name") or "") not in visible_text:
             errors.append("PDF text does not preserve the candidate name exactly; check Unicode/font coverage.")
@@ -599,9 +606,11 @@ def main() -> int:
     args = parser.parse_args()
 
     script_root = Path(__file__).resolve().parents[1]
-    workspace_root = script_root.parent
-    if (workspace_root / "AGENTS.md").is_file():
-        state_path = workspace_root / ".application-sop" / "state.json"
+    kit_workspace = script_root.parent
+    sidecar = kit_workspace.parent.name == "managed" and kit_workspace.parent.parent.name == ".jobmcp"
+    workspace_root = kit_workspace.parents[2] if sidecar else kit_workspace
+    if sidecar or (workspace_root / "AGENTS.md").is_file():
+        state_path = workspace_root / (".jobmcp/local/workflow" if sidecar else ".application-sop") / "state.json"
         if not state_path.is_file():
             raise SystemExit("Application SOP has not started. Complete workspace audit and ask the user to confirm this JD's employment type before drafting.")
         state = read_json(state_path)
@@ -610,8 +619,10 @@ def main() -> int:
         job_rel = active.get("job_description")
         safe_job_rel = isinstance(job_rel, str) and not Path(job_rel).is_absolute() and ".." not in Path(job_rel).parts
         job_path = workspace_root / job_rel if safe_job_rel else None
-        if (state.get("manifest_audit") or {}).get("status") != "workspace_current":
+        if not active.get("managed") and (state.get("manifest_audit") or {}).get("status") != "workspace_current":
             raise SystemExit("Current MCP workspace audit is required before drafting.")
+        if active.get("managed") and not active.get("memory_brief_sha256"):
+            raise SystemExit("Load the managed job's memory brief before drafting.")
         if (confirmation.get("source") != "user" or confirmation.get("employment_type") != active.get("employment_type")
                 or not job_path or not job_path.is_file() or not job_path.resolve().is_relative_to(workspace_root)
                 or hashlib.sha256(job_path.read_bytes()).hexdigest() != confirmation.get("job_description_sha256")):

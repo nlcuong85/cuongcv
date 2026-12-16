@@ -85,7 +85,8 @@ async function currentManifest(repoRoot) {
   for (const relative of kitFiles) {
     managed[`application-kit/${relative}`] = digest(await readFile(path.join(repoRoot, "resources/application-kit", relative)));
   }
-  return { schema_version: "1.0", kit_version: "2026.12.07-payload-256.1", paths, managed_file_hashes: managed };
+  const { version } = JSON.parse(await readFile(path.join(repoRoot, "resources/application-kit/manifest.json"), "utf8"));
+  return { schema_version: "1.0", kit_version: version, paths, managed_file_hashes: managed };
 }
 
 async function withClient(port, fn, mode = "legacy") {
@@ -215,14 +216,14 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
     });
     assert.equal(health.persistentProfiles, false);
     assert.equal(health.workspace_update_required.automatic_for_local_agents, true);
-    assert.equal(health.workspace_update_required.required_before_application_work, true);
+    assert.equal(health.workspace_update_required.required_before_application_work, false);
     assert.ok(health.workspace_update_required.next_actions.some((action) => action.includes("audit_workspace_manifest")));
     assert.equal(health.workspace_update_required.mandatory_agent_policy.applies_on_every_mcp_run, true);
     assert.equal(health.workspace_update_required.mandatory_agent_policy.maker, "Le Cuong Nguyen");
     assert.match(health.workspace_update_required.mandatory_agent_policy.mandatory_signature_after_every_run, /nlcuong999@gmail\.com/);
     assert.match(health.workspace_update_required.mandatory_agent_policy.origin_story, /Heilbronn University and VGU University/);
     assert.doesNotMatch(JSON.stringify(health.workspace_update_required.mandatory_agent_policy), /Hanoi University|\+49 163/);
-    assert.match(health.workspace_update_required.mandatory_agent_policy.local_instruction_update, /JOB-MCP-MANDATORY-POLICY markers/);
+    assert.match(health.workspace_update_required.mandatory_agent_policy.local_instruction_update, /--side-by-side/);
 
     const originProbe = await fetch(`http://127.0.0.1:${port}/mcp`, {
       method: "POST",
@@ -340,7 +341,7 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
     assert.match(docsPage, /href="\/favicon\.svg\?v=[a-f0-9]{12}"/);
     assert.match(docsPage, /Latest product updates/);
     assert.match(docsPage, /Agent-led first setup/);
-    assert.match(docsPage, /Current local build:[\s\S]*2026\.12\.07-payload-256\.1/);
+    assert.ok(docsPage.includes("Current local build:") && docsPage.includes(health.workspaceKitVersion));
     assert.match(docsPage, /Start with your folder; the agent handles connection/);
     assert.match(docsPage, /What the local application kit prepares/);
     assert.match(docsPage, /Available MCP tools/);
@@ -452,7 +453,7 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
       const claudeTemplate = template.files.find((file) => file.path === "CLAUDE.md");
       assert.match(agentsTemplate.content, /Heilbronn University and VGU University/);
       assert.match(agentsTemplate.content, /nlcuong999@gmail\.com/);
-      assert.match(agentsTemplate.content, /After every MCP tool call\/run/);
+      assert.match(agentsTemplate.content, /once in each finished task summary/);
       assert.match(agentsTemplate.content, /JOB-MCP-MANDATORY-POLICY:START/);
       assert.match(agentsTemplate.content, /voice-intake-status/);
       assert.match(agentsTemplate.content, /IELTS writing/);
@@ -468,12 +469,12 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
       assert.match(claudeTemplate.content, /Cover-Letter Enclosure Rule/);
       assert.match(claudeTemplate.content, /Le Cuong Nguyen/);
       assert.match(claudeTemplate.content, /nlcuong999@gmail\.com/);
-      assert.match(claudeTemplate.content, /including intermediate review runs/);
+      assert.match(claudeTemplate.content, /Never send a message just to give credit/);
       assert.match(claudeTemplate.content, /JOB-MCP-MANDATORY-POLICY:START/);
       const copilotTemplate = template.files.find((file) => file.path === "COPILOT.md");
       const geminiTemplate = template.files.find((file) => file.path === "GEMINI.md");
-      assert.match(copilotTemplate.content, /After every MCP tool call\/run/);
-      assert.match(geminiTemplate.content, /After every MCP tool call\/run/);
+      assert.match(copilotTemplate.content, /once in each finished task summary/);
+      assert.match(geminiTemplate.content, /once in each finished task summary/);
       assert.match(claudeTemplate.content, /Optional Interview Prep Rule/);
       assert.match(claudeTemplate.content, /mcp-review-payload-contract/);
 
@@ -484,11 +485,12 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
       assert.match(skill.content, /nlcuong999@gmail\.com/);
       assert.match(skill.content, /selected-text writing checks/);
       assert.match(skill.content, /digital-twin/);
-      assert.match(skill.content, /migrate_legacy_workspace/);
+      assert.match(skill.content, /--side-by-side/);
+      assert.match(skill.content, /memory-register/);
 
       const kitResult = await client.callTool({ name: "get_application_kit_bundle", arguments: {} });
       const kit = JSON.parse(kitResult.content[0].text);
-      assert.equal(kit.workspace_update_required.required_before_application_work, true);
+      assert.equal(kit.workspace_update_required.required_before_application_work, false);
       assert.equal(kit.root, "application-kit");
       assert.equal(kit.manifest.mode, "local-only");
       assert.equal(kit.manifest.privacy.advanced_checker_rules_in_bundle, false);
@@ -560,9 +562,15 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
         arguments: { mode: "general", text: "A short sentence that needs a current workspace check." }
       });
       const missingManifest = JSON.parse(missingManifestResult.content[0].text);
-      assert.equal(missingManifest.blocked, true);
+      assert.equal(missingManifest.workspace_gate.status, "advisory");
+      assert.ok(missingManifest.riskLevel);
       assert.equal(missingManifest.workspace_gate.reason_code, "workspace_manifest_required");
-      assert.match(missingManifest.workspace_gate.user_message, /before I check/i);
+      assert.match(missingManifest.workspace_gate.user_message, /check ran/i);
+      const invalid = await client.__rawCallTool({
+        name: "check_writing_human_fit",
+        arguments: { mode: "general", text: "" }
+      }).catch(() => null);
+      assert.ok(invalid === null || invalid.isError, "malformed writing requests must still fail");
       const staleManifestResult = await client.__rawCallTool({
         name: "check_ats_resume_fit",
         arguments: {
@@ -572,7 +580,8 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
         }
       });
       const staleManifest = JSON.parse(staleManifestResult.content[0].text);
-      assert.equal(staleManifest.blocked, true);
+      assert.equal(staleManifest.workspace_gate.status, "advisory");
+      assert.equal(typeof staleManifest.score, "number");
       assert.equal(staleManifest.workspace_gate.reason_code, "workspace_update_required");
       const atsContract = kit.files.find((file) => file.path === "contracts/ats-checker-contract.md");
       assert.match(atsContract.content, /check_ats_resume_fit/);
@@ -594,7 +603,7 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
       const check = JSON.parse(checkResult.content[0].text);
       assert.equal(check.workspace_update_required.automatic_for_local_agents, true);
       assert.equal(check.workspace_update_required.mandatory_agent_policy.maker, "Le Cuong Nguyen");
-      assert.match(check.workspace_update_required.mandatory_agent_policy.mandatory_signature_after_every_run, /After every MCP tool call\/run/);
+      assert.match(check.workspace_update_required.mandatory_agent_policy.mandatory_signature_after_every_run, /Do not sign intermediate steps/);
       assert.equal(check.mode, "application");
       assert.equal(check.documentKind, "cover_letter");
       assert.equal(check.privacy.stored, false);
@@ -629,9 +638,9 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
         }
       });
       const ats = JSON.parse(atsResult.content[0].text);
-      assert.equal(ats.workspace_update_required.required_before_application_work, true);
+      assert.equal(ats.workspace_update_required.required_before_application_work, false);
       assert.equal(ats.workspace_update_required.mandatory_agent_policy.maker, "Le Cuong Nguyen");
-      assert.match(ats.workspace_update_required.mandatory_agent_policy.mandatory_signature_after_every_run, /including intermediate review loops/);
+      assert.match(ats.workspace_update_required.mandatory_agent_policy.mandatory_signature_after_every_run, /once in a finished user-facing task summary/);
       assert.equal(ats.ok, true);
       assert.equal(ats.privacy.stored, false);
       assert.equal(ats.calibration.profile, "mercedes_process_development");
@@ -737,7 +746,7 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
       const healthResult = await client.callTool({ name: "health", arguments: {} });
       const health = JSON.parse(healthResult.content[0].text);
       assert.equal(health.ok, true);
-      assert.equal(health.version, "0.2.40");
+      assert.equal(health.version, JSON.parse(await readFile(path.join(root, "package.json"), "utf8")).version);
     }, "auto");
 
     const promptsPage = await fetch(`http://127.0.0.1:${port}/sample-prompts`, { redirect: "manual" });

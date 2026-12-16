@@ -22,7 +22,10 @@ def extract_pdf(path: Path) -> str:
     pdftotext = shutil.which("pdftotext")
     if not pdftotext:
         raise SystemExit("PDF ATS text extraction is blocked: pdftotext (Poppler) is missing. Your original is unchanged. Provide confirmed selectable text or approve OS-specific install help at https://jobmcp.pmlecuong.com/start#dependencies, then retry this step. Other text checks remain available; no release check has passed.")
-    result = subprocess.run([pdftotext, "-layout", str(path), "-"], text=True, capture_output=True, check=False)
+    try:
+        result = subprocess.run([pdftotext, "-layout", str(path), "-"], text=True, capture_output=True, check=False, timeout=20)
+    except subprocess.TimeoutExpired:
+        raise SystemExit("PDF extraction stopped after 20 seconds. Your file is unchanged. Ask for a text or Markdown export.")
     if result.returncode != 0:
         raise SystemExit(result.stderr.strip() or f"pdftotext failed for {path}")
     return result.stdout

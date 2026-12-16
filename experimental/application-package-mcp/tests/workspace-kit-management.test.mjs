@@ -26,7 +26,7 @@ test("supported agent entry points share the same hard-gate policy", async () =>
   ];
   const blocks = await Promise.all(files.map((file) => markedBlock(file)));
   assert.ok(blocks.every((block) => block === blocks[0]), "all clients receive the same managed policy block");
-  for (const phrase of ["ask the user to confirm the intended job type", "workspace_current", "three distinct review loops", "LMRoman10-Regular", "two review loops", "privacy-safe manifest", "Never delete, move, rename, or overwrite candidate-owned files"]) {
+  for (const phrase of ["ask the user to confirm the intended job type", "--side-by-side", "three distinct review rounds", "LMRoman10-Regular", "two reviews", "privacy-safe manifest", "memory-closeout", "Never delete, move, rename, or overwrite candidate-owned files"]) {
     assert.ok(blocks[0].includes(phrase), `shared policy includes ${phrase}`);
   }
   const agents = await readFile(path.join(resources, "workspace-template/AGENTS.md"), "utf8");
@@ -76,7 +76,7 @@ test("bootstrap updates managed Copilot/style files with backups and preserves c
       "--root", workspace,
       "--base-url", `http://127.0.0.1:${server.address().port}/`,
       "--expected-sha256", sha,
-      "--approve-workspace"
+      "--approve-workspace", "--legacy-in-place"
     ], { env: { ...process.env, NO_PROXY: "127.0.0.1,localhost", no_proxy: "127.0.0.1,localhost" } });
     let stdout = "";
     let stderr = "";

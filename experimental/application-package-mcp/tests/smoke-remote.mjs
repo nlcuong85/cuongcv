@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
@@ -41,6 +41,7 @@ const transport = new StreamableHTTPClientTransport(new URL(mcpUrl), {
 
 await client.connect(transport);
 let workspace;
+let oldWorkspace;
 
 try {
   const tools = await client.listTools();
@@ -70,11 +71,11 @@ try {
   }
   const agents = template.files.find((file) => file.path === "AGENTS.md");
   assert.match(agents.content, /JOB-MCP-MANDATORY-POLICY:START/);
-  assert.match(agents.content, /After every MCP tool call\/run/);
+  assert.match(agents.content, /once in each finished task summary/);
 
   const kitResult = await client.callTool({ name: "get_application_kit_manifest", arguments: {} });
   const kit = JSON.parse(kitResult.content[0].text);
-  assert.equal(kit.workspace_update_required.required_before_application_work, true);
+  assert.equal(kit.workspace_update_required.required_before_application_work, false);
   assert.equal(kit.manifest.mode, "local-only");
   assert.equal(kit.manifest.privacy.advanced_checker_rules_in_bundle, false);
 
@@ -128,6 +129,43 @@ try {
   assert.ok(Array.isArray(ats.matched_keywords));
   assert.ok(Array.isArray(ats.missing_keywords));
 
+  oldWorkspace = await mkdtemp(path.join(tmpdir(), "jobmcp-production-old-smoke-"));
+  const oldFiles = {
+    "AGENTS.md": "Synthetic existing workspace; do not replace these custom notes.\n",
+    "scripts/application_sop.py": "# Synthetic old customer SOP. Do not execute or edit.\n",
+    "memory/skill_memory.md": "# Local preference\n- Keep CV sentences short.\n",
+    "candidate/cv.txt": "Synthetic old CV; documented the ticket queue.\n",
+    "jobs/job.txt": "Synthetic job ad: full-time support analyst.\n"
+  };
+  for (const [file, contents] of Object.entries(oldFiles)) {
+    const target = path.join(oldWorkspace, file);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, contents, { flag: "wx" });
+  }
+  const outdated = await client.callTool({ name: "check_ats_resume_fit", arguments: {
+    workspace_manifest: { schema_version: "1.0", kit_version: "old-test-kit", paths: [] },
+    job_description: "Full-time support analyst. Write guides and document ticket handling.",
+    resume_text: "Synthetic applicant. Documented a ticket queue and wrote a guide for duplicate tickets."
+  } });
+  const oldCheck = JSON.parse(outdated.content[0].text);
+  assert.equal(oldCheck.workspace_gate.status, "advisory");
+  assert.equal(typeof oldCheck.score, "number");
+  const installed = JSON.parse(execFileSync("python3", [
+    new URL("../resources/bootstrap_workspace.py", import.meta.url).pathname,
+    "--root", oldWorkspace, "--base-url", new URL("/", mcpUrl).href,
+    "--expected-sha256", bootstrap.archive_sha256, "--approve-workspace"
+  ], { encoding: "utf8", timeout: 35_000 }));
+  assert.ok(path.relative(await import("node:fs/promises").then(fs => fs.realpath(oldWorkspace)), installed.kit_root).startsWith(".jobmcp/managed/"));
+  const oldManifest = JSON.parse(await readFile(path.join(oldWorkspace, installed.manifest), "utf8"));
+  const oldAudit = await client.callTool({ name: "audit_workspace_manifest", arguments: oldManifest });
+  assert.equal(JSON.parse(oldAudit.content[0].text).status, "workspace_current");
+  const [runner, ...runnerArgs] = installed.runner;
+  execFileSync(runner, [...runnerArgs, "boot", "--strict", "--managed"], { timeout: 5000 });
+  const started = JSON.parse(execFileSync(runner, [...runnerArgs, "start", "--managed",
+    "--task-id", "production-synthetic", "--job", "support-analyst", "--goal", "Read existing notes"], { encoding: "utf8", timeout: 5000 }));
+  assert.ok(started.memory_brief.legacy_excerpts.some(item => item.source === "memory/skill_memory.md"));
+  for (const [file, contents] of Object.entries(oldFiles)) assert.equal(await readFile(path.join(oldWorkspace, file), "utf8"), contents);
+
   const promptsResult = await client.callTool({ name: "get_sample_prompts", arguments: {} });
   const prompts = JSON.parse(promptsResult.content[0].text);
   assert.match(prompts.content, /Student Application AI Helper Prompts/);
@@ -164,6 +202,7 @@ try {
         protocolEras: ["legacy", "modern"],
         mode: "local-kit-plus-private-writing-checker",
         kitVersion: kit.manifest.version,
+        workspaces: ["fresh install and current audit", "old kit received a score; side-by-side upgrade preserved all five pre-existing files"],
         tools: names
       },
       null,
@@ -173,4 +212,5 @@ try {
 } finally {
   await client.close();
   if (workspace) await rm(workspace, { recursive: true, force: true });
+  if (oldWorkspace) await rm(oldWorkspace, { recursive: true, force: true });
 }

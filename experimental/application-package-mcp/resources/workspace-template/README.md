@@ -15,18 +15,15 @@ This folder stays on your computer. It helps your AI agent make a CV and cover l
 9. After the CV or cover letter is started, the AI will ask whether you want interview prep. You can skip it. If you say yes, it will ask for interview details, interviewer names, concerns, 3 to 5 actual past incident stories for STAR answers, and what you do outside work or study so the culture-fit answer sounds real. It then sends only selected prep sections to the MCP for two writing review loops before marking the prep ready.
 10. For normal writing, research papers, paragraphs, essays, work notes, blogs, or social posts, ask the AI to use the general writing review flow. You can choose 1, 2, or 3 review loops; the AI should never run more than 3.
 
-## How the MCP works
+## What goes online?
 
-Your files stay here. The public MCP gets only selected draft text for a writing review and a small structure/version manifest. It cannot browse your computer. Its private writing-checker rules stay on the server.
+Your files and saved notes stay here. When you choose to run an online check, Job MCP gets only the text needed for that check and, if available, basic information about the installed kit. It cannot browse your computer.
 
 ## Important folders
 
-- `.github/`: GitHub Copilot's native instructions, writing guidance, and optional prompt. The managed instruction files are checked and safely updated by the kit.
-- `candidate/source/`: original CV, optional photo and signature.
-- `profile/`: verified facts and evidence.
-- `voice/`: optional authentic writing samples.
-- `jobs/`: each job description and intake.
-- `applications/`: tailored CVs, cover letters, interview prep, audits, and receipts.
+- `candidate/source/`: your CV and any photo or signature you want to share with your local agent.
+- `jobs/`: the jobs you're applying for.
+- `applications/`: CVs and letters made for those jobs.
 
 ## Honest quality process
 

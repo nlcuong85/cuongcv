@@ -17,12 +17,14 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 MAX_ARCHIVE_BYTES = 16 * 1024 * 1024
+MAX_EXPANDED_BYTES = 32 * 1024 * 1024
 AGENT_FILES = {"AGENTS.md", "CLAUDE.md", "COPILOT.md", "GEMINI.md", ".github/copilot-instructions.md"}
 MANAGED_WORKSPACE_FILES = {
     ".github/instructions/student-writing.instructions.md",
@@ -46,15 +48,22 @@ def fetch(url: str) -> bytes:
     parsed = urlparse(url)
     if parsed.scheme != "https" and not (parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"}):
         die("Bootstrap download requires HTTPS or loopback HTTP for local tests")
-    request = Request(url, headers={"User-Agent": "JobMCP-WorkspaceBootstrap/0.2.38", "Accept": "application/gzip"})
-    with urlopen(request, timeout=30) as response:
+    request = Request(url, headers={"User-Agent": "JobMCP-WorkspaceBootstrap", "Accept": "application/gzip"})
+    deadline = time.monotonic() + 25
+    with urlopen(request, timeout=8) as response:
         length = response.headers.get("Content-Length")
         if length and int(length) > MAX_ARCHIVE_BYTES:
             die("Public kit archive exceeds size limit")
-        data = response.read(MAX_ARCHIVE_BYTES + 1)
-    if len(data) > MAX_ARCHIVE_BYTES:
-        die("Public kit archive exceeds size limit")
-    return data
+        data = bytearray()
+        while True:
+            if time.monotonic() >= deadline:
+                die("The kit download took too long. No workspace files were changed. Check the connection, then retry once.")
+            block = response.read1(128 * 1024)
+            if not block:
+                return bytes(data)
+            data.extend(block)
+            if len(data) > MAX_ARCHIVE_BYTES:
+                die("Public kit archive exceeds size limit")
 
 
 def safe_target(root: Path, relative: str) -> Path:
@@ -94,6 +103,8 @@ def main() -> int:
     parser.add_argument("--base-url", default="https://jobmcp.pmlecuong.com/")
     parser.add_argument("--expected-sha256", required=True)
     parser.add_argument("--approve-workspace", action="store_true", help="Confirm the user approved writes to this exact folder")
+    parser.add_argument("--side-by-side", action="store_true", help="Keep existing workspace files byte-for-byte; install under .jobmcp/managed")
+    parser.add_argument("--legacy-in-place", action="store_true", help="Explicit compatibility mode for a known stock managed workspace")
     args = parser.parse_args()
     if not args.approve_workspace:
         die("Ask the user to approve the exact workspace folder before installing; then use --approve-workspace")
@@ -106,16 +117,31 @@ def main() -> int:
     expected = args.expected_sha256.lower()
     if len(expected) != 64 or any(ch not in "0123456789abcdef" for ch in expected):
         die("Expected archive SHA-256 must be 64 hexadecimal characters")
-    archive = fetch(args.base_url.rstrip("/") + "/complete-workspace-kit.tar.gz")
+    try:
+        archive = fetch(args.base_url.rstrip("/") + "/complete-workspace-kit.tar.gz")
+    except (OSError, ValueError):
+        die("Could not download the kit. No workspace files were changed. Check the connection, then retry once.")
     if hashlib.sha256(archive).hexdigest() != expected:
         die("Public kit archive SHA-256 does not match the MCP bootstrap plan")
 
+    workspace = root
+    if args.side_by_side or (not args.legacy_in_place and any(
+        entry.name not in {".DS_Store", "bootstrap-workspace.py", "bootstrap_workspace.py"}
+        for entry in workspace.iterdir()
+    )):
+        root = safe_target(workspace, f".jobmcp/managed/{expected}")
+        root.mkdir(parents=True, exist_ok=True)
     installed, updated, preserved = [], [], []
-    backup_root = root / ".mcp" / "managed-backups" / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    backup_rel = ".mcp/managed-backups/" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    backup_root = safe_target(root, backup_rel)
     with tarfile.open(fileobj=io.BytesIO(archive), mode="r:gz") as bundle:
         staged = []
         seen = set()
-        for member in bundle:
+        expanded = 0
+        for index, member in enumerate(bundle):
+            expanded += member.size
+            if index >= 1000 or expanded > MAX_EXPANDED_BYTES:
+                die("The public archive has too many files or is too large.")
             parts = PurePosixPath(member.name).parts
             if not parts or parts[0] not in {"workspace-template", "application-kit"}:
                 die(f"Unexpected archive member: {member.name!r}")
@@ -169,12 +195,15 @@ def main() -> int:
                 handle.write(incoming)
                 temporary = Path(handle.name)
             os.replace(temporary, target)
-    audit = subprocess.run([sys.executable, str(root / "application-kit/scripts/workspace_audit.py"), "--root", str(root)], capture_output=True, text=True)
+    audit = subprocess.run([sys.executable, str(root / "application-kit/scripts/workspace_audit.py"), "--root", str(root)], capture_output=True, text=True, timeout=30)
     if audit.returncode:
         die("Local workspace inventory failed: " + audit.stderr[-1000:])
-    print(json.dumps({"status": "installed_needs_mcp_audit", "workspace": str(root),
+    print(json.dumps({"status": "installed_needs_mcp_audit", "workspace": str(workspace), "kit_root": str(root),
                       "installed": len(installed), "updated": len(updated), "preserved": len(preserved),
-                      "manifest": ".mcp/workspace-manifest.json", "next": "Call audit_workspace_manifest with this manifest; require workspace_current before application work."}, indent=2))
+                      "manifest": (root / ".mcp/workspace-manifest.json").relative_to(workspace).as_posix(),
+                      "runner": [sys.executable, str(root / "application-kit/scripts/application_sop.py"), "--root", str(workspace)],
+                      "workspace_agreement": "not_required",
+                      "next": "Use the printed runner. Audit the kit manifest for update advice. No workspace agreement is required; approve only the selected text sent for a check."}, indent=2))
     return 0
 
 

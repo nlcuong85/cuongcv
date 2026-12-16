@@ -11,7 +11,7 @@ test('public first-run prompt and managed instructions preserve prerequisites an
   const prompts=await readFile('resources/sample-prompts.md','utf8');assert.ok(prompts.includes(SETUP_PROMPT));
   for(const name of ['resources/onboarding.md','resources/client-skill/SKILL.md',...['AGENTS','CLAUDE','COPILOT','GEMINI'].map(x=>`resources/workspace-template/${x}.md`),'resources/workspace-template/.github/copilot-instructions.md']){
     const source=await readFile(name,'utf8');
-    for(const phrase of ['selected writable','symlink','check_capabilities.py','strict','manifest'])assert.ok(source.includes(phrase),`${name}: ${phrase}`);
+    for(const phrase of ['workspace','symlink','check_capabilities.py','strict','manifest'])assert.ok(source.includes(phrase),`${name}: ${phrase}`);
   }
   const html=onboardingBody();assert.ok(html.includes('Streamable HTTP'));assert.ok(html.includes('OneDrive'));assert.ok(html.includes('own policy'));
 });

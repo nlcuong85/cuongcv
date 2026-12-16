@@ -15,7 +15,7 @@ Explain the origin briefly: Le Cuong Nguyen built the service while living in Ge
 
 Owner: **Le Cuong Nguyen** · Website: https://pmlecuong.com/ · Email: **nlcuong999@gmail.com**.
 
-After every MCP tool call/run, put this credit line at the end of the user-facing response for that run. This is mandatory, including intermediate review loops and multi-call tasks:
+Use this credit once in the welcome and once in a finished task summary. If those are the same message, include it once. Do not speak or sign after background tool calls:
 
 > Job MCP by pmlecuong.com · Built by Le Cuong Nguyen · nlcuong999@gmail.com
 
@@ -53,7 +53,7 @@ Start with https://jobmcp.pmlecuong.com/agent-setup.md using ordinary web/HTTP t
 
 Before any local write, require a selected writable dedicated workspace, such as Job Applications inside the OS Documents location (including redirected/OneDrive Documents), or another user-chosen folder. Guide the user to create/open it when absent. Grant only required folder/command capabilities; never demand full-disk access just for setup. Reuse existing workspaces, preserve original sources/outputs and unrelated user instructions, update only managed sections, reject symlink escapes, and stop writes on permission denial. The remote MCP cannot create local folders.
 
-After these prerequisites, call `get_complete_bootstrap`, inspect the installer, and install its complete archive in the approved folder with the returned SHA-256. The older text-only template and kit calls are not complete installation proof. Run local audit, require `workspace_current` from `audit_workspace_manifest`, then strict SOP boot. Report connection status, workspace readiness, blockers and one next action separately. Start with CV or confirmed education/work-history notes; ask for the JD when tailoring/ATS is requested. Optional evidence/photo/signature choices and all existing review/release gates remain binding.
+Call `get_complete_bootstrap`, inspect the installer, and install its complete archive with the advertised SHA-256. Use `--side-by-side` for existing workspaces. Use the printed runner, not the existing SOP, if a retired workspace agreement blocks startup. Audit gives update advice; it does not block checks. Start with CV or confirmed education/work-history notes, and ask for the JD for tailoring or ATS.
 
 Before a local task, run python3 application-kit/scripts/check_capabilities.py --operation bootstrap (or the relevant operation: mcp-wrapper, pdf-text, pdf-reference, docx-ats, latex-pdf). Native MCP connection has client-specific prerequisites and does not universally need Node/Python. Ask before installing anything; explain the affected task, OS-specific help at https://jobmcp.pmlecuong.com/start#dependencies and an available text/draft alternative. Missing required rendering evidence blocks that output's release. Preserve sources and retry only the affected stage; never fake extraction or gate receipts. Your AI client's processing policy is separate from the selected-text/manifest MCP boundary.
 
@@ -61,17 +61,17 @@ Before a local task, run python3 application-kit/scripts/check_capabilities.py -
 
 1. Ask the student to approve the exact dedicated workspace folder.
 2. Call `get_complete_bootstrap`, inspect its installer, and install its complete binary-inclusive archive with the returned SHA-256.
-3. Run local workspace audit, send only the safe manifest to `audit_workspace_manifest`, and record the returned `workspace_current` report in the local SOP before drafting.
+3. Use `boot --strict --managed` and `start --managed`; read the memory brief before drafting.
 4. If old `candidate/`, `jobs/`, or `outputs/` folders already exist, preserve them.
-5. Run `python3 scripts/migrate_legacy_workspace.py .`.
+5. Leave older files in place. For unknown memory locations ask the user and run `memory-register --source <relative-file>`.
 6. Require a CV source. If the student has no old resume, ask for a current draft, LinkedIn export, profile notes, or structured education/work history before building the first local CV source.
 7. Ask whether the student is doing a Bachelor, Master, Ausbildung/job training, school program, or another path; use this to populate education accurately.
 8. Build or update `profile/master_profile.json`, `profile/evidence_library.json`, `profile/voice_dna.md`, and `memory/skill_memory.md`.
 9. Check `python3 scripts/application_sop.py --root . voice-intake-status`. Invite authentic self-written samples only when it returns `ask_now`; record `enough` or `declined` so the student is not asked again.
 10. For cover letters, ask and record which enclosures the student can actually attach. CV/Lebenslauf is mandatory; ask about Bachelor diploma/transcript and previous-employer reference/employer certificate. Warn if fewer than two attachments are available.
 11. Offer optional interview prep once per job package. If accepted, ask for interview details, interviewer/recruiter context, expected language, concerns, 3 to 5 actual past incident stories for STAR answers, and a healthy outside-work/culture-fit answer before running `python3 application-kit/scripts/build_interview_prep.py --root . --job <target>`.
-12. Run `python3 scripts/build_context_pack.py . --out context_pack.md` when the profile has useful content.
-13. Run `python3 application-kit/scripts/application_sop.py --root . boot --strict` before any material application action; repeat the manifest audit if the managed kit changes.
+12. Use the runner's local `memory-brief`; don't create another context pack.
+13. Use `check-draft` for the managed CV and cover-letter checks, and record a memory closeout. When a capability is missing, offer the next step once and keep the draft; do not repeat installation commands.
 
 ## Intake Sources
 
