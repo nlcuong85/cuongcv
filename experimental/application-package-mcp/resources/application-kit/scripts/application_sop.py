@@ -33,6 +33,7 @@ KIT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import workspace_memory
 import managed_check
+from run_diagnostics import DIAGNOSTIC_TEXT, RunJournal, diagnostic_preview, diagnostic_sharing
 from io import StringIO
 SIDECAR = KIT_ROOT.parent.name == "managed" and KIT_ROOT.parent.parent.name == ".jobmcp"
 if SIDECAR:
@@ -749,14 +750,48 @@ class ManagedCheckBlocked(Exception):
         self.next_step = next_step
 
 
-def pending_check(reason: str, message: str, next_step: str) -> int:
+def pending_check(reason: str, message: str, next_step: str, diagnostic: dict) -> int:
     print(json.dumps({"status": "pending", "reason": reason, "message": message,
-                      "next_step": next_step, "reply_to_user": f"{message}\n\nNext: {next_step}"}))
+                      "next_step": next_step, "reply_to_user": f"{message}\n\nNext: {next_step}", **diagnostic}))
     return 3
 
 
 def cmd_check(args: argparse.Namespace) -> int:
     root = Path(args.root).resolve()
+    if not root.is_dir():
+        raise ValueError("Choose your existing Job MCP folder.")
+    identity = [args.kind, args.artifact, args.loop]
+    try:
+        artifact = workspace_memory.inside(root, safe_rel(args.artifact))
+        if (artifact.suffix.lower() in {".md", ".txt"} and
+                artifact.relative_to(root).parts[0] not in {"memory", "voice", "profile", "candidate", ".jobmcp", ".application-sop"}):
+            identity.append(checked_text(artifact, managed_check.LIMIT)[0])
+    except (ValueError, OSError):
+        pass
+    journal = RunJournal(root, args.kind, args.retry_run, os.environ.get("APPLICATION_MCP_URL", managed_check.PUBLIC_ENDPOINT),
+                         local_key=hashlib.sha256(json.dumps(identity).encode()).hexdigest())
+    try:
+        return check_draft(args, root, journal)
+    except (ValueError, OSError, SystemExit) as exc:
+        if not journal.finished:
+            print(json.dumps({"status": "pending", **journal.finish("blocked", "local_gate"),
+                              "reply_to_user": f"{exc}\n\nNext: Fix the local step before retrying."}))
+        raise
+
+
+def cmd_diagnostics(args: argparse.Namespace) -> int:
+    root = Path(args.root).resolve()
+    if not root.is_dir():
+        raise ValueError("Choose your existing Job MCP folder.")
+    if args.command == "report-preview":
+        print(json.dumps(diagnostic_preview(root, args.run_id), indent=2))
+    else:
+        print(json.dumps({"diagnostics_sharing": diagnostic_sharing(root, {"on": True, "off": False}.get(args.choice)),
+                          "scope": "metadata only; never includes documents; feedback approval is separate"}))
+    return 0
+
+
+def check_draft(args: argparse.Namespace, root: Path, journal: RunJournal) -> int:
     artifact = workspace_memory.inside(root, safe_rel(args.artifact))
     limits = {"ats": managed_check.LIMIT, "cv": managed_check.LIMIT, "cover-letter": managed_check.LIMIT}
     if artifact.suffix.lower() not in {".md", ".txt"}:
@@ -798,7 +833,8 @@ def cmd_check(args: argparse.Namespace) -> int:
         records = [row for row in state.get(key, []) if all(row.get(k) == v for k, v in scope.items())]
         same = [row for row in records if row.get("artifact_sha256") == digest and row.get("loop") == args.loop]
         if same:
-            print(json.dumps({"status": "completed", "cached": True, "result": same[-1]["result"]}))
+            print(json.dumps({"status": "completed", "cached": True, "result": same[-1]["result"],
+                              **journal.finish("completed", "ok")}))
             return 0
         if doc == "cover-letter":
             if args.loop > 1:
@@ -815,19 +851,31 @@ def cmd_check(args: argparse.Namespace) -> int:
             from workspace_audit import audit
             request["workspace_manifest"] = audit(KIT_ROOT, detailed=False)[0]
         try:
-            result = controlled_check(root, tool, request)
+            result = controlled_check(root, tool, request, journal.request())
         except ManagedCheckBlocked as exc:
-            return pending_check(exc.reason, "Nothing was sent. Your draft is saved. " + exc.message, exc.next_step)
-        if not result:
+            code = ("user_declined" if exc.reason == "kept_local" else "permission_required" if exc.reason.startswith("permission_")
+                    else "missing_dependency" if exc.reason == "node_missing" else "check_busy" if exc.reason == "check_busy" else "local_gate")
+            journal.request_id = None
+            return pending_check(exc.reason, "Nothing was sent. Your draft is saved. " + exc.message, exc.next_step,
+                                 journal.finish("blocked", code))
+        if not result or "diagnostic_code" in result:
+            result = result or {}
+            code = result.get("diagnostic_code", "invalid_response")
+            http_status = result.get("http_status")
+            hint = DIAGNOSTIC_TEXT[code] + (f" (HTTP {http_status})" if http_status is not None else "")
             return pending_check("check_unavailable", "Your draft is saved. Job MCP did not return a check result.",
-                                 "Try the check again later.")
+                                 hint + " If you want to send the same text again, approve a retry. You can also preview a problem report.",
+                                 journal.finish("failed", code, http_status))
         if sha256(artifact) != digest or sha256(jd) != jd_digest:
-            raise ValueError("The draft or job changed during the check. Check the latest version again.")
+            return pending_check("draft_changed", "The draft or job changed during the check. The result was not used.",
+                                 "Check the latest version if you want to send it.", journal.finish("failed", "draft_changed"))
         if args.kind == "ats":
             if type(result.get("score")) is not int or not isinstance(result.get("matched_keywords"), list) or not isinstance(result.get("missing_keywords"), list):
-                raise ValueError("Job MCP did not return a valid ATS result.")
+                return pending_check("check_unavailable", "Job MCP did not return a valid ATS result.",
+                                     "Keep your draft and retry only if you want to.", journal.finish("failed", "invalid_response"))
         elif result.get("riskLevel") not in {"low", "medium", "high"}:
-            raise ValueError("Job MCP did not return a valid writing result.")
+            return pending_check("check_unavailable", "Job MCP did not return a valid writing result.",
+                                 "Keep your draft and retry only if you want to.", journal.finish("failed", "invalid_response"))
         compact = {key: result[key] for key in ("score", "matched_keywords", "missing_keywords", "must_ask_user", "riskLevel", "issues", "summary", "revisionPlan", "workspace_gate") if key in result}
         if doc == "cover-letter":
             # Replacing an earlier round invalidates later rounds in this chain.
@@ -837,7 +885,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         state[key] = state[key][-100:]
         receipt(state, "managed-" + args.kind, [relative], [], detail=digest)
         save(root, state)
-    print(json.dumps({"status": "completed", "cached": False, "result": compact}))
+    print(json.dumps({"status": "completed", "cached": False, "result": compact, **journal.finish("completed", "ok")}))
     return 0
 
 
@@ -852,7 +900,7 @@ def checked_text(path: Path, limit: int) -> tuple[str, str]:
     return hashlib.sha256(raw).hexdigest(), value
 
 
-def controlled_check(root: Path, tool: str, request: dict) -> dict | None:
+def controlled_check(root: Path, tool: str, request: dict, request_id: str) -> dict | None:
     # A supervisor timeout is a wall-clock bound even for a slow response stream.
     import subprocess
     if not managed_check.loopback_endpoint():
@@ -869,7 +917,8 @@ def controlled_check(root: Path, tool: str, request: dict) -> dict | None:
             source = Path(directory) / "in.json"
             target = Path(directory) / "out.json"
             source.write_text(json.dumps(request), encoding="utf-8")
-            env = {**os.environ, "APPLICATION_MCP_WORKSPACE": str(root), "APPLICATION_MCP_KIT_ROOT": str(KIT_ROOT)}
+            env = {**os.environ, "APPLICATION_MCP_WORKSPACE": str(root), "APPLICATION_MCP_KIT_ROOT": str(KIT_ROOT),
+                   "JOBMCP_CHECK_REQUEST_ID": request_id}
             interactive = sys.stdin.isatty() and sys.stderr.isatty()
             try:
                 status = subprocess.run(
@@ -889,15 +938,24 @@ def controlled_check(root: Path, tool: str, request: dict) -> dict | None:
                         pass
                     raise ManagedCheckBlocked("local_check_blocked", "The local check stopped before sending.",
                                               "Open the check in your own terminal to see what stopped it.")
+                if status.returncode == 1:
+                    return json.loads(status.stdout)
+                if status.returncode == 3:
+                    return {"diagnostic_code": "mcp_rejected"}
                 value = json.loads(target.read_text(encoding="utf-8")) if status.returncode == 0 else None
                 return value if isinstance(value, dict) and value.get("privacy", {}).get("stored") is False else None
-            except (OSError, ValueError, subprocess.TimeoutExpired):
+            except subprocess.TimeoutExpired:
+                return {"diagnostic_code": "timeout"}
+            except (OSError, ValueError):
                 return None
     try:
-        proc = subprocess.run([sys.executable, "-I", str(Path(managed_check.__file__))], input=json.dumps([tool, request]),
+        launcher = "import pathlib,runpy,sys; sys.path.insert(0,str(pathlib.Path(sys.argv[1]).parent)); runpy.run_path(sys.argv[1],run_name='__main__')"
+        proc = subprocess.run([sys.executable, "-I", "-c", launcher, str(Path(managed_check.__file__))], input=json.dumps([tool, request, request_id]),
                               capture_output=True, encoding="utf-8", timeout=22)
         return json.loads(proc.stdout) if not proc.returncode else None
-    except (OSError, ValueError, subprocess.TimeoutExpired):
+    except subprocess.TimeoutExpired:
+        return {"diagnostic_code": "timeout"}
+    except (OSError, ValueError):
         return None
 
 
@@ -1020,7 +1078,14 @@ def parser() -> argparse.ArgumentParser:
     check.add_argument("--artifact", required=True)
     check.add_argument("--loop", choices=[1, 2, 3], type=int, default=1)
     check.add_argument("--approve-selected-text", action="store_true")
+    check.add_argument("--retry-run", help="Track a user-approved retry of the same draft check")
     check.set_defaults(func=cmd_check)
+    diagnostics = commands.add_parser("diagnostics-sharing", help="Read or change optional metadata sharing; only change with approval")
+    diagnostics.add_argument("choice", choices=["status", "on", "off"], default="status", nargs="?")
+    diagnostics.set_defaults(func=cmd_diagnostics)
+    preview = commands.add_parser("report-preview", help="Show the exact problem report locally; never send it")
+    preview.add_argument("--run-id", required=True)
+    preview.set_defaults(func=cmd_diagnostics)
     question = commands.add_parser("ask-employment-type"); question.add_argument("--job-description", required=True); question.set_defaults(func=cmd_ask_employment_type)
     intake = commands.add_parser("intake-job", help="Prepare the employment question for a local job description without sending or drafting")
     intake.add_argument("--job-description", required=True); intake.set_defaults(func=cmd_intake_job)

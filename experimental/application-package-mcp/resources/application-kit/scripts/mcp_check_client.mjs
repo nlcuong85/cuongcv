@@ -139,7 +139,9 @@ else if (command === "ats") {
   input = { text: minimizedText(source.text, 262144), mode: source.mode ?? "general",
     document_kind: source.document_kind, workspace_manifest: proof };
 }
-const packet = JSON.stringify({jsonrpc: "2.0", id: 1, method: "tools/call", params: {name: tool, arguments: input}});
+const suppliedId = process.env.JOBMCP_CHECK_REQUEST_ID ?? "";
+const requestId = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(suppliedId) ? suppliedId : 1;
+const packet = JSON.stringify({jsonrpc: "2.0", id: requestId, method: "tools/call", params: {name: tool, arguments: input}});
 if (Buffer.byteLength(packet) > 256 * 1024) {
   reportBlock("request_too_large", "The text and check details together exceed 256 KiB (262144 bytes).", "Choose a smaller excerpt and review it again.");
   process.exit(2);
@@ -186,6 +188,8 @@ if (interactive && grant?.endpoint !== target.href) {
 }
 const controller = new AbortController();
 const timer = setTimeout(() => controller.abort(), 20_000);
+let diagnosticCode = "network";
+let httpStatus;
 try {
   const response = await fetch(target, {
     method: "POST",
@@ -194,7 +198,12 @@ try {
     redirect: "error",
     signal: controller.signal
   });
-  if (!response.ok) throw new Error(`MCP request failed (${response.status})`);
+  if (!response.ok) {
+    diagnosticCode = "http_rejected";
+    httpStatus = response.status;
+    throw new Error("Non-successful HTTP response.");
+  }
+  diagnosticCode = "invalid_response";
   const body = await response.text();
   // Streamable HTTP commonly returns an SSE frame (`event: message` + `data:`).
   // Accept both that framing and a direct JSON response without interpreting any
@@ -202,7 +211,11 @@ try {
   const dataLine = body.split("\n").find((line) => line.startsWith("data: "));
   const message = dataLine ? dataLine.slice(6) : body;
   const result = JSON.parse(message);
-  if (result.error || result.result?.isError) throw new Error("MCP rejected this request.");
+  if (result.id !== requestId) throw new Error("Unexpected response ID.");
+  if (result.error || result.result?.isError) {
+    diagnosticCode = "mcp_rejected";
+    throw new Error("MCP rejected this request.");
+  }
   const content = result.result?.content?.[0]?.text;
   if (!content) throw new Error("MCP response did not include a bounded text result.");
   const parsed = JSON.parse(content);
@@ -213,6 +226,8 @@ try {
     process.exitCode = 3;
   }
 } catch (error) {
+  console.log(JSON.stringify({ diagnostic_code: controller.signal.aborted ? "timeout" : diagnosticCode,
+    http_status: controller.signal.aborted ? undefined : httpStatus }));
   console.error("No verified remote result. The request may have been sent. Nothing was retried; review your choices before starting a new check.");
   return 1;
 } finally {

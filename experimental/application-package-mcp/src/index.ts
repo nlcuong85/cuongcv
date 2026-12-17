@@ -15,6 +15,7 @@ import { checkAtsResumeFit } from "./ats_checker.js";
 import { onboardingBody } from "./onboarding.js";
 import { checkWritingHumanFit } from "./checker.js";
 import { saveFeedback } from "./feedback.js";
+import { diagnosticEvent, diagnosticId, saveDiagnostic } from "./diagnostics.js";
 import {
   handoutDocument,
   onboardingInstructions,
@@ -26,7 +27,7 @@ import {
   samplePromptsDocument
 } from "./resources.js";
 
-const VERSION = "0.2.43";
+const VERSION = "0.2.44";
 const PORT = Number(process.env.PORT ?? "5920");
 const HOST = process.env.HOST ?? "127.0.0.1";
 const TOKEN = process.env.APPLICATION_MCP_TOKEN;
@@ -132,7 +133,7 @@ const PUBLIC_TOOLS = [
   "submit_user_feedback"
 ];
 
-const WORKSPACE_KIT_VERSION = "2026.12.17-workspace.4";
+const WORKSPACE_KIT_VERSION = "2026.12.17-workspace.5";
 const CLIENT_SKILL_PATH = "student-application-client/SKILL.md";
 const INSTALLED_CLIENT_SKILL_PATH = `application-kit/skills/${CLIENT_SKILL_PATH}`;
 const REQUIRED_WORKSPACE_PATHS = [
@@ -739,17 +740,18 @@ async function createServer(): Promise<McpServer> {
     "submit_user_feedback",
     {
       title: "Send User Feedback",
-      description: "Save a problem report or suggestion to Job MCP. This native MCP tool works without workspace setup, job details, an audit or approval for document checks, even if a check is blocked. Ask the user to approve this exact note and optional name before calling, and respect the AI client's permissions. Do not include CVs, private documents, credentials or other sensitive information. The note is stored with a timestamp and receipt ID.",
+      description: "Save a problem report or suggestion. This tool works without workspace setup, document permissions or automatic diagnostics, even if a check is blocked. Preview the exact note, optional run ID and optional name and ask for approval to store them. Do not include private documents, credentials or other sensitive information. A saved report returns a receipt.",
       inputSchema: {
         message: z.string().trim().min(1).max(2000).describe("The feedback note the user approved for storage."),
         name: z.string().trim().min(1).max(100).optional().describe("Optional name, only if the user explicitly wants it stored."),
         category: z.enum(["bug", "suggestion", "other"]).default("other"),
-        confirm_store: z.literal(true).describe("True only after the user approves storing this note and any supplied name.")
+        run_id: diagnosticId.optional().describe("Optional run ID, only if included in the approved preview."),
+        confirm_store: z.literal(true).describe("True only after the user approves storing this exact note and all optional fields.")
       }
     },
-    async ({ message, name, category }) => {
+    async ({ message, name, category, run_id }) => {
       try {
-        const receipt = await saveFeedback({ message, name, category });
+        const receipt = await saveFeedback({ message, name, category, runId: run_id });
         if (!receipt) return { isError: true, content: [{ type: "text" as const, text: "Feedback is temporarily at capacity. Please try later." }] };
         return { content: [{ type: "text" as const, text: JSON.stringify({ saved: true, ...receipt }) }] };
       } catch {
@@ -1786,7 +1788,8 @@ function renderPrivacyPage(): string {
     <section class="section"><h2>Who runs Job MCP?</h2><p>Le Cuong Nguyen operates Job MCP and reviews privacy questions. Contact him at <a href="mailto:nlcuong999@gmail.com">nlcuong999@gmail.com</a>.</p>
     <h2>Permission to send</h2><p>Send one request, let your agent handle approved checks in this workspace, or keep it local. Use <code>permission-status</code> to check your choice or <code>revoke</code> to stop future sends.</p>
     <h2>What can be sent</h2><p>ATS compares relevant CV and job-posting text. A writing check uses a selected excerpt. A workspace audit uses managed paths, versions and hashes. The remote service cannot open your folder. Your AI app has its own data policy.</p>
-    <h2>Optional user feedback</h2><p>If you explicitly submit a feedback note, Job MCP stores the note, category, UTC time, receipt ID and your name only if you choose to include it. Feedback is available to the operator, not through public lookup. Do not include CVs, passwords or sensitive information. Contact the operator above to request removal. Feedback is retained until the operator removes it.</p>
+    <h2>Optional user feedback</h2><p>If you explicitly submit a feedback note, Job MCP stores the note, category, UTC time and receipt ID. A run ID and your name are included only if you approve them. Feedback is available to the operator, not through public lookup. Do not include CVs, passwords or sensitive information. Contact the operator above to request removal. Feedback is retained until the operator removes it.</p>
+    <h2>Optional setup and check diagnostics</h2><p>Retry details stay on your machine by default. If you separately turn on diagnostic sharing and it is available on the server, Job MCP receives only fixed status and error codes, temporary run and request IDs, the kit version and the attempt number. It does not receive document text, file names or conversation history through diagnostics. You can turn sharing off at any time and still choose to send a one-time feedback note.</p>
     <h2>Usage counts</h2><p>This build counts requests and completed checks without persistent visitor hashes. A completed check means the checker returned a result, not a document-quality pass or a submitted application. The homepage shows MCP activity without a city breakdown.</p>
     <h2>What is still being reviewed</h2><p>This is a product overview, not the final privacy notice. The legal basis, hosting and processor details, retention periods and rights information are still being reviewed. No fixed retention period is being promised here.</p></section>`, "blue-page");
 }
@@ -1987,6 +1990,23 @@ function recordVisitMetric(req: IncomingMessage, url: URL, status: number): void
 
 async function handleHttp(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
+  if (url.pathname === "/diagnostics") {
+    if (process.env.JOBMCP_DIAGNOSTICS_ENABLED !== "1") {
+      writeJson(res, 404, { error: "Not found" }); return;
+    }
+    if (req.method !== "POST") {
+      res.setHeader("Allow", "POST");
+      writeJson(res, 405, { error: "Send diagnostics with POST." }); return;
+    }
+    if (req.headers.origin || !isAuthorized(req)) {
+      writeJson(res, 403, { error: "Diagnostics request refused." }); return;
+    }
+    if (req.headers["content-type"]?.split(";")[0] !== "application/json") {
+      writeJson(res, 415, { error: "Send only a structured JSON event." }); return;
+    }
+    await diagnosticsHttp(req, res);
+    return;
+  }
   res.once("finish", () => {
     if (!/^\/favicon\.(?:ico|svg)$/.test(url.pathname)) recordVisitMetric(req, url, res.statusCode);
   });
@@ -2198,8 +2218,13 @@ async function handleHttp(req: IncomingMessage, res: ServerResponse): Promise<vo
   }
 
   if (url.pathname === "/bootstrap-workspace.py") {
+    const diagnosticsSource = await readResource("application-kit/scripts/run_diagnostics.py");
+    const source = (await readResource("bootstrap_workspace.py")).replace(
+      "# JOBMCP_EMBED_DIAGNOSTICS",
+      () => diagnosticsSource
+    );
     res.writeHead(200, { "content-type": "text/x-python; charset=utf-8", "cache-control": "public, max-age=300" });
-    res.end(await readResource("bootstrap_workspace.py"));
+    res.end(source);
     return;
   }
 
@@ -2288,6 +2313,24 @@ async function handleHttp(req: IncomingMessage, res: ServerResponse): Promise<vo
   }, { maxRequestBodySize: MAX_HTTP_BODY_BYTES });
   await nodeHandler(req, res);
 }
+
+const diagnosticsHttp = toNodeHandler({
+  fetch: async (req) => {
+    const reply = (status: number, body: object) =>
+      Response.json(body, { status, headers: { "cache-control": "no-store" } });
+    try {
+      const event = diagnosticEvent.safeParse(await req.json());
+      if (!event.success) return reply(400, { error: "Invalid diagnostic event." });
+      const result = await saveDiagnostic(event.data);
+      if (result === "capacity") return reply(429, { error: "Diagnostics is temporarily at capacity." });
+      if (result === "conflict") return reply(409, { error: "Conflicting diagnostic event." });
+      return reply(200, { recorded: true, event_id: event.data.event_id });
+    } catch (error) {
+      if (error instanceof SyntaxError) return reply(400, { error: "Invalid diagnostic event." });
+      return reply(503, { error: "Diagnostics not recorded." });
+    }
+  }
+}, { maxRequestBodySize: 2048 });
 
 const mcpHandler = createMcpHandler(() => createServer(), {
   maxRequestBodySize: MAX_HTTP_BODY_BYTES,

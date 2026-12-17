@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -92,8 +93,13 @@ try {
   const installerResponse = await fetch(new URL(bootstrap.installer_path, origin), { redirect: "error" });
   assert.ok(installerResponse.ok);
   const installerBytes = Buffer.from(await installerResponse.arrayBuffer());
-  assert.deepEqual(installerBytes, await readFile(new URL("../resources/bootstrap_workspace.py", import.meta.url)),
-    "the server must serve the installer from the reviewed checkout");
+  const installerSource = await readFile(new URL("../resources/bootstrap_workspace.py", import.meta.url), "utf8");
+  const diagnosticsSource = await readFile(new URL("../resources/application-kit/scripts/run_diagnostics.py", import.meta.url), "utf8");
+  assert.ok(installerSource.includes("# JOBMCP_EMBED_DIAGNOSTICS"));
+  const expectedInstaller = installerSource.replace("# JOBMCP_EMBED_DIAGNOSTICS", () => diagnosticsSource);
+  const sha256 = value => createHash("sha256").update(value).digest("hex");
+  assert.equal(sha256(installerBytes), sha256(expectedInstaller),
+    "the server must serve the reviewed standalone installer, including its embedded diagnostics library");
   installerWorkspace = await mkdtemp(path.join(tmpdir(), "jobmcp-production-installer-"));
   const installer = path.join(installerWorkspace, "bootstrap-workspace.py");
   await writeFile(installer, installerBytes, { flag: "wx" });

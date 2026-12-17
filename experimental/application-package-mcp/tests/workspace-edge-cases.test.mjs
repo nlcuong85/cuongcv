@@ -180,7 +180,7 @@ test("WS05 — a late target conflict does not publish a partial kit or replace 
   assert.equal((await start(kit, "still-available")).status, "started_or_resumed");
 });
 
-test("WS06 — an interrupted or unverifiable download leaves the folder unchanged", async t => {
+test("WS06 — a failed download writes only redacted local diagnostics, not application files", async t => {
   const root = await workspace(t);
   const broken = await fixtureServer(t, (_req, res) => {
     res.writeHead(200, { "content-length": archive.length });
@@ -188,8 +188,9 @@ test("WS06 — an interrupted or unverifiable download leaves the folder unchang
   });
   const unavailable = await fixtureServer(t, (_req, res) => { res.writeHead(503); res.end(); });
   for (const [url, sha] of [[broken, hash], [base, "0".repeat(64)], [unavailable, hash]]) {
-    await assert.rejects(install(root, { url, sha }), /No workspace files were changed/);
-    assert.deepEqual(await readdir(root), []);
+    await assert.rejects(install(root, { url, sha }), /No application files were changed/);
+    assert.deepEqual(await readdir(root), [".jobmcp"]);
+    assert.deepEqual(await readdir(path.join(root, ".jobmcp")), ["diagnostics"]);
   }
 });
 

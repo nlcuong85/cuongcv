@@ -24,6 +24,12 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
+# JOBMCP_EMBED_DIAGNOSTICS
+# The served installer embeds the same code for use before a kit exists.
+if "RunJournal" not in globals():
+    sys.path.insert(0, str(Path(__file__).parent / "application-kit" / "scripts"))
+    from run_diagnostics import RunJournal, diagnostic_network_error, diagnostic_preview
+
 MAX_ARCHIVE_BYTES = 16 * 1024 * 1024
 MAX_EXPANDED_BYTES = 32 * 1024 * 1024
 CLIENT_SKILL = "application-kit/skills/student-application-client/SKILL.md"
@@ -48,11 +54,12 @@ def die(message: str) -> None:
     raise SystemExit(message)
 
 
-def fetch(url: str) -> bytes:
+def fetch(url: str, request_id: str) -> bytes:
     parsed = urlparse(url)
     if parsed.scheme != "https" and not (parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"}):
         die("Bootstrap download requires HTTPS or loopback HTTP for local tests")
-    request = Request(url, headers={"User-Agent": "JobMCP-WorkspaceBootstrap", "Accept": "application/gzip"})
+    request = Request(url, headers={"User-Agent": "JobMCP-WorkspaceBootstrap", "Accept": "application/gzip",
+                                    "X-JobMCP-Request-ID": request_id})
     deadline = time.monotonic() + 25
     with urlopen(request, timeout=8) as response:
         length = response.headers.get("Content-Length")
@@ -61,7 +68,7 @@ def fetch(url: str) -> bytes:
         data = bytearray()
         while True:
             if time.monotonic() >= deadline:
-                die("The kit download took too long. No workspace files were changed. Check the connection, then retry once.")
+                raise TimeoutError("Kit download exceeded its time limit.")
             block = response.read1(128 * 1024)
             if not block:
                 return bytes(data)
@@ -182,23 +189,33 @@ def main() -> int:
     parser.add_argument("--base-url", default="https://jobmcp.pmlecuong.com/")
     parser.add_argument("--expected-sha256")
     parser.add_argument("--locate", action="store_true", help="Find the installed runner; read-only, no network")
+    parser.add_argument("--report-preview", metavar="RUN_ID", help="Preview a setup report locally; never send it")
+    parser.add_argument("--retry-run", metavar="RUN_ID", help="Track a user-requested retry of a local setup run")
+    parser.add_argument("--share-diagnostics", action="store_true", help="Only after separate user approval: share metadata for this setup attempt")
     parser.add_argument("--approve-workspace", action="store_true", help="Confirm the user approved writes to this exact folder")
     parser.add_argument("--verify-ready", action="store_true", help="Also boot the installed runner locally; do not start a job or send anything")
     parser.add_argument("--side-by-side", action="store_true", help="Keep existing workspace files byte-for-byte; install under .jobmcp/managed")
     parser.add_argument("--legacy-in-place", action="store_true", help="Explicit compatibility mode for a known stock managed workspace")
     args = parser.parse_args()
     requested_root = Path(args.root)
-    if args.locate:
+    if args.locate or args.report_preview:
         requested_root = requested_root.absolute()
     if not requested_root.is_absolute() or requested_root.is_symlink():
         die("Workspace must be a real absolute directory")
     root = requested_root.resolve()
     if not root.is_dir() or root in {Path.home().resolve(), (Path.home() / "Documents").resolve(), Path(root.anchor)}:
         die("Choose an existing dedicated workspace folder, not a home/Documents root")
-    if args.locate:
-        if args.approve_workspace or args.side_by_side or args.legacy_in_place or args.expected_sha256 or args.verify_ready:
-            die("--locate only reads the installed kit; leave out install flags.")
-        return locate(root)
+    if args.locate or args.report_preview:
+        if (args.approve_workspace or args.side_by_side or args.legacy_in_place or args.expected_sha256
+                or args.verify_ready or args.retry_run or args.share_diagnostics or (args.locate and args.report_preview)):
+            die("Read-only commands cannot be combined with install flags.")
+        if args.locate:
+            return locate(root)
+        try:
+            print(json.dumps(diagnostic_preview(root, args.report_preview), indent=2))
+            return 0
+        except (ValueError, OSError) as exc:
+            die(str(exc))
     if not args.approve_workspace:
         die("Ask the user to approve the exact workspace folder before installing; then use --approve-workspace")
     # Allow OS aliases above the selected folder (e.g. /var on macOS), but
@@ -211,20 +228,40 @@ def main() -> int:
     if not valid_digest(expected):
         die("Expected archive SHA-256 must be 64 hexadecimal characters")
     try:
-        archive = fetch(args.base_url.rstrip("/") + "/complete-workspace-kit.tar.gz")
-    except (OSError, ValueError):
-        die("Could not download the kit. No workspace files were changed. Check the connection, then retry once.")
-    if hashlib.sha256(archive).hexdigest() != expected:
-        die("The downloaded kit could not be verified. No workspace files were changed. Get the current setup instructions and try once.")
+        journal = RunJournal(root, "setup", args.retry_run, args.base_url, args.share_diagnostics)
+    except ValueError as exc:
+        die(str(exc))
+
+    def failed(code, message, http_status=None):
+        print(json.dumps({"status": "pending", **journal.finish("failed", code, http_status),
+                          "reply_to_user": message}))
+        die(message)
 
     try:
+        archive = fetch(args.base_url.rstrip("/") + "/complete-workspace-kit.tar.gz", journal.request())
+    except OSError as exc:
+        code, http_status = diagnostic_network_error(exc)
+        reason = "The kit download took too long." if code == "timeout" else "Could not download the kit."
+        if http_status is not None:
+            reason += f" The server returned HTTP {http_status}."
+        failed(code, reason + " No application files were changed. Check the connection, then retry once.", http_status)
+    except (ValueError, SystemExit) as exc:
+        failed("setup_failed", str(exc))
+    journal.stage = "verify"
+    if hashlib.sha256(archive).hexdigest() != expected:
+        failed("checksum_mismatch", "The downloaded kit could not be verified. No application files were changed. Get the current setup instructions and try once.")
+
+    try:
+        journal.stage = "install"
         with install_lock(root):
-            return install(args, root, expected, archive)
+            return install(args, root, expected, archive, journal)
+    except SystemExit as exc:
+        failed("setup_failed", str(exc))
     except (OSError, UnicodeError, tarfile.TarError, subprocess.TimeoutExpired):
-        die("Job MCP could not finish setting up this folder. Check that the folder is writable and files are available locally, then try once.")
+        failed("setup_failed", "Job MCP could not finish setting up this folder. Check that the folder is writable and files are available locally, then try once.")
 
 
-def install(args: argparse.Namespace, workspace: Path, expected: str, archive: bytes) -> int:
+def install(args: argparse.Namespace, workspace: Path, expected: str, archive: bytes, journal: RunJournal) -> int:
     marker = safe_target(workspace, ".jobmcp/install.json")
     pending = safe_target(workspace, ".jobmcp/install-pending.json")
     if marker.exists() and not marker.is_file():
@@ -353,11 +390,12 @@ def install(args: argparse.Namespace, workspace: Path, expected: str, archive: b
         if not verified:
             result.update(status="installed_boot_pending",
                           reply_to_user="The kit is installed, but its local setup check did not finish. Check that the folder is writable and try setup once more.")
+            result.update(journal.finish("failed", "boot_pending"))
             print(json.dumps(result, indent=2))
             return 3
         result.update(status="ready_for_local_work", next="Stop here for a setup-only request.",
                       reply_to_user="Job MCP is ready in this folder. You can bring a job ad when you want to apply.")
-    print(json.dumps(result, indent=2))
+    print(json.dumps({**result, **journal.finish("completed", "ok")}, indent=2))
     return 0
 
 

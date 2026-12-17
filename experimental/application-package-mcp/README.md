@@ -48,6 +48,19 @@ Private checker rules, voice DNA, AI-checker guardrails, and audit scripts are n
 - `check_ats_resume_fit`
 - `check_writing_human_fit`
 - `suggest_writing_revision`
+- `submit_user_feedback`
+
+### Retries and problem reports
+
+The installer and managed checker keep redacted per-run receipts in
+`.jobmcp/diagnostics/`. Retries need an explicit user choice, keep the same run
+ID and get a new request ID. Use `report-preview` to show the exact note before
+calling `submit_user_feedback`. Feedback still works if automatic diagnostics
+are off or a check gate is blocked; do not claim a save without a receipt.
+
+Automatic metadata sharing defaults to off for both client and server. See the
+[local diagnostics runbook](docs/run-diagnostics.md) for reproduction,
+retention, schema and operator review.
 - `submit_user_feedback` — stores an explicitly approved note, optional name, category, UTC timestamp and receipt ID. No public read or search endpoint is provided.
 
 ### Feedback storage

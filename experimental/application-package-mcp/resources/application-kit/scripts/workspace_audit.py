@@ -13,7 +13,7 @@ import os
 import time
 from pathlib import Path
 
-KIT_VERSION = "2026.12.17-workspace.4"
+KIT_VERSION = "2026.12.17-workspace.5"
 MANAGED = [
     "AGENTS.md", "CLAUDE.md", "COPILOT.md", "GEMINI.md",
     ".github/copilot-instructions.md", ".github/instructions/student-writing.instructions.md",
@@ -48,7 +48,7 @@ REQUIRED_FILE_PATHS = [
     ".mcp/update-policy.json", "profile/master_profile.json", "profile/evidence_library.json",
     "profile/claim_boundaries.md", "profile/agent-style-guide.md", "voice/voice-profile.md",
     "scripts/workspace_audit.py", "scripts/application_quality_loop.py", "scripts/mcp_check_client.mjs",
-    "scripts/ats_text_extract.py"
+    "scripts/ats_text_extract.py", "application-kit/scripts/run_diagnostics.py"
 ]
 EXCLUDED = {".git", ".jobmcp", "node_modules", "__pycache__", ".application-sop", ".DS_Store"}
 MANAGED_MARKERS = {
