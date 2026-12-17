@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import pty
+import runpy
 import select
 import subprocess
 import sys
@@ -15,6 +16,7 @@ import time
 import shutil
 import urllib.request
 from urllib.parse import urlsplit
+from unittest.mock import patch
 
 
 def main():
@@ -84,6 +86,7 @@ root.mkdir(exist_ok=True)
                    "APPLICATION_MCP_WORKSPACE": str(root)}
             pipe = subprocess.run(cmd, input="SEND\n", capture_output=True, text=True, env=env)
             assert pipe.returncode == 2 and not received and not outgoing.exists()
+            assert json.loads(pipe.stdout)["reason"] == "permission_required"
 
             def choose(answer):
                 initial = len(received)
@@ -232,11 +235,41 @@ root.mkdir(exist_ok=True)
                     assert failure.returncode == 1 and "Nothing was retried" in failure.stderr, (status, failure.returncode, failure.stderr)
                     assert len(received) == initial + 1 and not new_output.exists()
             approved_count = len(received)
+            # Use the real wrapper for these assertions. In the non-upstream fixture,
+            # point the runner's protected send route at the disposable loopback HTTP
+            # capture rather than its production address. No production code is patched.
+            protected_send = None
+            if not upstream:
+                scope = runpy.run_path(str(code.with_name("application_sop.py")))
+                protected_send = scope["controlled_check"]
+                protected_send.__globals__["KIT_ROOT"] = root
+                protected_send.__globals__["managed_check"].PUBLIC_ENDPOINT = env["APPLICATION_MCP_URL"]
+                protected_send.__globals__["managed_check"].loopback_endpoint = lambda: False
+
+            def blocked(expected, exit_code, env=env):
+                result = subprocess.run(cmd, capture_output=True, text=True, env=env)
+                assert result.returncode == exit_code and len(received) == approved_count
+                status = json.loads(result.stdout)
+                assert status["reason"] == expected and status["message"] and status["next_step"]
+                assert "synthetic marker" not in result.stdout
+                if protected_send and expected in {"check_busy", "permission_expired", "sensitive_text"}:
+                    with patch.dict(os.environ, env):
+                        try:
+                            protected_send(root, "check_writing_human_fit", json.loads(incoming.read_text()))
+                        except scope["ManagedCheckBlocked"] as error:
+                            assert (error.reason, error.message, error.next_step) == (
+                                expected, status["message"], status["next_step"])
+                        else:
+                            raise AssertionError("The runner lost the managed wrapper's blocking reason")
+                    assert len(received) == approved_count
+                return status
+
             alternate = {**env, "APPLICATION_MCP_URL": "http://127.0.0.1:1/mcp"}
-            assert subprocess.run(cmd, capture_output=True, env=alternate).returncode == 2
+            blocked("permission_destination_changed", 2, alternate)
             lock_path = root / ".mcp/managed-check.lock"
             lock_path.touch(exist_ok=False)
-            assert subprocess.run(cmd, capture_output=True, env=env).returncode == 4 and len(received) == approved_count
+            blocked("check_busy", 4)
+            assert lock_path.exists(), "a blocked check must not remove another check's lock"
             lock_path.unlink()
             grant_path = root / ".mcp/remote-check-permission.json"
             before_expire = grant_path.read_text()
@@ -244,16 +277,16 @@ root.mkdir(exist_ok=True)
             expired["grantedAt"] -= 31 * 86400 * 1000
             expired["expiresAt"] -= 31 * 86400 * 1000
             grant_path.write_text(json.dumps(expired))
-            assert subprocess.run(cmd, capture_output=True, env=env).returncode == 2 and len(received) == approved_count
+            assert "expired" in blocked("permission_expired", 2)["message"]
             grant_path.write_text(before_expire)
             incoming.write_text(json.dumps({"text": "Religion: synthetic marker"}))
-            assert subprocess.run(cmd, capture_output=True, env=env).returncode == 4 and len(received) == approved_count
+            blocked("sensitive_text", 4)
             assert subprocess.run(["node", str(code), "revoke"], capture_output=True, env=env).returncode == 0
-            assert subprocess.run(cmd, capture_output=True, env=env).returncode == 2 and len(received) == approved_count
+            blocked("permission_required", 2)
         finally:
             server.shutdown()
             thread.join()
-    print("PASS: no send before approval; send once; delegated later job; sensitive-label refusal; revoked grant stops.")
+    print("PASS: no send before approval; send once; delegated later job; distinct busy, expired, sensitive, changed-address and revoked-permission diagnoses; no blocked requests sent.")
     if upstream:
         print("PASS: fresh downloaded kit -> managed terminal approval -> real local audit, writing, ATS and revision -> SOP enforces risk/current draft -> revoked grant.")
 

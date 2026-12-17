@@ -11,3 +11,5 @@ HOME-05: Verify the Astra-authored Vũ Môn seal renders at header and favicon s
 FIG-05: Compare the seven public diagrams in reading view and Fit entire diagram at 390px and 1440px. Confirm larger titles and descriptions, arrows readable, local pane scroll only, whole-figure view restores reading view, and editable downloads match the heavier arrows.
 
 CITY-06: With a populated snapshot containing city data, Home shows the two separate 30-day measures: total MCP calls and successful checks. No city information appears. Missing coverage remains unknown rather than zero.
+
+FEEDBACK-01: From the homepage footer, open Privacy at desktop and mobile widths. The feedback notice explains separate storage, optional name, no public lookup, and how to ask the operator for removal. Reading this notice must not submit feedback or contact MCP.

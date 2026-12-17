@@ -22,6 +22,7 @@ const expectedTools = [
   "get_sample_prompts",
   "get_workspace_template",
   "health",
+  "submit_user_feedback",
   "suggest_writing_revision"
 ];
 
@@ -299,6 +300,7 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
     assert.match(notice, /Le Cuong Nguyen operates Job MCP/);
     assert.match(notice, /href="mailto:nlcuong999@gmail\.com"/);
     assert.match(notice, /without a city breakdown/);
+    assert.match(notice, /Optional user feedback/);
     assert.equal((await fetch(`http://127.0.0.1:${port}/api/public-usage`)).status, 404);
     await writeFile(path.join(dataDir, "public-usage.json"), JSON.stringify({
       generatedAt: new Date().toISOString(), windowDays: 30, visits: 123, estimatedVisitors: 9

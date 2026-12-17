@@ -44,7 +44,13 @@ def main() -> int:
     parser.add_argument("source")
     parser.add_argument("--root", default=".")
     args = parser.parse_args(); source = Path(args.source).resolve(); root = Path(args.root).resolve()
-    if not source.is_file(): raise SystemExit("CV source file does not exist.")
+    if not source.is_file():
+        raise SystemExit("The CV is not available locally. Check the file path or download the file from your cloud folder, then try once.")
+    try:
+        with source.open("rb") as handle:
+            handle.read(1)
+    except OSError:
+        raise SystemExit("The CV could not be opened locally. Download it from your cloud folder or choose a readable copy, then try once.") from None
     suffix = source.suffix.lower()
     if suffix == ".doc": raise SystemExit("Legacy .doc conversion is Phase 2. Please provide PDF-with-text, DOCX, or HTML.")
     if suffix not in {".pdf", ".docx", ".html", ".htm"}: raise SystemExit("Supported Phase-1 formats: PDF, DOCX, HTML.")

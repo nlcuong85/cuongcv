@@ -14,6 +14,7 @@ import { toNodeHandler } from "@modelcontextprotocol/node";
 import { checkAtsResumeFit } from "./ats_checker.js";
 import { onboardingBody } from "./onboarding.js";
 import { checkWritingHumanFit } from "./checker.js";
+import { saveFeedback } from "./feedback.js";
 import {
   handoutDocument,
   onboardingInstructions,
@@ -25,7 +26,7 @@ import {
   samplePromptsDocument
 } from "./resources.js";
 
-const VERSION = "0.2.41";
+const VERSION = "0.2.42";
 const PORT = Number(process.env.PORT ?? "5920");
 const HOST = process.env.HOST ?? "127.0.0.1";
 const TOKEN = process.env.APPLICATION_MCP_TOKEN;
@@ -40,7 +41,8 @@ let completeKitArchive: Buffer | undefined;
 // and migration material in a new managed workspace.
 const legacyStarterOnly = [
   "CHANGELOG.md", "MIGRATION.md", "context_pack.md", "copilot_context.md", "copilot_quick_context.md",
-  "scripts/migrate_legacy_workspace.py", "scripts/build_context_pack.py", "scripts/build_copilot_pack.py"
+  "scripts/migrate_legacy_workspace.py", "scripts/build_context_pack.py", "scripts/build_copilot_pack.py",
+  "outputs/.gitkeep"
 ];
 function getCompleteKitArchive(): Buffer {
   if (!completeKitArchive) {
@@ -125,10 +127,11 @@ const PUBLIC_TOOLS = [
   "get_sample_prompts",
   "check_ats_resume_fit",
   "check_writing_human_fit",
-  "suggest_writing_revision"
+  "suggest_writing_revision",
+  "submit_user_feedback"
 ];
 
-const WORKSPACE_KIT_VERSION = "2026.12.16-local-runner.2";
+const WORKSPACE_KIT_VERSION = "2026.12.17-workspace.2";
 const REQUIRED_WORKSPACE_PATHS = [
   "AGENTS.md",
   "CLAUDE.md",
@@ -498,7 +501,7 @@ async function createServer(): Promise<McpServer> {
         mode: "local-kit-plus-private-writing-checker",
         workspaceKitVersion: WORKSPACE_KIT_VERSION,
         persistentProfiles: false,
-        remoteProcessing: "transient writing checks and ATS CV/JD checks only",
+        remoteProcessing: "transient writing and ATS checks; explicitly submitted feedback is stored separately",
         tokenRequired: Boolean(TOKEN),
         workspace_update_required: workspaceUpdateDirective(),
         tools: PUBLIC_TOOLS,
@@ -716,6 +719,29 @@ async function createServer(): Promise<McpServer> {
         workspace_gate: gate.gate,
         workspace_update_required: workspaceUpdateDirective(gate.gate.status === "passed" ? "workspace_current" : "verify_or_update")
       }, result.mode === "application" && result.documentKind === "cover_letter");
+    }
+  );
+
+  server.registerTool(
+    "submit_user_feedback",
+    {
+      title: "Send User Feedback",
+      description: "Save a problem report or suggestion to Job MCP. This native MCP tool works without workspace setup, job details, an audit or approval for document checks, even if a check is blocked. Ask the user to approve this exact note and optional name before calling, and respect the AI client's permissions. Do not include CVs, private documents, credentials or other sensitive information. The note is stored with a timestamp and receipt ID.",
+      inputSchema: {
+        message: z.string().trim().min(1).max(2000).describe("The feedback note the user approved for storage."),
+        name: z.string().trim().min(1).max(100).optional().describe("Optional name, only if the user explicitly wants it stored."),
+        category: z.enum(["bug", "suggestion", "other"]).default("other"),
+        confirm_store: z.literal(true).describe("True only after the user approves storing this note and any supplied name.")
+      }
+    },
+    async ({ message, name, category }) => {
+      try {
+        const receipt = await saveFeedback({ message, name, category });
+        if (!receipt) return { isError: true, content: [{ type: "text" as const, text: "Feedback is temporarily at capacity. Please try later." }] };
+        return { content: [{ type: "text" as const, text: JSON.stringify({ saved: true, ...receipt }) }] };
+      } catch {
+        return { isError: true, content: [{ type: "text" as const, text: "Feedback could not be saved. Please try again later." }] };
+      }
     }
   );
 
@@ -1747,6 +1773,7 @@ function renderPrivacyPage(): string {
     <section class="section"><h2>Who runs Job MCP?</h2><p>Le Cuong Nguyen operates Job MCP and reviews privacy questions. Contact him at <a href="mailto:nlcuong999@gmail.com">nlcuong999@gmail.com</a>.</p>
     <h2>Permission to send</h2><p>Send one request, let your agent handle approved checks in this workspace, or keep it local. Use <code>permission-status</code> to check your choice or <code>revoke</code> to stop future sends.</p>
     <h2>What can be sent</h2><p>ATS compares relevant CV and job-posting text. A writing check uses a selected excerpt. A workspace audit uses managed paths, versions and hashes. The remote service cannot open your folder. Your AI app has its own data policy.</p>
+    <h2>Optional user feedback</h2><p>If you explicitly submit a feedback note, Job MCP stores the note, category, UTC time, receipt ID and your name only if you choose to include it. Feedback is available to the operator, not through public lookup. Do not include CVs, passwords or sensitive information. Contact the operator above to request removal. Feedback is retained until the operator removes it.</p>
     <h2>Usage counts</h2><p>This build counts requests and completed checks without persistent visitor hashes. A completed check means the checker returned a result, not a document-quality pass or a submitted application. The homepage shows MCP activity without a city breakdown.</p>
     <h2>What is still being reviewed</h2><p>This is a product overview, not the final privacy notice. The legal basis, hosting and processor details, retention periods and rights information are still being reviewed. No fixed retention period is being promised here.</p></section>`, "blue-page");
 }
@@ -1856,10 +1883,9 @@ function mcpMetricDimensions(
   if (!body || typeof body !== "object" || Array.isArray(body)) return { rpcMethod: "invalid", ...origin };
   const request = body as { method?: unknown; params?: { name?: unknown } };
   const operations = ["initialize","server/discover","ping","tools/list","tools/call","resources/list","resources/read","resources/templates/list","prompts/list","prompts/get","notifications/initialized","notifications/cancelled","notifications/roots/list_changed","completion/complete","logging/setLevel"];
-  const tools = ["health","audit_workspace_manifest","get_application_kit_bundle","get_application_kit_manifest","get_client_skill","get_complete_bootstrap","get_onboarding_instructions","get_sample_prompts","get_workspace_template"];
   const rpcMethod = typeof request.method === "string" && operations.includes(request.method) ? request.method : "invalid";
   const name = request.params?.name;
-  const tool = rpcMethod === "tools/call" ? (typeof name === "string" && (tools.includes(name) || countedCheckTools.has(name)) ? name : "unknown_tool") : undefined;
+  const tool = rpcMethod === "tools/call" ? (typeof name === "string" && PUBLIC_TOOLS.includes(name) ? name : "unknown_tool") : undefined;
   return { rpcMethod, tool, ...origin };
 }
 

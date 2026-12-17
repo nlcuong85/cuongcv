@@ -48,6 +48,17 @@ Private checker rules, voice DNA, AI-checker guardrails, and audit scripts are n
 - `check_ats_resume_fit`
 - `check_writing_human_fit`
 - `suggest_writing_revision`
+- `submit_user_feedback` — stores an explicitly approved note, optional name, category, UTC timestamp and receipt ID. No public read or search endpoint is provided.
+
+### Feedback storage
+
+The feedback tool is separate from writing checks: submitted feedback is **stored** in SQLite, while selected writing remains transient. Call it directly through the connected AI client, even when workspace setup or a document check is blocked. The agent should show the exact note and optional name to the user and obtain approval before calling with `confirm_store: true`. Never include CVs, credentials or sensitive documents. Names are optional; the receipt ID can be used when contacting the operator about removal.
+
+When a managed check is blocked before sending, the runner returns a pending status, a specific reason, and one next step without storing a check result. A busy check, an expired permission and a sensitive-text warning are different outcomes. Do not retry automatically or clear a lock without checking that the other run stopped.
+
+Run `npm test` and `python3 -B tests/managed-send-fixture.py` for the local feedback and check-gate regressions. Use `JOBMCP_TEST_NATIVE_FEEDBACK=1 node --test tests/feedback.test.mjs` after building to exercise the actual Codex CLI against a disposable loopback MCP and synthetic workspace. The opt-in run requires an authenticated CLI that supports the selected model; set `JOBMCP_TEST_CODEX_BINARY` and `JOBMCP_TEST_CODEX_MODEL` if needed.
+
+Node.js 24 is required for the built-in SQLite driver. Set `JOBMCP_FEEDBACK_DB` to a private, persistent path; locally it defaults to `data/feedback.sqlite`. Docker uses the private `jobmcp-feedback` volume. Restrict database and backup access to the service operator. Back up this volume separately before later upgrades. Keep records only while needed to investigate or respond, review closed reports for removal, and use the exact receipt ID to handle removal requests. There is no automatic expiration or public report listing; don't export feedback to analytics or source control. The public endpoint is write-only and rate-limited to 30 submissions/minute and 1,000/day globally. These limits do not identify individual users and do not replace edge abuse protection.
 
 ## Public Homepage Activity Summary
 
@@ -81,6 +92,8 @@ The local kit includes workflow gates, optional interview prep, general writing 
 
 Existing folders use `--side-by-side`. The installer adds the new code under `.jobmcp/managed/<archive-sha256>/` and leaves the existing SOP, agent files, notes and templates untouched. Use its printed runner. A fresh folder gets the starter scaffold directly. An explicit `--legacy-in-place` switch exists only for maintaining a known stock managed workspace.
 
+App settings alone do not turn a new folder into a legacy workspace. Rerunning the same archive reuses its runner and preserves custom edits. A side-by-side upgrade can recover a locally verified in-progress job from older workflow state without changing the old state file; a changed job description needs confirmation again. Old checks are not imported as new results.
+
 For a fresh or stale workspace, call `get_complete_bootstrap` for the installer and archive SHA-256, or use `/agent-setup.md` if an old client blocks before it can connect. Run `boot --strict --managed` then `start --managed`; confirm the job type from the current JD. Use `memory-brief`, `memory-register`, `memory-save`, and `memory-closeout`. Then use `check-draft --kind ats|cv|cover-letter --artifact <selected-draft.md> --approve-selected-text`. The runner checks and records the exact selected draft and JD, and distinguishes pending/unverified drafts from checked ones. Reuse unchanged results; do not invent facts to improve a score.
 
 Run `check_capabilities.py` only for the task at hand. A missing dependency stops that stage immediately; use the editable fallback or give the user one setup instruction, then probe only after they say it's installed. Local drafting and loopback tests need Python; public managed checks also use Node.js to retain the deployed text minimization, terminal preview and revocable 30-day approval. A flag supplied by an AI is not approval. PDF generation still requires XeLaTeX/Poppler and the normal typography and visual verification.
@@ -94,6 +107,8 @@ npm test
 APPLICATION_MCP_URL=http://127.0.0.1:5943/mcp python3 samples/local-kit-regression/run_regression.py
 npm run start:http
 ```
+
+The default test suite includes 15 workspace scenarios (`tests/workspace-edge-cases.test.mjs`). To run only those after building, use `node --test tests/workspace-edge-cases.test.mjs`. Set `JOBMCP_TEST_NATIVE_WORKSPACE=1` for the opt-in live Codex/Luna portion of WS15; it needs a working authenticated client. The spaced/accented-path fixture is not a real OneDrive sync test.
 
 Local endpoint:
 

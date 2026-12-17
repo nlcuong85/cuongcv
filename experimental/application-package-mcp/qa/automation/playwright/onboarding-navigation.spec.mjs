@@ -1,6 +1,23 @@
 // Manual source: ../../../../../kiro/specs/free-user-onboarding/tests.md T01,T06-T10,T16.
 import { test, expect } from '@playwright/test';
 
+for (const width of [390, 1366]) {
+  test(`FEEDBACK-01: public feedback notice at ${width}px`, async ({ page }, info) => {
+    const posted = [];
+    page.on('request', request => { if (request.method() === 'POST') posted.push(request.url()); });
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/');
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy', exact: true }).click();
+    await expect(page).toHaveURL(/\/privacy$/);
+    await expect(page.getByRole('heading', { name: 'Optional user feedback' })).toBeVisible();
+    await expect(page.getByText(/your name only if you choose to include it/)).toContainText('not through public lookup');
+    await expect(page.getByText(/Contact the operator above to request removal/)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect(posted).toEqual([]);
+    await page.screenshot({path: info.outputPath(`feedback-privacy-${width}.png`), fullPage: true});
+  });
+}
+
 test('T01: guide, connection address and complete beginner path', async ({ page, request }) => {
   const health = await request.get('/health'); expect(health.headers()['content-type']).toContain('json');
   expect((await health.json()).service).toBe('student-application-ai-helper');

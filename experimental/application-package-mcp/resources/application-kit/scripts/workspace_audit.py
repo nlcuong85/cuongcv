@@ -13,7 +13,7 @@ import os
 import time
 from pathlib import Path
 
-KIT_VERSION = "2026.12.16-local-runner.2"
+KIT_VERSION = "2026.12.17-workspace.2"
 MANAGED = [
     "AGENTS.md", "CLAUDE.md", "COPILOT.md", "GEMINI.md",
     ".github/copilot-instructions.md", ".github/instructions/student-writing.instructions.md",

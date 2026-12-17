@@ -25,6 +25,7 @@ const expectedTools = [
   "get_sample_prompts",
   "get_workspace_template",
   "health",
+  "submit_user_feedback",
   "suggest_writing_revision"
 ];
 

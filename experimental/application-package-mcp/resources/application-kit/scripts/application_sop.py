@@ -135,7 +135,10 @@ def load(root: Path) -> dict[str, Any]:
     directory, state_path, _, _ = paths(root)
     directory.mkdir(parents=True, exist_ok=True)
     if not state_path.exists():
-        return default_state(root)
+        state = default_state(root)
+        if SIDECAR:
+            resume_legacy(root, state)
+        return state
     try:
         state = json.loads(state_path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as error:
@@ -143,6 +146,51 @@ def load(root: Path) -> dict[str, Any]:
     if state.get("schema_version") != STATE_SCHEMA:
         raise SystemExit("Unsupported Application SOP state schema.")
     return state
+
+
+def resume_legacy(root: Path, state: dict[str, Any]) -> None:
+    """Read the previous local record once; never rewrite it or import check results."""
+    try:
+        old_path = workspace_memory.inside(root, ".application-sop/state.json")
+        if not old_path.is_file() or old_path.stat().st_size > 2 * 1024 * 1024:
+            return
+        old = json.loads(old_path.read_text(encoding="utf-8"))
+        if not isinstance(old, dict) or old.get("schema_version") != STATE_SCHEMA:
+            return
+        decisions = old.get("decisions")
+        if isinstance(decisions, dict):
+            state["decisions"] = {key: value for key, value in decisions.items()
+                                  if key in {"photo", "signature", "enclosures", "voice"} and isinstance(value, str)}
+        voice_intake = old.get("voice_intake")
+        if isinstance(voice_intake, dict) and voice_intake.get("status") in {"enough", "declined"}:
+            state["voice_intake"] = {"status": voice_intake["status"]}
+        memory = old.get("memory")
+        if isinstance(memory, dict) and isinstance(memory.get("preferences"), dict):
+            state["memory"] = {"preferences": {key: value for key, value in memory["preferences"].items()
+                                                if isinstance(value, dict) and value.get("source") == "user_confirmed"}}
+        active = old.get("active")
+        if not isinstance(active, dict) or not all(isinstance(active.get(key), str) and active[key]
+                                                    for key in ("task_id", "job_slug")):
+            return
+        state["legacy_resume"] = {"task_id": active["task_id"], "job_slug": active["job_slug"], "status": "confirm_job_again"}
+        kind = active.get("employment_type")
+        proof = active.get("employment_confirmation")
+        if (kind not in {"full-time", "part-time", "working-student", "internship", "other"}
+                or not isinstance(proof, dict) or proof.get("source") != "user"
+                or proof.get("employment_type") != kind or not isinstance(active.get("job_description"), str)):
+            return
+        jd = workspace_memory.inside(root, active["job_description"])
+        if not jd.is_file() or sha256(jd) != active.get("job_description_sha256") or proof.get("job_description_sha256") != active.get("job_description_sha256"):
+            return
+        state["active"] = {key: active[key] for key in ("task_id", "job_slug", "employment_type", "job_description",
+                                                        "job_description_sha256", "employment_confirmation")}
+        state["active"].update({"managed": True, "phase": "intake", "started_at": now()})
+        if isinstance(active.get("job_memory"), dict):
+            state["active"]["job_memory"] = {key: value for key, value in active["job_memory"].items()
+                                                 if isinstance(value, dict) and value.get("source") == "user_confirmed"}
+        state["legacy_resume"]["status"] = "resume_current_job"
+    except (OSError, ValueError, TypeError):
+        return
 
 
 def mirror(root: Path, state: dict[str, Any]) -> str:
@@ -320,7 +368,14 @@ def cmd_start(args: argparse.Namespace) -> int:
         receipt(state, "start", [], [], detail=args.goal)
         if active.get("managed"):
             value = supply_memory(root, state)
-            print(json.dumps({"status": "started_or_resumed", "memory_brief": value}, ensure_ascii=False))
+            print(json.dumps({"status": "started_or_resumed", "memory_brief": value,
+                              "legacy_resume": state.get("legacy_resume"),
+                              "default_workspace_paths": {
+                                  "original_cv_and_assets": "candidate/source/",
+                                  "job_descriptions": "jobs/",
+                                  "drafts_and_finished_applications": "applications/",
+                                  "guidance": "Use these paths for new files unless the user already chose another layout. Leave existing files where they are."
+                              }}, ensure_ascii=False))
         else:
             print(f"Started {args.task_id} for {args.job}")
         save(root, state)
@@ -381,6 +436,8 @@ def cmd_memory(args: argparse.Namespace) -> int:
                 state.setdefault("completed_memory_closeouts", []).append({"task_id": active["task_id"], **active["memory_closeout"]})
                 state["completed_memory_closeouts"] = state["completed_memory_closeouts"][-30:]
                 state["active"] = None
+                if (state.get("legacy_resume") or {}).get("task_id") == active["task_id"]:
+                    state.pop("legacy_resume", None)
         receipt(state, args.command, [], [], detail=(state.get("active") or {}).get("task_id", ""))
         save(root, state)
     print(json.dumps(result, ensure_ascii=False))
@@ -624,6 +681,13 @@ def cmd_record_ats(args: argparse.Namespace) -> int:
     return 0
 
 
+class ManagedCheckBlocked(Exception):
+    def __init__(self, reason: str, message: str, next_step: str):
+        self.reason = reason
+        self.message = message
+        self.next_step = next_step
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     root = Path(args.root).resolve()
     artifact = workspace_memory.inside(root, safe_rel(args.artifact))
@@ -685,8 +749,10 @@ def cmd_check(args: argparse.Namespace) -> int:
             request["workspace_manifest"] = audit(KIT_ROOT, detailed=False)[0]
         try:
             result = controlled_check(root, tool, request)
-        except PermissionError as exc:
-            print(json.dumps({"status": "pending", "message": str(exc)}))
+        except ManagedCheckBlocked as exc:
+            print(json.dumps({"status": "pending", "reason": exc.reason,
+                              "message": "Nothing was sent. Your draft is saved. " + exc.message,
+                              "next_step": exc.next_step}))
             return 3
         if not result:
             print(json.dumps({"status": "pending", "message": "Your draft is saved. I couldn't finish the check just now. You can use the draft or ask me to try again later."}))
@@ -728,9 +794,11 @@ def controlled_check(root: Path, tool: str, request: dict) -> dict | None:
     if not managed_check.loopback_endpoint():
         node = shutil.which("node")
         if not node:
-            raise PermissionError("Your draft is saved. The online check needs Node.js for the send approval. Keep the draft, or set up Node.js once and try again.")
+            raise ManagedCheckBlocked("node_missing", "The online check needs Node.js to show the send approval.",
+                                      "Keep the draft, or set up Node.js and try once.")
         if os.environ.get("APPLICATION_MCP_URL", managed_check.PUBLIC_ENDPOINT) != managed_check.PUBLIC_ENDPOINT:
-            raise PermissionError("Your draft is saved. This check can only use the official Job MCP address.")
+            raise ManagedCheckBlocked("destination_invalid", "This check can only use the official Job MCP address.",
+                                      "Check the configured address before trying again.")
         # Reuse the deployed terminal preview, minimization, and revocable
         # workspace grant. A flag supplied by an AI is not a public send grant.
         with tempfile.TemporaryDirectory(prefix="jobmcp-selected-") as directory:
@@ -744,14 +812,21 @@ def controlled_check(root: Path, tool: str, request: dict) -> dict | None:
                     [node, str(Path(__file__).with_name("mcp_check_client.mjs")),
                      "ats" if tool == "check_ats_resume_fit" else "review", str(source), str(target)],
                     env=env, stdin=None if interactive else subprocess.DEVNULL,
+                    stdout=subprocess.PIPE, text=True, encoding="utf-8",
                     stderr=None if interactive else subprocess.DEVNULL, timeout=90 if interactive else 25,
                 )
                 if status.returncode in {2, 4}:
-                    raise PermissionError("Nothing was sent. Your draft is saved. To check online, open this check in your own terminal and review what will be shared.")
+                    try:
+                        reason = json.loads(status.stdout)
+                        if all(isinstance(reason[key], str) and 0 < len(reason[key]) <= 300
+                               for key in ("reason", "message", "next_step")):
+                            raise ManagedCheckBlocked(reason["reason"], reason["message"], reason["next_step"])
+                    except (ValueError, KeyError, TypeError):
+                        pass
+                    raise ManagedCheckBlocked("local_check_blocked", "The local check stopped before sending.",
+                                              "Open the check in your own terminal to see what stopped it.")
                 value = json.loads(target.read_text(encoding="utf-8")) if status.returncode == 0 else None
                 return value if isinstance(value, dict) and value.get("privacy", {}).get("stored") is False else None
-            except PermissionError:
-                raise
             except (OSError, ValueError, subprocess.TimeoutExpired):
                 return None
     try:

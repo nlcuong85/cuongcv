@@ -110,7 +110,10 @@ for (const mode of ["fresh", "custom"]) test(`managed setup and checks: ${mode}`
     timeout: 5000, env: { ...process.env, APPLICATION_MCP_URL: "https://jobmcp.pmlecuong.com/mcp" }
   }).catch(err => err);
   assert.equal(noGrant.code, 3);
-  assert.match(JSON.parse(noGrant.stdout).message, /Nothing was sent/);
+  const pending = JSON.parse(noGrant.stdout);
+  assert.equal(pending.reason, "permission_required");
+  assert.match(pending.message, /Nothing was sent.*no active permission/);
+  assert.match(pending.next_step, /your own terminal/);
   await writeFile(path.join(work, "fake.json"), JSON.stringify({ riskLevel: "low" }));
   await command("review-cv", "--artifact", md, "--result", "fake.json");
   await assert.rejects(command("finalize-cv", "--artifact", md), err => /memory closeout/.test(err.stdout) && /current CV review/.test(err.stdout));

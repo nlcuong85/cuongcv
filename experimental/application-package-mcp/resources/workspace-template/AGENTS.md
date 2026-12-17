@@ -90,13 +90,14 @@ Read `README.md` for the short user overview. This file is the agent's operating
 - Student feedback and checker results: `memory/benchmark-results.md`
 - Old workspace preservation: `memory/legacy/`
 - Jobs and writing goals: `jobs/<target>/`
-- Generated drafts and packages: `outputs/<target>/`
+- Original CV and optional assets: `candidate/source/` (not `profile/`)
+- New drafts and finished packages: `applications/<target>/`
 
 Generated documents, drafts, PDFs, checker reports, and exports are artifacts, not source of truth. Edit profile, evidence, voice, or memory files first when facts change.
 
 ## Legacy Compatibility
 
-Keep old folders and files in place. Use any confirmed preferences the user already saved. If two notes actually conflict and it changes this job, ask one short question.
+Keep old folders and files in place. An existing `outputs/` folder may hold prior work; it is not the default for new drafts. Use the runner's default workspace paths unless the user has confirmed a different layout. Use any confirmed preferences the user already saved. If two notes actually conflict and it changes this job, ask one short question.
 
 ## Writing Modes
 
@@ -162,11 +163,11 @@ For cover letters and CV helpers:
 3. Require a CV source. If the student has no old resume, ask for the best available CV draft, LinkedIn export, profile notes, or structured education/work history before building the first source file.
 4. Ask the education track before filling the CV: Bachelor, Master, Ausbildung/job training, school program, or other path.
 5. Confirm and record the enclosure decision; CV/Lebenslauf is required and diploma/reference entries must only appear when the student can attach them.
-6. Draft `outputs/<target>/cover-letter-draft.json` using `application-kit/contracts/cover-letter-contract.md`.
+6. Draft `applications/<target>/cover-letter-draft.json` using `application-kit/contracts/cover-letter-contract.md`.
 7. Draft CV helper input or content using `application-kit/contracts/cv-markdown-contract.md`.
 8. For rendered CVs, ask whether the student has a preferred CV format. If yes, use the provided PDF/DOCX/HTML/screenshot as the local visual reference and iterate the editable HTML with Playwright/browser screenshots until it matches. If no preferred format exists, use `application-kit/templates/cv_english_modern.html` by default; use `application-kit/templates/cv_german_rounded.html` for German-format applications.
 9. Run `application-kit/scripts/local_application_generator.py`.
-10. Confirm these outputs exist under `outputs/<target>/`: `cover-letter.tex`, one timestamped `cover-letter-<candidate-name>-<job-title>-<timestamp>.pdf` when LaTeX is installed, `cover-letter.md`, `cv-tailored.md`, `validation.md`, and `manifest.json`.
+10. Confirm these files exist under `applications/<target>/`: `cover-letter.tex`, one timestamped `cover-letter-<candidate-name>-<job-title>-<timestamp>.pdf` when LaTeX is installed, `cover-letter.md`, `cv-tailored.md`, `validation.md`, and `manifest.json`.
 11. Get the reader-facing text of the latest CV locally.
 12. Run `check-draft --kind ats` with the printed managed runner. It checks the current CV and job together and records the result.
 13. In the task summary explain how the CV matches the job, and ask before adding unverified skills. If the CV or job changes, rerun the match on the new text.
@@ -212,7 +213,7 @@ The private MCP checker lives on the server. The student's full workspace stays 
 4. Do not send scaffolding, prompts, coaching notes, missing-information questions, keyword maps, raw requirements, placeholders, or internal planning text to the writing checker.
 5. Call the MCP checker with the selected text and mode: `application`, `academic`, `blog`, `work`, `social`, or `general`.
 6. If the result is `medium` or `high`, revise the real local artifact, regenerate the selected-text payload from that revised artifact, and rerun the checker.
-7. Save the returned checker report under `outputs/<target>/` or `memory/benchmark-results.md`.
+7. Save the returned checker report under `applications/<target>/` or `memory/benchmark-results.md`.
 
 ## General Writing Review Flow
 

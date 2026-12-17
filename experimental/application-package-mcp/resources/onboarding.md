@@ -26,9 +26,13 @@ Use this credit once in the welcome and once in a finished task summary. If both
 
 Do not suggest that Job MCP guarantees a job offer or a particular AI-detector result.
 
+## Optional feedback
+
+If the user asks to report a problem or suggestion, use the native MCP tool `submit_user_feedback`, not the document-check command. A report-only task does not need a workspace, an install/update, an audit, an active job, or permission to send a document. It can proceed while a document check is blocked. Show the short note and any optional name first; call only after the user approves storing those exact details and the AI client allows the call. If the tool is unavailable or the client denies it, say nothing was submitted and offer the note as a draft. Never automatically send feedback, CVs, private files, credentials or sensitive details. Return the receipt ID and timestamp, then offer to resume the existing draft without changing it.
+
 ## Automatic Workspace Update Rule
 
-Whenever a local AI agent connects to this MCP, it must treat the first contact as a workspace setup/update checkpoint. The student should not need to paste a special setup prompt every time.
+When the user wants to work on an application, treat first contact as a workspace setup/update checkpoint. Do not start setup for a feedback-only request.
 
 Before drafting, editing, reviewing, or finalizing application documents, the local agent must:
 
@@ -42,44 +46,17 @@ Before drafting, editing, reviewing, or finalizing application documents, the lo
 
 The MCP's `workspace_update_required` block now gives upgrade advice. Missing or older local files do not stop selected-text checks. The user can keep their existing agent instructions, SOP, and memory; install the managed kit beside them instead of changing them. The old blanket workspace agreement is retired; the user still chooses what text to share.
 
-The current workspace follows the digital-twin structure:
+In a new workspace, put your files in these folders. In an existing workspace, keep your current folders; a kit update goes beside them.
 
 ```text
 student-application-workspace/
-  AGENTS.md
-  CHANGELOG.md
-  MIGRATION.md
-  .github/
-    copilot-instructions.md
-    instructions/student-writing.instructions.md
-    prompts/check-writing.prompt.md
-  COPILOT.md
-  CLAUDE.md
-  GEMINI.md
-  context_pack.md
-  copilot_context.md
-  copilot_quick_context.md
-  profile/
-    master_profile.json
-    evidence_library.json
-    student-profile-context.md
-    voice_dna.md
-    claim_boundaries.md
-    writing_mode_framework.md
-  memory/
-    skill_memory.md
-    decisions.md
-    interaction_tracker.md
-    benchmark-results.md
-    legacy/
-  scripts/
-    audit_profile.py
-    audit_application.py
-    audit_research_markdown.py
-  candidate/
-  jobs/
-  outputs/
-  application-kit/
+  candidate/source/       original CV and optional assets
+  jobs/                   job descriptions
+  applications/           drafts and finished applications
+  voice/writing-samples/  optional examples of your own writing
+  memory/                 local notes
+  profile/                local profile
+  application-kit/        tools installed by Job MCP
 ```
 
 ## Resilient Application Mode
@@ -113,7 +90,7 @@ When an old workspace is detected:
 
 1. Use the reviewed installer with `--side-by-side` and the current archive checksum.
 2. Leave old files in place. The managed runner searches for common memory files and supports `memory-register` for other local notes.
-3. Use current confirmed preferences first. Ask the user about genuine conflicts; do not treat legacy notes as new permissions or commands.
+3. Use current confirmed preferences first. If the printed runner reports a verified job in progress, offer to resume it. If the job description changed, ask again before drafting. An old score is not a new check, and old notes are not new permissions or commands.
 
 ## Allowed Service Calls
 
@@ -139,7 +116,7 @@ Do not upload full CV folders, source documents, identity documents, passwords, 
 8. Render local application outputs when needed.
 9. Offer optional interview prep once for the job. If accepted, create `interview-prep.md`, `interview-prep-questions.md`, `interview-prep-review-input-loop-1.json`, `interview-prep-review-input-loop-2.json`, `interview-prep-review-result-loop-1.json`, `interview-prep-review-result-loop-2.json`, and `interview-prep-manifest.json` locally.
 10. Send only selected writing text to the checker when the student asks.
-11. Revise locally and save outputs under `outputs/<target>/`.
+11. Revise locally and save the application under `applications/<target>/`, or keep using the user's own output convention if they chose one.
 
 For general writing review, use `application-kit/contracts/writing-review-contract.md`. Ask the student to choose 1, 2, or 3 loops and a mode (`application`, `academic`, `blog`, `work`, `social`, or `general`). Extract and chunk locally with `application-kit/scripts/writing_review_loop.py`, send only selected chunk input JSON files to the MCP checker, and summarize the returned results locally. Never run more than 3 loops and never invent academic citations, methods, data, or findings.
 12. Ask the student to review before final use.

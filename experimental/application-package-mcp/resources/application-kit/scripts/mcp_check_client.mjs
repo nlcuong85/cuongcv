@@ -23,7 +23,7 @@ async function assertGrantDirectory() {
   const resolved = await fs.realpath(grantDirectory);
   if (resolved !== grantDirectory) throw new Error("Permission storage must stay in the selected workspace.");
 }
-async function readGrant() {
+async function readGrant({ includeExpired = false } = {}) {
   try {
     await assertGrantDirectory();
     const stat = await fs.lstat(grantPath);
@@ -33,11 +33,17 @@ async function readGrant() {
         JSON.stringify(grant.tools) === JSON.stringify(permittedChecks) &&
         typeof grant.expiresAt === "number" && typeof grant.grantedAt === "number" &&
         grant.grantedAt <= Date.now() && grant.expiresAt === grant.grantedAt + grantDurationMs &&
-        grant.expiresAt > Date.now()) return grant;
+        (includeExpired || grant.expiresAt > Date.now())) return grant;
   } catch {
     // Missing, unreadable or edited permission never authorizes a send.
   }
   return null;
+}
+// Keep terminal messages readable and return the same diagnosis to the runner.
+// The status contains no draft, credentials, absolute paths or preview text.
+function reportBlock(reason, message, nextStep) {
+  console.error(`Not sent: ${message} ${nextStep}`);
+  console.log(JSON.stringify({ reason, message, next_step: nextStep }));
 }
 if (command === "permission-status") {
   const grant = await readGrant();
@@ -74,13 +80,21 @@ if (!tool) {
 const target = new URL(endpoint);
 if (target.username || target.password || target.search || target.hash || target.pathname !== "/mcp" ||
     (target.protocol !== "https:" && !(target.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(target.hostname)))) {
-  console.error("Not sent: use the HTTPS Job MCP endpoint or a loopback test endpoint.");
+  reportBlock("destination_invalid", "This is not a supported Job MCP address.", "Check the configured address before trying again.");
   process.exit(2);
 }
-const grant = await readGrant();
+const savedGrant = await readGrant({ includeExpired: true });
+const grant = savedGrant && savedGrant.expiresAt > Date.now() ? savedGrant : null;
 const interactive = process.stdin.isTTY && process.stderr.isTTY;
 if (!interactive && grant?.endpoint !== target.href) {
-  console.error("Not sent: this workspace has no active permission for this endpoint. Have the user open the managed command in a local terminal to approve. Do not pipe an answer into it.");
+  const next = "If you want the online check, open it in your own terminal and review what will be shared.";
+  if (savedGrant?.endpoint === target.href) {
+    reportBlock("permission_expired", "Your permission to send checks from this folder expired.", next);
+  } else if (grant) {
+    reportBlock("permission_destination_changed", "Your permission is for a different server address.", next);
+  } else {
+    reportBlock("permission_required", "This folder has no active permission to send this check.", next);
+  }
   process.exit(2);
 }
 
@@ -105,7 +119,13 @@ function minimizedText(text, max) {
 }
 await fs.mkdir(grantDirectory, {recursive: true, mode: 0o700});
 await assertGrantDirectory();
-const manifest = await currentWorkspaceManifest();
+let manifest;
+try {
+  manifest = await currentWorkspaceManifest();
+} catch {
+  reportBlock("kit_audit_failed", "The installed Job MCP kit could not verify its files.", "Check or repair the managed kit without changing your own files.");
+  process.exit(2);
+}
 // The local audit script already allowlists managed paths; omit scan timings
 // and candidate decisions from the outbound proof.
 const proof = { schema_version: manifest.schema_version, kit_version: manifest.kit_version,
@@ -121,14 +141,14 @@ else if (command === "ats") {
 }
 const packet = JSON.stringify({jsonrpc: "2.0", id: 1, method: "tools/call", params: {name: tool, arguments: input}});
 if (Buffer.byteLength(packet) > 256 * 1024) {
-  console.error("Not sent: the complete JSON packet exceeds 256 KiB (262144 bytes). Choose a smaller excerpt or split the document.");
+  reportBlock("request_too_large", "The text and check details together exceed 256 KiB (262144 bytes).", "Choose a smaller excerpt and review it again.");
   process.exit(2);
 }
 // Conservative reminder for clearly labelled sensitive sections. This cannot
 // recognize arbitrary sensitive speech; every packet still needs minimization.
 const sensitiveLabel = /^\s*(?:religion|medical history|health condition|sexual orientation|ethnicity|political opinion)\s*[:：]/im;
 if ([input.text, input.resume_text, input.job_description].some(value => typeof value === "string" && sensitiveLabel.test(value))) {
-  console.error("Not sent: remove the sensitive section and review the edited packet.");
+  reportBlock("sensitive_text", "The selected text contains a section labelled as sensitive.", "Leave it out of the selected excerpt and review the excerpt again.");
   process.exit(4);
 }
 async function dispatch() {
@@ -144,7 +164,7 @@ if (interactive && grant?.endpoint !== target.href) {
     prompt.close();
   }
   if (answer !== "SEND" && answer !== "ALLOW WORKSPACE") {
-    console.error("Not sent. Your files stay local; no remote score or review was recorded.");
+    reportBlock("kept_local", "You chose to keep the draft local.", "You can keep working without an online check.");
     return 4;
   }
   if (answer === "ALLOW WORKSPACE") {
@@ -161,7 +181,7 @@ if (interactive && grant?.endpoint !== target.href) {
     }
   }
 } else if ((await readGrant())?.endpoint !== target.href) {
-  console.error("Not sent: workspace permission was revoked or expired.");
+  reportBlock("permission_changed", "Permission was withdrawn or expired before the check could be sent.", "If you still want the check, review the send permission in your terminal.");
   return 4;
 }
 const controller = new AbortController();
@@ -208,7 +228,7 @@ const lock = await fs.open(lockPath, "wx", 0o600).catch((error) => {
   return null;
 });
 if (!lock) {
-  console.error("Not sent: another managed check is open. If it crashed, first verify it stopped, then remove .mcp/managed-check.lock.");
+  reportBlock("check_busy", "Another online check is open or left a lock behind.", "Wait for it to finish. If it already stopped, ask the agent to check the lock before retrying.");
   process.exitCode = 4;
 } else {
   try {

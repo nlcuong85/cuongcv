@@ -12,6 +12,7 @@ services:
       HOST: 0.0.0.0
       PORT: 5920
       PUBLIC_USAGE_SNAPSHOT_PATH: /app/public-data/jobmcp-usage.json
+      JOBMCP_FEEDBACK_DB: /app/feedback-data/feedback.sqlite
       APPLICATION_MCP_TRUST_EDGE_GEO: ${APPLICATION_MCP_TRUST_EDGE_GEO:-0}
       APPLICATION_MCP_DISABLE_USAGE: ${APPLICATION_MCP_DISABLE_USAGE:-0}
       # Optional second layer when exposing beyond Tailscale/Cloudflare Access.
@@ -20,9 +21,13 @@ services:
       - "5920:5920"
     volumes:
       - /var/lib/mezzo-traffic/public:/app/public-data:ro
+      - jobmcp-feedback:/app/feedback-data
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5920/health"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 10s
+
+volumes:
+  jobmcp-feedback:
