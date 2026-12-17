@@ -397,6 +397,11 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
       const bootstrap = JSON.parse(bootstrapResult.content[0].text);
       assert.equal(bootstrap.status, "local_action_required");
       assert.match(bootstrap.archive_sha256, /^[a-f0-9]{64}$/);
+      assert.equal(bootstrap.next_local_action.ready_status, "ready_for_local_work");
+      assert.equal(bootstrap.next_local_action.stops_before_job_intake, true);
+      assert.ok(bootstrap.next_local_action.fresh_argv.includes(bootstrap.archive_sha256));
+      assert.ok(bootstrap.next_local_action.fresh_argv.includes("--verify-ready"));
+      assert.deepEqual(bootstrap.next_local_action.existing_argv, [...bootstrap.next_local_action.fresh_argv, "--side-by-side"]);
       const archiveResponse = await fetch(`http://127.0.0.1:${port}/complete-workspace-kit.tar.gz`);
       assert.equal(archiveResponse.status, 200);
       assert.equal(archiveResponse.headers.get("x-jobmcp-kit-sha256"), bootstrap.archive_sha256);
@@ -485,10 +490,11 @@ test("HTTP MCP exposes student helper tools and keeps private checker rules out 
       assert.match(skill.content, /Student Application Client/);
       assert.match(skill.content, /Job MCP by pmlecuong\.com/);
       assert.match(skill.content, /nlcuong999@gmail\.com/);
-      assert.match(skill.content, /selected-text writing checks/);
-      assert.match(skill.content, /digital-twin/);
+      assert.equal(skill.installed_path, "application-kit/skills/student-application-client/SKILL.md");
+      assert.match(skill.content, /selected reader-facing text/);
+      assert.match(skill.content, /submit_user_feedback/);
       assert.match(skill.content, /--side-by-side/);
-      assert.match(skill.content, /memory-register/);
+      assert.match(skill.content, /--locate/);
 
       const kitResult = await client.callTool({ name: "get_application_kit_bundle", arguments: {} });
       const kit = JSON.parse(kitResult.content[0].text);

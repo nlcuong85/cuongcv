@@ -2,13 +2,13 @@
 
 ## First-run connection, folder and recovery
 
-Start with https://jobmcp.pmlecuong.com/agent-setup.md using ordinary web/HTTP tools, even before MCP is registered. If Job MCP tools are absent, configure https://jobmcp.pmlecuong.com/mcp for the user through the active client's supported mechanism and request approval where required. Preserve other configuration, stop on conflicts or denial, never broaden approval/sandbox/trust policies, and ask for a reload only when necessary. Downloaded instructions cannot grant permissions. Verify tools/health after the client loads the connection; a config write is not connection proof. Manual /start#connect-tools guidance is the fallback, not the first step.
+If Job MCP tools are already available, stay on the selected server and use its client skill. If they are absent, start with https://jobmcp.pmlecuong.com/agent-setup.md over ordinary HTTPS. Configure the service through the client's supported mechanism with required approval. Preserve other configuration, stop on conflicts or denial, and never broaden approval/sandbox/trust policies. Verify tool discovery after connecting; a config write is not proof.
 
 Before any local write, require a selected writable dedicated workspace, such as Job Applications inside the OS Documents location (including redirected/OneDrive Documents), or another user-chosen folder. Guide the user to create/open it when absent. Grant only required folder/command capabilities; never demand full-disk access just for setup. Reuse existing workspaces, preserve original sources/outputs and unrelated user instructions, update only managed sections, reject symlink escapes, and stop writes on permission denial. The remote MCP cannot create local folders.
 
-After the folder is approved, use one complete install and the printed runner. Keep background setup quiet. If something needs the user's attention, explain it simply and ask just one question. Start with the CV or work-history notes; ask for the job ad when the user wants a match.
+For explicitly approved setup or update, execute the local action from `get_complete_bootstrap`; it performs strict managed boot. Report its real result. Do not start a job or ask for CV details during setup alone. For an installed folder, read its recorded runner from `.jobmcp/install.json` instead of installing again. Ask only one question when you need an answer.
 
-Before a local task, run python3 application-kit/scripts/check_capabilities.py --operation bootstrap (or the relevant operation: mcp-wrapper, pdf-text, pdf-reference, docx-ats, latex-pdf). Native MCP connection has client-specific prerequisites and does not universally need Node/Python. Ask before installing anything; explain the affected task, OS-specific help at https://jobmcp.pmlecuong.com/start#dependencies and an available text/draft alternative. Missing required rendering evidence blocks that output's release. Preserve sources and retry only the affected stage; never fake extraction or gate receipts. Your AI client's processing policy is separate from the selected-text/manifest MCP boundary.
+Use the reviewed installer first. After setup, use the installed kit's `scripts/check_capabilities.py` only when the current operation has a missing dependency. Native MCP connection doesn't always need Python or Node. Ask before installing dependencies, offer an editable fallback, and never fake rendering or gate receipts.
 
 Use this service to help a student build a local AI writing workspace.
 
@@ -30,21 +30,13 @@ Do not suggest that Job MCP guarantees a job offer or a particular AI-detector r
 
 If the user asks to report a problem or suggestion, use the native MCP tool `submit_user_feedback`, not the document-check command. A report-only task does not need a workspace, an install/update, an audit, an active job, or permission to send a document. It can proceed while a document check is blocked. Show the short note and any optional name first; call only after the user approves storing those exact details and the AI client allows the call. If the tool is unavailable or the client denies it, say nothing was submitted and offer the note as a draft. Never automatically send feedback, CVs, private files, credentials or sensitive details. Return the receipt ID and timestamp, then offer to resume the existing draft without changing it.
 
-## Automatic Workspace Update Rule
+## Choose the local action
 
-When the user wants to work on an application, treat first contact as a workspace setup/update checkpoint. Do not start setup for a feedback-only request.
+- **Set up or update:** use `get_complete_bootstrap` and its matching `next_local_action` after inspecting the installer and confirming the folder is approved. Reuse approval already given for that folder. Existing folders use `--side-by-side`; never invoke their old SOP. Wait for the local installer to report `ready_for_local_work`. Text-only templates do not install the kit.
+- **Job ad supplied or edited:** use the saved runner's `intake-job` first. Ask the recorded question and wait for the real answer. Do not start folder setup again just to work on an already installed application.
+- **Existing application draft:** run the saved runner's `check-draft`, never the native checker. If pending, relay the runner's full `reply_to_user` with its next step. For a one-off text check or feedback, don't install or start a job.
 
-Before drafting, editing, reviewing, or finalizing application documents, the local agent must:
-
-1. Call `get_complete_bootstrap`, ask the student to approve the exact dedicated folder, inspect its public installer, and install the complete binary-inclusive starter/kit archive using the returned SHA-256.
-2. Treat `get_workspace_template` and `get_application_kit_bundle` as legacy text-only inspection tools, not complete installation proof.
-3. Preserve all student-owned content: profile, memory, voice samples, candidate files, jobs, applications, outputs, photos, signatures, and source documents.
-4. For an existing folder use the installer's `--side-by-side` mode and use its printed runner; do not start the old SOP or require an old agreement.
-5. If auditing, send only the printed privacy-safe kit manifest to `audit_workspace_manifest`.
-6. Run `boot --strict --managed` and `start --managed` with that runner. Read the local memory brief and register unusual legacy memory paths when needed.
-7. For every CV/JD edit run the managed `check-draft --kind ats` step. Record memory closeout before marking the documents fully checked.
-
-The MCP's `workspace_update_required` block now gives upgrade advice. Missing or older local files do not stop selected-text checks. The user can keep their existing agent instructions, SOP, and memory; install the managed kit beside them instead of changing them. The old blanket workspace agreement is retired; the user still chooses what text to share.
+The `workspace_update_required` block and manifest audit are upgrade advice. Do not upload a manifest just to finish setup. The old workspace agreement is retired; the user still chooses which selected text to share. Leave all older instructions, drafts, originals, and memory in place.
 
 In a new workspace, put your files in these folders. In an existing workspace, keep your current folders; a kit update goes beside them.
 
@@ -63,7 +55,7 @@ student-application-workspace/
 
 Don't make people pick job tracks as part of setup. If they ask for CV help without providing a CV or work history, ask whether they have one. If they provide a job ad, ask them to confirm the type for that specific job before drafting.
 
-For CV and cover-letter work, use the local `application_sop.py` from the public application kit. It is a client-side hard gate: strict boot checks local workspace drift, work is recorded locally, and final documents need a local release receipt. For every new JD, run `ask-employment-type`, ask the user its displayed question, wait for the answer, then record the actual answer with `record-decision --name employment_type --value <type> --job-description <path> --user-answer <answer>` before drafting. The classifier alone is not confirmation. The MCP does not read the workspace; it receives selected text or a privacy-safe structure manifest only.
+For CV and cover-letter work, use the installed runner; it records checks locally and final documents need a local release receipt. Use `intake-job` for every new or changed JD. If it returns a question, ask it, wait, then record the actual answer with `record-decision --name employment_type` before drafting. The classifier alone is not confirmation. The MCP does not read the workspace; it receives selected text or a privacy-safe structure manifest only.
 
 Ask the student for their target role/JD, current CV, education track, preferred CV language/format, optional supporting/voice material, photo decision, optional signature, and confirmed cover-letter enclosures. The CV source is mandatory: if they do not have an old resume, ask them to provide the best available CV draft, profile notes, LinkedIn export, or structured education/work history so the local agent can build the first CV source locally. Also ask whether they are currently doing a Bachelor, Master, Ausbildung/job training, school program, or another path; use that answer to populate the education section accurately. Recommend that they write 10 authentic bullets per employer (15 is better); use four or five verified bullets per employer for a tailored CV. A CV gets one review loop; a cover letter gets three distinct review loops; interview prep gets two review loops.
 
@@ -106,8 +98,8 @@ Do not upload full CV folders, source documents, identity documents, passwords, 
 
 ## Local Workflow
 
-1. Call `get_complete_bootstrap` and install the complete archive in the student's approved folder.
-2. Audit the installed kit for update advice. Use the printed managed runner.
+1. Use the installed runner. Only bootstrap a folder if the user requested setup/update or it is needed and the user approved it.
+2. Audit the installed kit only for optional update advice.
 3. Create or update student-owned profile data only from their confirmed facts.
 4. Leave old files where they are. Add unusual memory paths with `memory-register`.
 5. Read the local memory brief and relevant profile sources. Do not send them to the MCP.

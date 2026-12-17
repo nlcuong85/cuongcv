@@ -43,6 +43,7 @@ const transport = new StreamableHTTPClientTransport(new URL(mcpUrl), {
 await client.connect(transport);
 let workspace;
 let oldWorkspace;
+let installerWorkspace;
 
 try {
   const tools = await client.listTools();
@@ -57,7 +58,8 @@ try {
   assert.match(skill.workspace_update_required.mandatory_agent_policy.mandatory_signature_after_every_run, /nlcuong999@gmail\.com/);
   assert.match(skill.content, /Student Application Client/);
   assert.match(skill.content, /Heilbronn University and VGU University/);
-  assert.match(skill.content, /selected-text writing checks/);
+  assert.match(skill.content, /exact approved selection/);
+  assert.match(skill.installed_path, /student-application-client\/SKILL\.md$/);
 
   const templateResult = await client.callTool({ name: "get_workspace_template", arguments: {} });
   const template = JSON.parse(templateResult.content[0].text);
@@ -84,14 +86,28 @@ try {
   const bootstrap = JSON.parse(bootstrapResult.content[0].text);
   assert.match(bootstrap.archive_sha256, /^[a-f0-9]{64}$/);
   assert.match(bootstrap.archive_url, /complete-workspace-kit\.tar\.gz$/);
+  assert.equal(bootstrap.next_local_action.ready_status, "ready_for_local_work");
+  assert.ok(bootstrap.next_local_action.existing_argv.includes("--side-by-side"));
+  const origin = new URL("/", mcpUrl);
+  const installerResponse = await fetch(new URL(bootstrap.installer_path, origin), { redirect: "error" });
+  assert.ok(installerResponse.ok);
+  const installerBytes = Buffer.from(await installerResponse.arrayBuffer());
+  assert.deepEqual(installerBytes, await readFile(new URL("../resources/bootstrap_workspace.py", import.meta.url)),
+    "the server must serve the installer from the reviewed checkout");
+  installerWorkspace = await mkdtemp(path.join(tmpdir(), "jobmcp-production-installer-"));
+  const installer = path.join(installerWorkspace, "bootstrap-workspace.py");
+  await writeFile(installer, installerBytes, { flag: "wx" });
+  const install = (root, flags = []) => JSON.parse(execFileSync("python3", [
+    installer, "--root", path.resolve(root), "--base-url", origin.href, "--expected-sha256", bootstrap.archive_sha256,
+    "--approve-workspace", "--verify-ready", ...flags
+  ], { encoding: "utf8", timeout: 65_000 }));
   workspace = await mkdtemp(path.join(tmpdir(), "jobmcp-production-smoke-"));
-  execFileSync("python3", [
-    new URL("../resources/bootstrap_workspace.py", import.meta.url).pathname,
-    "--root", workspace,
-    "--base-url", new URL("/", mcpUrl).href,
-    "--expected-sha256", bootstrap.archive_sha256,
-    "--approve-workspace"
-  ]);
+  const fresh = install(workspace);
+  assert.equal(fresh.status, "ready_for_local_work");
+  const freshState = JSON.parse(await readFile(path.join(workspace, ".application-sop/state.json"), "utf8"));
+  assert.equal(freshState.active, null);
+  assert.ok(freshState.last_strict_boot_at);
+  assert.equal(await readFile(fresh.client_skill, "utf8"), skill.content);
   const workspace_manifest = JSON.parse(await readFile(path.join(workspace, ".mcp/workspace-manifest.json"), "utf8"));
   const auditResult = await client.callTool({ name: "audit_workspace_manifest", arguments: workspace_manifest });
   assert.equal(JSON.parse(auditResult.content[0].text).status, "workspace_current");
@@ -133,10 +149,12 @@ try {
   oldWorkspace = await mkdtemp(path.join(tmpdir(), "jobmcp-production-old-smoke-"));
   const oldFiles = {
     "AGENTS.md": "Synthetic existing workspace; do not replace these custom notes.\n",
-    "scripts/application_sop.py": "# Synthetic old customer SOP. Do not execute or edit.\n",
+    "CLAUDE.md": "Synthetic custom client instructions.\n",
+    "scripts/application_sop.py": "raise SystemExit('Retired workspace agreement required')\n",
     "memory/skill_memory.md": "# Local preference\n- Keep CV sentences short.\n",
     "candidate/cv.txt": "Synthetic old CV; documented the ticket queue.\n",
-    "jobs/job.txt": "Synthetic job ad: full-time support analyst.\n"
+    "jobs/job.txt": "Synthetic job ad: full-time support analyst.\n",
+    "outputs/previous-draft.md": "Synthetic older draft; preserve these bytes.\n"
   };
   for (const [file, contents] of Object.entries(oldFiles)) {
     const target = path.join(oldWorkspace, file);
@@ -151,21 +169,23 @@ try {
   const oldCheck = JSON.parse(outdated.content[0].text);
   assert.equal(oldCheck.workspace_gate.status, "advisory");
   assert.equal(typeof oldCheck.score, "number");
-  const installed = JSON.parse(execFileSync("python3", [
-    new URL("../resources/bootstrap_workspace.py", import.meta.url).pathname,
-    "--root", oldWorkspace, "--base-url", new URL("/", mcpUrl).href,
-    "--expected-sha256", bootstrap.archive_sha256, "--approve-workspace"
-  ], { encoding: "utf8", timeout: 35_000 }));
+  const installed = install(oldWorkspace, ["--side-by-side"]);
+  assert.equal(installed.status, "ready_for_local_work");
   assert.ok(path.relative(await import("node:fs/promises").then(fs => fs.realpath(oldWorkspace)), installed.kit_root).startsWith(".jobmcp/managed/"));
   const oldManifest = JSON.parse(await readFile(path.join(oldWorkspace, installed.manifest), "utf8"));
   const oldAudit = await client.callTool({ name: "audit_workspace_manifest", arguments: oldManifest });
   assert.equal(JSON.parse(oldAudit.content[0].text).status, "workspace_current");
   const [runner, ...runnerArgs] = installed.runner;
-  execFileSync(runner, [...runnerArgs, "boot", "--strict", "--managed"], { timeout: 5000 });
-  const started = JSON.parse(execFileSync(runner, [...runnerArgs, "start", "--managed",
-    "--task-id", "production-synthetic", "--job", "support-analyst", "--goal", "Read existing notes"], { encoding: "utf8", timeout: 5000 }));
-  assert.ok(started.memory_brief.legacy_excerpts.some(item => item.source === "memory/skill_memory.md"));
-  for (const [file, contents] of Object.entries(oldFiles)) assert.equal(await readFile(path.join(oldWorkspace, file), "utf8"), contents);
+  const oldState = JSON.parse(await readFile(path.join(oldWorkspace, ".jobmcp/local/workflow/state.json"), "utf8"));
+  assert.equal(oldState.active, null);
+  assert.ok(oldState.last_strict_boot_at);
+  const intake = JSON.parse(execFileSync(runner, [...runnerArgs, "intake-job", "--job-description", "jobs/job.txt"],
+    { encoding: "utf8", timeout: 5000 }));
+  assert.equal(intake.status, "ask_user");
+  assert.match(intake.question, /full-time/);
+  const memory = JSON.parse(execFileSync(runner, [...runnerArgs, "memory-brief"], { encoding: "utf8", timeout: 5000 }));
+  assert.ok(memory.legacy_excerpts.some(item => item.source === "memory/skill_memory.md"));
+  for (const [file, contents] of Object.entries(oldFiles)) assert.deepEqual(await readFile(path.join(oldWorkspace, file)), Buffer.from(contents));
 
   const promptsResult = await client.callTool({ name: "get_sample_prompts", arguments: {} });
   const prompts = JSON.parse(promptsResult.content[0].text);
@@ -203,7 +223,8 @@ try {
         protocolEras: ["legacy", "modern"],
         mode: "local-kit-plus-private-writing-checker",
         kitVersion: kit.manifest.version,
-        workspaces: ["fresh install and current audit", "old kit received a score; side-by-side upgrade preserved all five pre-existing files"],
+        workspaces: ["fresh installer verified readiness without starting a job; current audit",
+          "old kit received a score; side-by-side upgrade preserved all seven files; local intake and legacy memory worked"],
         tools: names
       },
       null,
@@ -214,4 +235,5 @@ try {
   await client.close();
   if (workspace) await rm(workspace, { recursive: true, force: true });
   if (oldWorkspace) await rm(oldWorkspace, { recursive: true, force: true });
+  if (installerWorkspace) await rm(installerWorkspace, { recursive: true, force: true });
 }

@@ -26,6 +26,7 @@ from urllib.request import Request, urlopen
 
 MAX_ARCHIVE_BYTES = 16 * 1024 * 1024
 MAX_EXPANDED_BYTES = 32 * 1024 * 1024
+CLIENT_SKILL = "application-kit/skills/student-application-client/SKILL.md"
 AGENT_FILES = {"AGENTS.md", "CLAUDE.md", "COPILOT.md", "GEMINI.md", ".github/copilot-instructions.md"}
 MANAGED_WORKSPACE_FILES = {
     ".github/instructions/student-writing.instructions.md",
@@ -140,31 +141,74 @@ def merged_marked_text(existing: bytes, incoming: bytes, markers: tuple[str, str
     return current.encode("utf-8")
 
 
+def installed_paths(workspace: Path, root: Path) -> dict:
+    runner = safe_target(root, "application-kit/scripts/application_sop.py")
+    if not runner.is_file():
+        die("The recorded kit runner is missing. Keep your files and reinstall the kit beside them.")
+    skill = safe_target(root, CLIENT_SKILL)
+    return {
+        "workspace": str(workspace), "kit_root": str(root),
+        "manifest": safe_target(root, ".mcp/workspace-manifest.json").relative_to(workspace).as_posix(),
+        "runner": [sys.executable, str(runner), "--root", str(workspace)],
+        "client_skill": str(skill) if skill.is_file() else None,
+    }
+
+
+def valid_digest(value: str) -> bool:
+    return len(value) == 64 and all(ch in "0123456789abcdef" for ch in value)
+
+
+def locate(workspace: Path) -> int:
+    """Resolve the installed kit on a later turn without downloading or writing."""
+    marker = safe_target(workspace, ".jobmcp/install.json")
+    if not marker.is_file():
+        die("No Job MCP setup was found in this folder. Ask before setting it up.")
+    try:
+        recorded = json.loads(marker.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        die("The saved setup information could not be read. Leave existing files untouched.")
+    if (not isinstance(recorded, dict) or recorded.get("layout") not in {"root", "side-by-side"}
+            or not isinstance(recorded.get("sha256"), str) or not valid_digest(recorded["sha256"])):
+        die("The saved setup information is invalid. Leave existing files untouched.")
+    root = workspace if recorded["layout"] == "root" else safe_target(workspace, f".jobmcp/managed/{recorded['sha256']}")
+    print(json.dumps({"status": "located", "archive_sha256": recorded["sha256"],
+                      **installed_paths(workspace, root)}, indent=2))
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", required=True, help="Existing dedicated folder approved by the user")
     parser.add_argument("--base-url", default="https://jobmcp.pmlecuong.com/")
-    parser.add_argument("--expected-sha256", required=True)
+    parser.add_argument("--expected-sha256")
+    parser.add_argument("--locate", action="store_true", help="Find the installed runner; read-only, no network")
     parser.add_argument("--approve-workspace", action="store_true", help="Confirm the user approved writes to this exact folder")
+    parser.add_argument("--verify-ready", action="store_true", help="Also boot the installed runner locally; do not start a job or send anything")
     parser.add_argument("--side-by-side", action="store_true", help="Keep existing workspace files byte-for-byte; install under .jobmcp/managed")
     parser.add_argument("--legacy-in-place", action="store_true", help="Explicit compatibility mode for a known stock managed workspace")
     args = parser.parse_args()
-    if not args.approve_workspace:
-        die("Ask the user to approve the exact workspace folder before installing; then use --approve-workspace")
     requested_root = Path(args.root)
+    if args.locate:
+        requested_root = requested_root.absolute()
     if not requested_root.is_absolute() or requested_root.is_symlink():
         die("Workspace must be a real absolute directory")
     root = requested_root.resolve()
     if not root.is_dir() or root in {Path.home().resolve(), (Path.home() / "Documents").resolve(), Path(root.anchor)}:
         die("Choose an existing dedicated workspace folder, not a home/Documents root")
+    if args.locate:
+        if args.approve_workspace or args.side_by_side or args.legacy_in_place or args.expected_sha256 or args.verify_ready:
+            die("--locate only reads the installed kit; leave out install flags.")
+        return locate(root)
+    if not args.approve_workspace:
+        die("Ask the user to approve the exact workspace folder before installing; then use --approve-workspace")
     # Allow OS aliases above the selected folder (e.g. /var on macOS), but
     # do not install through a shortcut named as part of the selected workspace.
     if not os.access(root, os.W_OK):
         die("This folder is not writable. Choose a writable job application folder and try again.")
     if args.side_by_side and args.legacy_in_place:
         die("Choose only one install mode.")
-    expected = args.expected_sha256.lower()
-    if len(expected) != 64 or any(ch not in "0123456789abcdef" for ch in expected):
+    expected = (args.expected_sha256 or "").lower()
+    if not valid_digest(expected):
         die("Expected archive SHA-256 must be 64 hexadecimal characters")
     try:
         archive = fetch(args.base_url.rstrip("/") + "/complete-workspace-kit.tar.gz")
@@ -199,7 +243,7 @@ def install(args: argparse.Namespace, workspace: Path, expected: str, archive: b
     if args.side_by_side or (not args.legacy_in_place and (has_sidecar or not (fresh or same_root_kit or retrying_fresh))):
         root = safe_target(workspace, f".jobmcp/managed/{expected}")
     layout = "root" if root == workspace else "side-by-side"
-    reuse = not args.legacy_in_place and previous == {"sha256": expected, "layout": layout}
+    reuse = not args.legacy_in_place and previous.get("sha256") == expected and previous.get("layout") == layout
     new_sidecar = root != workspace and not root.exists()
     if root.exists() and not root.is_dir():
         die("The managed kit location is occupied by a file. The previous workspace is unchanged.")
@@ -289,15 +333,31 @@ def install(args: argparse.Namespace, workspace: Path, expected: str, archive: b
             write_atomic(target, incoming)
         audit_kit(root)
     # Publish discovery metadata only after the kit and manifest are usable.
-    write_atomic(marker, (json.dumps({"sha256": expected, "layout": layout}) + "\n").encode())
+    # Keep sha256/layout stable for older clients; the extra fields are the
+    # machine-local paths an agent needs on the next turn or conversation.
+    discovered = installed_paths(workspace, root)
+    write_atomic(marker, (json.dumps({"sha256": expected, "layout": layout, **discovered}, indent=2) + "\n").encode())
     if root == workspace and pending.is_file() and pending.read_text(encoding="utf-8").strip() == expected:
         pending.unlink()
-    print(json.dumps({"status": "installed_needs_mcp_audit", "workspace": str(workspace), "kit_root": str(root),
-                      "installed": len(installed), "updated": len(updated), "preserved": len(preserved),
-                      "manifest": (root / ".mcp/workspace-manifest.json").relative_to(workspace).as_posix(),
-                      "runner": [sys.executable, str(root / "application-kit/scripts/application_sop.py"), "--root", str(workspace)],
-                      "workspace_agreement": "not_required",
-                      "next": "Use the printed runner. Audit the kit manifest for update advice. No workspace agreement is required; approve only the selected text sent for a check."}, indent=2))
+    result = {"status": "installed_needs_mcp_audit", **discovered,
+              "installed": len(installed), "updated": len(updated), "preserved": len(preserved),
+              "workspace_agreement": "not_required",
+              "next": "Use the printed runner with boot --strict --managed. Start only for a real job."}
+    if args.verify_ready:
+        try:
+            boot = subprocess.run([*discovered["runner"], "boot", "--strict", "--managed"],
+                                  cwd=workspace, capture_output=True, text=True, timeout=30)
+            verified = boot.returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            verified = False
+        if not verified:
+            result.update(status="installed_boot_pending",
+                          reply_to_user="The kit is installed, but its local setup check did not finish. Check that the folder is writable and try setup once more.")
+            print(json.dumps(result, indent=2))
+            return 3
+        result.update(status="ready_for_local_work", next="Stop here for a setup-only request.",
+                      reply_to_user="Job MCP is ready in this folder. You can bring a job ad when you want to apply.")
+    print(json.dumps(result, indent=2))
     return 0
 
 

@@ -235,7 +235,7 @@ test("WS09 — runner works in a spaced, accented cloud-style path and handles a
 
 test("WS10 — public setup and the actual fresh folder agree on originals, jobs and outputs", async t => {
   const root = await workspace(t);
-  await install(root);
+  const kit = await install(root);
   const client = await nativeClient();
   t.after(() => client.close());
   const results = await client.callTool({ name: "get_onboarding_instructions", arguments: {} });
@@ -243,6 +243,11 @@ test("WS10 — public setup and the actual fresh folder agree on originals, jobs
   const setup = await (await fetch(base + "/agent-setup.md")).text();
   const readme = await readFile(path.join(root, "README.md"), "utf8");
   const agentGuide = await readFile(path.join(root, "AGENTS.md"), "utf8");
+  const skill = JSON.parse((await client.callTool({ name: "get_client_skill", arguments: {} })).content[0].text);
+  assert.equal(kit.client_skill, path.join(root, skill.installed_path));
+  assert.equal(await readFile(kit.client_skill, "utf8"), skill.content);
+  const publicSkill = await (await fetch(base + "/client-skill")).json();
+  for (const key of ["path", "installed_path", "content"]) assert.equal(publicSkill[key], skill[key]);
   for (const name of ["candidate/source/", "jobs/", "applications/"]) {
     for (const text of [guide, setup, readme]) assert.ok(text.includes(name), `document omits ${name}`);
     assert.ok((await readdir(path.join(root, name))).includes(".gitkeep"));
@@ -252,6 +257,88 @@ test("WS10 — public setup and the actual fresh folder agree on originals, jobs
   assert.match(agentGuide, /Original CV and optional assets: `candidate\/source\/\x60/);
   assert.match(agentGuide, /New drafts and finished packages: `applications\/<target>\/\x60/);
   assert.doesNotMatch(agentGuide, /`outputs\/<target>\//);
+});
+
+test("installed runner lookup and handoff do not use or change the old workspace", async t => {
+  const root = await workspace(t, "Old résumé with spaces");
+  const original = {
+    "AGENTS.md": "My existing job rules.",
+    "scripts/application_sop.py": "raise SystemExit('Retired workspace agreement')",
+    "memory/mine.md": "Keep this memory.",
+    "candidate/cv.md": "Keep the original CV.",
+    "outputs/previous.md": "Keep the previous output.",
+  };
+  for (const [file, bytes] of Object.entries(original)) await put(root, file, bytes);
+  const kit = await install(root, { flags: ["--side-by-side"] });
+  const meta = path.join(root, ".jobmcp/install.json");
+  const originalMeta = await readFile(meta);
+  const saved = JSON.parse(originalMeta);
+  const located = JSON.parse((await run(python, [installer, "--root", root, "--locate",
+    "--base-url", "http://127.0.0.1:1"])).stdout);
+  assert.deepEqual(located.runner, kit.runner);
+  assert.deepEqual(saved.runner, kit.runner);
+  assert.equal(saved.workspace, root);
+  assert.equal(located.client_skill, kit.client_skill);
+  assert.deepEqual(await readFile(meta), originalMeta);
+  await assert.rejects(access(path.join(root, ".jobmcp/local/workflow")));
+  await sop(located, "boot", "--strict", "--managed");
+  assert.equal((await readJson(root, ".jobmcp/local/workflow/state.json")).active, null);
+  const started = await start(located, "role");
+  assert.deepEqual(started.runner, kit.runner);
+  const handoff = await readFile(path.join(root, ".jobmcp/local/workflow/SOP_STATE.md"), "utf8");
+  assert.ok(handoff.includes(JSON.stringify(kit.runner).replaceAll(",", ", ")));
+  assert.doesNotMatch(handoff, /python3 scripts\/application_sop/);
+  const jd = "jobs/role/job.md";
+  await put(root, jd, "Full-time systems analyst.");
+  await confirm(located, jd, "full-time");
+  assert.equal(JSON.parse((await sop(located, "ask-employment-type", "--job-description", jd)).stdout).status, "already_confirmed");
+  await put(root, jd, "Part-time systems analyst.");
+  const changed = JSON.parse((await sop(located, "ask-employment-type", "--job-description", jd)).stdout);
+  assert.equal(changed.status, "ask_user");
+  assert.match(changed.question, /part-time/);
+  const state = await readJson(root, ".jobmcp/local/workflow/state.json");
+  assert.equal(state.active.employment_confirmation, undefined);
+  for (const [file, bytes] of Object.entries(original)) assert.equal(await readFile(path.join(root, file), "utf8"), bytes);
+});
+
+test("one-step bootstrap verifies readiness without starting a job or touching old files", async t => {
+  for (const old of [false, true]) {
+    const root = await workspace(t, old ? "Existing résumé folder" : "Fresh setup");
+    const oldFiles = old ? {
+      "AGENTS.md": "My instructions.", "scripts/application_sop.py": "raise SystemExit('old SOP must not run')",
+      "candidate/source/original.pdf": Buffer.from([1, 200, 30]), "memory/lessons.md": "My notes",
+      "outputs/letter.md": "My draft",
+    } : {};
+    for (const [file, contents] of Object.entries(oldFiles)) await put(root, file, contents);
+    const kit = await install(root, { flags: ["--verify-ready", ...(old ? ["--side-by-side"] : [])] });
+    assert.equal(kit.status, "ready_for_local_work");
+    assert.equal((await readJson(root, old ? ".jobmcp/local/workflow/state.json" : ".application-sop/state.json")).active, null);
+    if (old) await assert.rejects(access(path.join(root, ".application-sop/state.json")));
+    for (const [file, contents] of Object.entries(oldFiles)) {
+      assert.deepEqual(await readFile(path.join(root, file)), Buffer.from(contents));
+    }
+  }
+});
+
+test("intake starts from an actual local JD, resumes its question, and will not replace another job", async t => {
+  const root = await workspace(t), kit = await install(root);
+  const jd = "jobs/analyst/job.md", other = "jobs/designer/job.md";
+  await put(root, jd, "Full-time systems analyst.");
+  await put(root, other, "Part-time designer.");
+  const first = JSON.parse((await sop(kit, "intake-job", "--job-description", jd)).stdout);
+  assert.equal(first.status, "ask_user");
+  assert.match(first.question, /full-time/);
+  const state = await readJson(root, ".application-sop/state.json");
+  assert.equal(state.active.job_slug, "analyst");
+  assert.equal(state.active.employment_confirmation, undefined);
+  assert.deepEqual(JSON.parse((await sop(kit, "intake-job", "--job-description", jd)).stdout), first);
+  await assert.rejects(sop(kit, "intake-job", "--job-description", other), /Another job is active/);
+  await sop(kit, "record-decision", "--name", "employment_type", "--value", "full-time",
+    "--job-description", jd, "--user-answer", "Yes, full-time.");
+  assert.equal(JSON.parse((await sop(kit, "intake-job", "--job-description", jd)).stdout).status, "already_confirmed");
+  await put(root, jd, "Part-time systems analyst.");
+  assert.match(JSON.parse((await sop(kit, "intake-job", "--job-description", jd)).stdout).question, /part-time/);
+  assert.equal((await readJson(root, ".application-sop/state.json")).active.employment_confirmation, undefined);
 });
 
 test("WS11 — unusual legacy memory is usable locally without re-asking or exposing its path", async t => {
@@ -327,7 +414,9 @@ test("WS14 — missing renderer or unavailable MCP leaves an editable draft with
   const down = await fixtureServer(t, (_req, res) => { res.writeHead(503); res.end(); });
   const blocked = await run(kit.runner[0], [...kit.runner.slice(1), "check-draft", "--kind", "ats", "--artifact", "draft.md", "--approve-selected-text"],
     { env: { ...process.env, APPLICATION_MCP_URL: down + "/mcp" }, timeout: 24_000 }).catch(error => error);
-  assert.equal(JSON.parse(blocked.stdout).status, "pending");
+  const pending = JSON.parse(blocked.stdout);
+  assert.equal(pending.status, "pending");
+  assert.equal(pending.reply_to_user, `${pending.message}\n\nNext: ${pending.next_step}`);
   assert.equal(await readFile(path.join(root, "draft.md"), "utf8"), draft);
   assert.equal(JSON.parse((await sop(kit, "health")).stdout).ats_records, 0);
 });

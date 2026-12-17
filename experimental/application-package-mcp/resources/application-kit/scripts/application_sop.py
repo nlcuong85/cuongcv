@@ -17,7 +17,7 @@ import shutil
 import sys
 import tempfile
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stdout
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -33,6 +33,7 @@ KIT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import workspace_memory
 import managed_check
+from io import StringIO
 SIDECAR = KIT_ROOT.parent.name == "managed" and KIT_ROOT.parent.parent.name == ".jobmcp"
 if SIDECAR:
     STATE_DIR = ".jobmcp/local/workflow"
@@ -49,6 +50,18 @@ MANAGED_MARKERS["profile/agent-style-guide.md"] = (
 
 def now() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def runner_args(root: Path, *command: str) -> list[str]:
+    """Return argv, not shell text: this also works with spaces and on Windows."""
+    return [sys.executable, str(Path(__file__).resolve()), "--root", str(root), *command]
+
+
+def current_employment(active: dict[str, Any], relative: str, digest: str) -> bool:
+    proof = active.get("employment_confirmation") or {}
+    return (active.get("job_description") == relative and active.get("job_description_sha256") == digest
+            and proof.get("source") == "user" and proof.get("employment_type") == active.get("employment_type")
+            and proof.get("job_description_sha256") == digest)
 
 
 def safe_rel(value: str) -> str:
@@ -212,7 +225,8 @@ def mirror(root: Path, state: dict[str, Any]) -> str:
         "## Recovery",
         "",
         f"Current: {handoff.get('current', 'No handoff recorded.')}",
-        f"Next command: {handoff.get('next_command', 'python3 application_sop.py boot --strict')}",
+        f"Installed runner argv: {json.dumps(runner_args(root), ensure_ascii=False)}",
+        f"Next action: {handoff.get('next_action', 'Run boot --strict --managed with the installed runner.')}",
         f"Do not assume: {handoff.get('risk', 'No unverified document can be called ready without a release receipt.')}",
         "",
     ])
@@ -356,7 +370,7 @@ def cmd_start(args: argparse.Namespace) -> int:
     with state_lock(lock_path):
         state = load(root)
         if not state.get("last_strict_boot_at"):
-            raise SystemExit("Strict preflight is missing. Run application_sop.py boot --strict first.")
+            raise SystemExit("Strict preflight is missing. Use the installed runner with boot --strict --managed first.")
         if state.get("active") and state["active"].get("task_id") != args.task_id:
             raise SystemExit("Another application task is active; handoff/postflight it first.")
         if state.get("active") and state["active"].get("job_slug") != args.job:
@@ -364,12 +378,17 @@ def cmd_start(args: argparse.Namespace) -> int:
         if not state.get("active"):
             state["active"] = {"task_id": args.task_id, "job_slug": args.job, "phase": "intake", "started_at": now(), "managed": SIDECAR or args.managed}
         active = state["active"]
-        state["handoff"] = {"current": "Application task started.", "next_command": "python3 scripts/application_sop.py --root . ask-employment-type --job-description <job-file>", "risk": "Do not generate final documents before decisions and evidence are recorded."}
+        state["handoff"] = {
+            "current": "Application task started or resumed.",
+            "next_action": "Use ask-employment-type on the current JD. Wait for the user's answer if confirmation is needed.",
+            "risk": "Do not draft before the job type is confirmed for this version of the JD.",
+        }
         receipt(state, "start", [], [], detail=args.goal)
         if active.get("managed"):
             value = supply_memory(root, state)
             print(json.dumps({"status": "started_or_resumed", "memory_brief": value,
                               "legacy_resume": state.get("legacy_resume"),
+                              "runner": runner_args(root), "next_action": state["handoff"]["next_action"],
                               "default_workspace_paths": {
                                   "original_cv_and_assets": "candidate/source/",
                                   "job_descriptions": "jobs/",
@@ -447,11 +466,13 @@ def cmd_memory(args: argparse.Namespace) -> int:
 def cmd_ask_employment_type(args: argparse.Namespace) -> int:
     root = Path(args.root).resolve()
     jd_rel = safe_rel(args.job_description)
-    jd_path = root / jd_rel
+    jd_path = workspace_memory.inside(root, jd_rel)
     if not jd_path.is_file():
         raise SystemExit("Job description file is missing")
     from job_type import classify
-    prediction = classify(jd_path.read_text(encoding="utf-8"))
+    jd_bytes = jd_path.read_bytes()
+    jd_digest = hashlib.sha256(jd_bytes).hexdigest()
+    prediction = classify(jd_bytes.decode("utf-8"))
     suggested = prediction["employment_type"]
     labels = {"full-time": "a full-time job", "part-time": "a part-time job", "working-student": "a working-student job", "internship": "an internship"}
     label = labels.get(suggested)
@@ -460,13 +481,51 @@ def cmd_ask_employment_type(args: argparse.Namespace) -> int:
     _, _, lock_path, _ = paths(root)
     with state_lock(lock_path):
         state = load(root); active = require_active(state)
-        active["employment_question"] = {"job_description": jd_rel, "job_description_sha256": sha256(jd_path),
+        if getattr(args, "expected_task", active["task_id"]) != active["task_id"]:
+            raise SystemExit("The active job switched. Check which job should continue before preparing a question.")
+        if current_employment(active, jd_rel, jd_digest):
+            print(json.dumps({"status": "already_confirmed", "employment_type": active["employment_type"],
+                              "next_action": "Continue with the confirmed job type without asking again."}))
+            return 0
+        pending = active.get("employment_question") or {}
+        if pending.get("job_description") == jd_rel and pending.get("job_description_sha256") == jd_digest:
+            print(json.dumps({"status": "ask_user", "question": pending["question"], "prediction": prediction}, indent=2))
+            return 0
+        active["employment_question"] = {"job_description": jd_rel, "job_description_sha256": jd_digest,
                                          "suggested": suggested, "question": question, "asked_at": now()}
         active.pop("employment_confirmation", None)
+        state["handoff"] = {"current": "Employment-type question prepared.", "next_action": question,
+                            "risk": "Wait for the user's actual answer before recording the job type."}
         receipt(state, "ask-employment-type", [jd_rel], [], detail="Question prepared; wait for the user's answer")
         save(root, state)
     print(json.dumps({"status": "ask_user", "question": question, "prediction": prediction}, indent=2))
     return 0
+
+
+def cmd_intake_job(args: argparse.Namespace) -> int:
+    """Prepare a local question in one invocation; no remote requests or drafting."""
+    root = Path(args.root).resolve()
+    relative = safe_rel(args.job_description)
+    if not workspace_memory.inside(root, relative).is_file():
+        raise SystemExit("Choose an existing job description in this folder.")
+    folder = Path(relative).parent.name
+    slug = re.sub(r"[^a-z0-9]+", "-", (folder or Path(relative).stem).lower()).strip("-") or "application"
+    identity = hashlib.sha256(relative.encode("utf-8")).hexdigest()[:12]
+    with state_lock(paths(root)[2]):
+        active = load(root).get("active")
+        if active:
+            previous = (active.get("employment_question") or {}).get("job_description") or active.get("job_description")
+            if (previous and previous != relative) or (not previous and active["job_slug"] != slug):
+                raise SystemExit("Another job is active. Ask which one to continue; no job was replaced.")
+            if not active.get("managed"):
+                raise SystemExit("Use the new kit beside the old workspace to prepare this job without changing its old SOP.")
+            task, slug = active["task_id"], active["job_slug"]
+        else:
+            task = f"{slug}-{identity}"
+    with redirect_stdout(StringIO()):
+        cmd_boot(argparse.Namespace(root=root, strict=True, managed=True))
+        cmd_start(argparse.Namespace(root=root, managed=True, task_id=task, job=slug, goal=f"Application for {slug}"))
+    return cmd_ask_employment_type(argparse.Namespace(root=root, job_description=relative, expected_task=task))
 
 
 def cmd_decision(args: argparse.Namespace) -> int:
@@ -480,7 +539,7 @@ def cmd_decision(args: argparse.Namespace) -> int:
             if not args.job_description:
                 raise SystemExit("Record the job description path with employment type")
             jd_rel = safe_rel(args.job_description)
-            jd_path = root / jd_rel
+            jd_path = workspace_memory.inside(root, jd_rel)
             if not jd_path.is_file():
                 raise SystemExit("Job description file is missing")
             pending = state["active"].get("employment_question") or {}
@@ -506,6 +565,8 @@ def cmd_decision(args: argparse.Namespace) -> int:
                                                           "job_description_sha256": jd_hash,
                                                           "answer": args.user_answer.strip(), "confirmed_at": now()}
             state["active"].pop("employment_question", None)
+            state["handoff"] = {"current": "Employment type confirmed for this job description.",
+                                "next_action": "Read the job's memory brief and ask only for the next missing detail."}
         else:
             state.setdefault("decisions", {})[args.name] = args.value
         receipt(state, "record-decision", [], [], detail=f"{args.name}={args.value}")
@@ -688,6 +749,12 @@ class ManagedCheckBlocked(Exception):
         self.next_step = next_step
 
 
+def pending_check(reason: str, message: str, next_step: str) -> int:
+    print(json.dumps({"status": "pending", "reason": reason, "message": message,
+                      "next_step": next_step, "reply_to_user": f"{message}\n\nNext: {next_step}"}))
+    return 3
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     root = Path(args.root).resolve()
     artifact = workspace_memory.inside(root, safe_rel(args.artifact))
@@ -750,13 +817,10 @@ def cmd_check(args: argparse.Namespace) -> int:
         try:
             result = controlled_check(root, tool, request)
         except ManagedCheckBlocked as exc:
-            print(json.dumps({"status": "pending", "reason": exc.reason,
-                              "message": "Nothing was sent. Your draft is saved. " + exc.message,
-                              "next_step": exc.next_step}))
-            return 3
+            return pending_check(exc.reason, "Nothing was sent. Your draft is saved. " + exc.message, exc.next_step)
         if not result:
-            print(json.dumps({"status": "pending", "message": "Your draft is saved. I couldn't finish the check just now. You can use the draft or ask me to try again later."}))
-            return 3
+            return pending_check("check_unavailable", "Your draft is saved. Job MCP did not return a check result.",
+                                 "Try the check again later.")
         if sha256(artifact) != digest or sha256(jd) != jd_digest:
             raise ValueError("The draft or job changed during the check. Check the latest version again.")
         if args.kind == "ats":
@@ -958,6 +1022,8 @@ def parser() -> argparse.ArgumentParser:
     check.add_argument("--approve-selected-text", action="store_true")
     check.set_defaults(func=cmd_check)
     question = commands.add_parser("ask-employment-type"); question.add_argument("--job-description", required=True); question.set_defaults(func=cmd_ask_employment_type)
+    intake = commands.add_parser("intake-job", help="Prepare the employment question for a local job description without sending or drafting")
+    intake.add_argument("--job-description", required=True); intake.set_defaults(func=cmd_intake_job)
     decision = commands.add_parser("record-decision"); decision.add_argument("--name", choices=["photo", "signature", "voice", "enclosures", "employment_type"], required=True); decision.add_argument("--value", required=True); decision.add_argument("--job-description"); decision.add_argument("--user-answer"); decision.set_defaults(func=cmd_decision)
     voice_status = commands.add_parser("voice-intake-status"); voice_status.set_defaults(func=cmd_voice_intake_status)
     voice_record = commands.add_parser("record-voice-intake"); voice_record.add_argument("--status", choices=["pending", "collecting", "revisit_later", "enough", "declined"], required=True); voice_record.add_argument("--source-count", type=int, default=0); voice_record.add_argument("--remind-after-days", type=int, default=45); voice_record.add_argument("--note", default=""); voice_record.set_defaults(func=cmd_record_voice_intake)

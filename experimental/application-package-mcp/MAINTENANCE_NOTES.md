@@ -54,7 +54,7 @@ Durable lessons from the August 2026 enclosure/version release.
   - `resources/workspace-template/AGENTS.md`
   - `resources/workspace-template/CLAUDE.md`
   - `resources/workspace-template/COPILOT.md` and `resources/workspace-template/GEMINI.md`
-  - `resources/client-skill/SKILL.md`
+  - `resources/application-kit/skills/student-application-client/SKILL.md`
   - `resources/sample-prompts.md`
   - private Cuong generator files under `application-system/`
 - Do not expose private checker rules, thresholds, profile data, candidate files, or generated packages in the public kit.
